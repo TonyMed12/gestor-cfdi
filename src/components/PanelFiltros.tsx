@@ -19,29 +19,30 @@ export function PanelFiltros({
     <details className="group flex flex-col">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 [&::-webkit-details-marker]:hidden">
         <span
-          className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold ${
+          className={`inline-flex min-h-10 items-center gap-2 rounded-control border px-3.5 text-sm font-semibold ${
             activos.length > 0
               ? "border-accent bg-accent-soft text-accent-soft-text"
-              : "border-[#8A96A3] bg-surface text-text"
+              : "border-border-strong bg-surface text-text"
           }`}
         >
           <IconoFiltro />
           Filtros
           {activos.length > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs text-white">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-micro text-white">
               {activos.length}
+              <span className="sr-only"> aplicados</span>
             </span>
           )}
           <IconoFlecha className="transition-transform group-open:rotate-180" />
         </span>
         {activos.length > 0 && (
-          <span className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="flex flex-wrap items-center gap-1.5 text-small">
             {activos.map((a) => (
-              <span key={a} className="rounded-full bg-[#EEF1F4] px-2.5 py-1 text-[#374151]">
+              <span key={a} className="rounded-full bg-neutral-soft px-2.5 py-1 text-neutral-text">
                 {a}
               </span>
             ))}
-            <Link href={quitarHref} className="ml-1 text-sm font-semibold">
+            <Link href={quitarHref} className="ml-1 inline-flex min-h-10 items-center text-sm font-semibold">
               Quitar filtros
             </Link>
           </span>

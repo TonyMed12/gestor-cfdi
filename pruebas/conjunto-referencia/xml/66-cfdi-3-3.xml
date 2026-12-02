@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). CFDI versión 3.3 (ya no se acepta) -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/3" Version="3.3" Fecha="2026-10-13T14:15:00" Sello="C+8Q1rXRvHCdqcHJSbyRqg6M1a3NDBRrMh2nnBelxVHCKp3bCtV/F/pIQFJvkmqetWcgAOiYtY/VO9uqoxHR+y407dOaPItlor1xY2PAhP9SnFX/A82o6lQa1Yc+6dQo+LMKg51EjjknwjrLzSz5YhrVE2Tg1iFg8SYMCqq4+LzP1wKe2CX0NuC/Kp8QjSyIjtWif169mGFXrus9aUxNbj0fj2Ib7PK6F24QKArrglQqyga45gKQ1ui8ypLd5f3bBRamzdN8eYBw0BLSA2t2n2zjPiwf6kqrkqt94Bko80COt2bLguNHnlU7WWKBFYcSC8B6RR3zfarR+eItW3XS4g==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="100.00" Moneda="MXN" Total="116.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="06600">
+  <cfdi:Emisor Rfc="PDE150101XY2" Nombre="Papelería Demo SA de CV" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="44121701" Cantidad="20" ClaveUnidad="H87" Descripcion="Lápiz del número 2" ValorUnitario="5.00" Importe="100.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="16.00"><cfdi:Traslados><cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100066-0000-4000-8000-000000000066" FechaTimbrado="2026-10-13T14:16:30" RfcProvCertif="SPR190613I52" SelloCFD="C+8Q1rXRvHCdqcHJSbyRqg6M1a3NDBRrMh2nnBelxVHCKp3bCtV/F/pIQFJvkmqetWcgAOiYtY/VO9uqoxHR+y407dOaPItlor1xY2PAhP9SnFX/A82o6lQa1Yc+6dQo+LMKg51EjjknwjrLzSz5YhrVE2Tg1iFg8SYMCqq4+LzP1wKe2CX0NuC/Kp8QjSyIjtWif169mGFXrus9aUxNbj0fj2Ib7PK6F24QKArrglQqyga45gKQ1ui8ypLd5f3bBRamzdN8eYBw0BLSA2t2n2zjPiwf6kqrkqt94Bko80COt2bLguNHnlU7WWKBFYcSC8B6RR3zfarR+eItW3XS4g==" NoCertificadoSAT="30001000000500003456" SelloSAT="/ESRT1BNg09MaVpNPObu85wEszKOJNY4RDSyJSwTB6CuDMZ9r9QhMn/k7TNdTMAFllhJOdtKmBy4pW5RACWjf/x8Vdfbd2h8Wo7UvVg1XoR3sA3WUWTWzLrnM4WSchIq/ulArqTKrMdwzl+y57ddEJU9DyYqgh8lVHnXJr514ZvjZ/MA7tZKGdNLtNEUwRZ1PxIqNmnk1qsnPCSYn22gW8KdGouBpUUfVZA7w8vjvpHsIP3YpCVLppFcLgMoUfY+IQBHCD2sDRN0xbw9V6bovuxBYZd4TfTzg3QpaRBFKOlATw0xPyfm6VH8hEYXXmLJr/dGtHRQLbtVG5i9B+0Bmw=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -1,38 +1,19 @@
 import "server-only";
-import { createHash, createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { bloqueoPorIp, MAX_FALLOS_POR_IP, MINUTOS_VENTANA_IP } from "@/lib/limite-ip";
+import { sesionVigente, valorDeSesion, HORAS_SESION, type ContadorEnlace } from "@/lib/enlace-reglas";
 
 // Enlace de envío del cliente (RF-04): token en la dirección + contraseña temporal + sesión firmada.
+// Las reglas (contraseña, bloqueo, firma de la sesión) están en enlace-reglas.ts, sin Next ni Supabase, para probarlas
+// de principio a fin (J1). Aquí queda lo que toca la base y las cookies.
+export {
+  contrasenaCoincide, DIAS_VIGENCIA, generarContrasena, generarToken, hashContrasena, HORAS_SESION, MAX_INTENTOS,
+  MENSAJE_CLIENTE_INACTIVO, MINUTOS_BLOQUEO, normalizarContrasena,
+} from "@/lib/enlace-reglas";
 
-export const DIAS_VIGENCIA = 30;
-export const HORAS_SESION = 2;
-export const MAX_INTENTOS = 5;
-export const MINUTOS_BLOQUEO = 15;
 const NOMBRE_COOKIE = "sesion_enlace";
-// Sin I, L, O, 0 y 1: no se confunden al leerlas o dictarlas.
-const ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-export const generarToken = () => randomBytes(24).toString("hex");
-
-export const generarContrasena = () =>
-  Array.from({ length: 10 }, () => ALFABETO[randomInt(ALFABETO.length)]).join("");
-
-export const normalizarContrasena = (c: string) => c.trim().toUpperCase();
-
-export function hashContrasena(contrasena: string) {
-  const sal = randomBytes(16);
-  return `scrypt$${sal.toString("hex")}$${scryptSync(contrasena, sal, 32).toString("hex")}`;
-}
-
-export function contrasenaCoincide(contrasena: string, guardado: string) {
-  const [alg, salHex, hashHex] = guardado.split("$");
-  if (alg !== "scrypt" || !salHex || !hashHex) return false;
-  const esperado = Buffer.from(hashHex, "hex");
-  const obtenido = scryptSync(contrasena, Buffer.from(salHex, "hex"), esperado.length);
-  return timingSafeEqual(obtenido, esperado);
-}
 
 export type AccesoEnlace = {
   cliente_id: string;
@@ -43,9 +24,6 @@ export type AccesoEnlace = {
   bloqueado_hasta: string | null;
   cliente_activo: boolean; // H2: un cliente desactivado no recibe facturas nuevas, tampoco por su enlace
 };
-
-export const MENSAJE_CLIENTE_INACTIVO =
-  "Este enlace ya no recibe facturas porque el cliente está desactivado. Comunícate con tu contador.";
 
 // Busca el acceso por token con la clave de servicio: la tabla no tiene políticas para usuarios.
 export async function buscarAcceso(token: string): Promise<AccesoEnlace | null> {
@@ -68,12 +46,9 @@ const clave = () => {
   if (!base) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY en .env.local");
   return createHash("sha256").update(`sesion-enlace:${base}`).digest();
 };
-const firma = (datos: string) => createHmac("sha256", clave()).update(datos).digest("base64url");
 
 export async function abrirSesion(token: string) {
-  const expira = Date.now() + HORAS_SESION * 3600_000;
-  const datos = `${token}.${expira}`;
-  (await cookies()).set(NOMBRE_COOKIE, `${datos}.${firma(datos)}`, {
+  (await cookies()).set(NOMBRE_COOKIE, valorDeSesion(token, Date.now(), clave()), {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
@@ -83,12 +58,25 @@ export async function abrirSesion(token: string) {
 }
 
 export async function sesionValida(token: string): Promise<boolean> {
-  const valor = (await cookies()).get(NOMBRE_COOKIE)?.value;
-  if (!valor) return false;
-  const [t, expira, sig] = valor.split(".");
-  if (t !== token || !sig || Number(expira) < Date.now()) return false;
-  const esperado = firma(`${t}.${expira}`);
-  return sig.length === esperado.length && timingSafeEqual(Buffer.from(sig), Buffer.from(esperado));
+  return sesionVigente((await cookies()).get(NOMBRE_COOKIE)?.value, token, clave(), Date.now());
+}
+
+// ---------- Contador de intentos del enlace (J1) ----------
+// Anota un intento solo si el contador sigue como se leyó: dos intentos simultáneos no cuentan como uno.
+export async function reservarIntento(token: string, visto: ContadorEnlace, nuevo: ContadorEnlace): Promise<boolean> {
+  let consulta = supabaseAdmin().from("enlace_acceso").update(nuevo)
+    .eq("token", token).eq("intentos_fallidos", visto.intentos_fallidos);
+  consulta = visto.bloqueado_hasta === null ? consulta.is("bloqueado_hasta", null) : consulta.eq("bloqueado_hasta", visto.bloqueado_hasta);
+  const { data, error } = await consulta.select("token");
+  if (error) {
+    console.error("Intentos del enlace:", error.message);
+    return false;
+  }
+  return data.length === 1;
+}
+
+export async function reiniciarIntentos(token: string) {
+  await supabaseAdmin().from("enlace_acceso").update({ intentos_fallidos: 0, bloqueado_hasta: null }).eq("token", token);
 }
 
 // ---------- Límite por dirección IP (G6) ----------

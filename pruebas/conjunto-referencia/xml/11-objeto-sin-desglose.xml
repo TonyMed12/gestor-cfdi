@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Sí objeto de impuesto pero sin obligación de desglose (ObjetoImp 03) -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-12T09:15:00" Sello="Ez/woFKeInygTDZFp0gS2Un7DxgzcQwxKXlUKC3s3T3+WZOxvb5Qys0dt2TXBm+n4qyrk5YzL4VahSlXUHb/mQBMqrTixQsX57v0slKuosTyRlBjO2VUVZ3gqIoRByr3Gmx3T933+ijQnil0Dx/a3QjLsoK4wD/l1BKq7tQTbMjYCKwSBRTc6D6ihFHGsis6rDD0Ajse7k+VInPlLQmFweNVfW+Cog0bW04t4YxK0eiwpep0h0WMfWi5caOvojQHcZDQOiqNG+FXoEZf+jVminWv0h+BMimQpe+38szAkqsS+eFQmA0Qc6PNC+NEEpxJ91jhHx1JvP+r1J+DolAcSw==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="900.00" Moneda="MXN" Total="900.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="37000">
+  <cfdi:Emisor Rfc="GORM900215QX3" Nombre="María González Ruiz" RegimenFiscal="626"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80141600" Cantidad="1" ClaveUnidad="E48" Descripcion="Diseño de volante publicitario" ValorUnitario="900.00" Importe="900.00" ObjetoImp="03"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100011-0000-4000-8000-000000000011" FechaTimbrado="2026-10-12T09:16:30" RfcProvCertif="SPR190613I52" SelloCFD="Ez/woFKeInygTDZFp0gS2Un7DxgzcQwxKXlUKC3s3T3+WZOxvb5Qys0dt2TXBm+n4qyrk5YzL4VahSlXUHb/mQBMqrTixQsX57v0slKuosTyRlBjO2VUVZ3gqIoRByr3Gmx3T933+ijQnil0Dx/a3QjLsoK4wD/l1BKq7tQTbMjYCKwSBRTc6D6ihFHGsis6rDD0Ajse7k+VInPlLQmFweNVfW+Cog0bW04t4YxK0eiwpep0h0WMfWi5caOvojQHcZDQOiqNG+FXoEZf+jVminWv0h+BMimQpe+38szAkqsS+eFQmA0Qc6PNC+NEEpxJ91jhHx1JvP+r1J+DolAcSw==" NoCertificadoSAT="30001000000500003456" SelloSAT="+4YKw8216Q1REAGG1pfIldaAe8xAmQppCynEr9M4NRtiATtKSSVSdBZsrnK7Erkldzt0dZpiCGl0NpBDJGiY62BLYaORkugM5qXpFAsnTUL0TX44KOJbJglBAU+yi61pfuClcfTL1vk3f4Lce+yFfE+REs+08MgkYpBpNzgRrmSk7/EkzADDlIxj7CQ7EHpL9Q8i0t+RG1Eq8BbofA+LEQNXNrCYhrEqxiFD7RHaUGAznKNFjtMfsNrSSPcHjD/EycDX/NjcKe07rPe2iyMvUpIaTxztpTh3jTvWqBNXTh19hRZHpVaKvdT7Q+uP3NGvYzDR7inpW59JJ5HxXBV70Q=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

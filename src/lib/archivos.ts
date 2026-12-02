@@ -100,8 +100,12 @@ export function extraerZip(bytes: Uint8Array):
   let entradas = 0;
   let total = 0;
   try {
-    const contenido = unzipSync(bytes, {
+    // Primera pasada: solo se lee el índice del ZIP para decidir qué se descomprime (nada todavía).
+    const aceptadas: { posicion: number; nombre: string }[] = [];
+    let posicion = -1;
+    unzipSync(bytes, {
       filter: (f) => {
+        posicion++;
         if (f.name.endsWith("/") || f.name.startsWith("__MACOSX/")) return false;
         entradas++;
         if (entradas > MAX_ENTRADAS_ZIP) return false;
@@ -110,8 +114,8 @@ export function extraerZip(bytes: Uint8Array):
           return false;
         }
         total += f.originalSize;
-        if (total > MAX_DESCOMPRIMIDO) return false;
-        return true;
+        if (total <= MAX_DESCOMPRIMIDO) aceptadas.push({ posicion, nombre: f.name });
+        return false;
       },
     });
     if (entradas > MAX_ENTRADAS_ZIP) {
@@ -122,11 +126,20 @@ export function extraerZip(bytes: Uint8Array):
     }
     const crcs = crcDeclarados(bytes);
     const archivos: ArchivoLeido[] = [];
-    for (const [nombre, datos] of Object.entries(contenido)) {
-      if (crc32(datos) !== crcs.get(nombre)) {
-        rechazados.push({ nombre: nombreBase(nombre), motivo: "Está dañado dentro del ZIP" });
+    // E3: cada archivo se descomprime por separado. Así uno dañado (o protegido con contraseña) se reporta
+    // y no impide abrir los demás; antes, un solo archivo comprimido dañado rechazaba el ZIP completo.
+    for (const entrada of aceptadas) {
+      let datos: Uint8Array | undefined;
+      try {
+        let i = -1;
+        datos = Object.values(unzipSync(bytes, { filter: () => ++i === entrada.posicion }))[0];
+      } catch {
+        datos = undefined;
+      }
+      if (!datos || crc32(datos) !== crcs.get(entrada.nombre)) {
+        rechazados.push({ nombre: nombreBase(entrada.nombre), motivo: "Está dañado dentro del ZIP" });
       } else {
-        archivos.push({ nombre: nombreBase(nombre), bytes: datos });
+        archivos.push({ nombre: nombreBase(entrada.nombre), bytes: datos });
       }
     }
     return { archivos, rechazados };

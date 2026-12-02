@@ -1,5 +1,11 @@
 import { AppShell } from "@/components/AppShell";
+import { IconoCheckCirculo } from "@/components/Iconos";
 import { SubidorXml } from "@/components/SubidorXml";
+import { Aviso } from "@/components/ui/Aviso";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
+import { Tarjeta } from "@/components/ui/Tarjeta";
+import { TarjetaArchivo } from "@/components/ui/TarjetaArchivo";
 import { NOMBRE_APP } from "@/lib/config";
 import { getArchivosSinCliente, getPerfil } from "@/lib/datos";
 import { subirAEntrada } from "@/app/clientes/[clienteId]/acciones";
@@ -14,40 +20,63 @@ export default async function EntradaPage() {
 
   return (
     <AppShell active="/entrada">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">{perfil?.despacho || "Sin despacho"}</span>
-        <h1 className="m-0 text-[30px] font-bold">Bandeja de entrada</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Sube facturas XML, PDF o fotos sin elegir cliente. Cada una va al repositorio de su emisor o receptor.
-        </p>
-      </header>
+      <EncabezadoPagina
+        contexto={perfil?.despacho || "Sin despacho"}
+        titulo="Bandeja de entrada"
+        descripcion="Sube facturas en XML, PDF o foto sin elegir cliente: cada una se lee y va sola al repositorio de su emisor o receptor."
+      />
+
+      <RecorridoProceso actual="recibir" />
 
       <SubidorXml
         enviar={subirAEntrada}
         etiqueta="Seleccionar archivos"
-        pista="Puedes elegir varios archivos a la vez."
+        pista="Puedes elegir varios archivos a la vez: XML, PDF, JPG o PNG."
         aceptar=".xml,.pdf,.jpg,.jpeg,.png,application/xml,text/xml,application/pdf,image/jpeg,image/png"
       />
 
-      <section className="flex flex-col rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="m-0 text-lg font-semibold">Sin cliente ({sinCliente.length})</h2>
-        </div>
+      <Tarjeta
+        titulo={`Sin cliente (${sinCliente.length})`}
+        descripcion="Facturas recibidas cuyo emisor y receptor no son clientes del despacho."
+        relleno={false}
+      >
         {sinCliente.length === 0 ? (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">No hay facturas sin cliente.</p>
+          <EstadoVacio
+            compacto
+            icono={<IconoCheckCirculo size={22} />}
+            titulo="No hay facturas sin cliente"
+            descripcion="Todo lo recibido aquí llegó al repositorio de un cliente."
+          />
         ) : (
-          <ul className="m-0 flex list-none flex-col p-0">
-            {sinCliente.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF1F4] px-5 py-3.5">
-                <span className="font-semibold">{a.nombre}</span>
-                <span className="text-sm text-text-muted">
-                  {a.motivo} · {fecha(a.recibido)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="px-5 pt-4">
+              <Aviso tono="aviso" compacto titulo="Estas facturas no llegaron a ningún repositorio">
+                Junto a cada una está el motivo. Lo más común es que el RFC del emisor o del receptor no sea de un
+                cliente dado de alta en Clientes y archivos.
+              </Aviso>
+            </div>
+            <ul className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
+              {sinCliente.map((a) => (
+                <li key={a.id}>
+                  <TarjetaArchivo
+                    nombre={a.nombre}
+                    estado="sin_cliente"
+                    detalle={`Recibido el ${fecha(a.recibido)}`}
+                    aviso={a.motivo || undefined}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-      </section>
+      </Tarjeta>
+
+      <SiguientePaso
+        texto="Revisa las facturas que ya se leyeron"
+        detalle="En la bandeja de revisión apruebas, corriges o rechazas cada una. Nada queda firme sin tu aprobación."
+        href="/bandeja"
+        etiqueta="Ir a la bandeja de revisión"
+      />
     </AppShell>
   );
 }

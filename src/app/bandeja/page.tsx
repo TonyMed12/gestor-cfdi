@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { Badge } from "@/components/Badge";
 import { BuscadorUuid, ResultadosUuid } from "@/components/BuscadorUuid";
+import { IconoCheckCirculo, IconoFlechaDerecha, IconoRevisar } from "@/components/Iconos";
 import { Paginacion } from "@/components/Paginacion";
+import { Aviso } from "@/components/ui/Aviso";
+import { Ayuda, AyudaTermino } from "@/components/ui/Ayuda";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { Insignia, InsigniaEstado } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
+import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
+import { RejillaCifras, TarjetaCifra } from "@/components/ui/Tarjeta";
+import { datosDeFactura, VistaFactura } from "@/components/ui/VistaFactura";
 import { interpretarBusquedaUuid } from "@/lib/busqueda";
 import { leerPagina } from "@/lib/paginacion";
 import { NOMBRE_APP } from "@/lib/config";
@@ -18,14 +27,17 @@ import { aParametros, hayFiltros, leerFiltros, type Parametros } from "@/lib/fil
 import { getPeriodoActual } from "@/lib/mock-data";
 import { AprobacionEnLote } from "./AprobacionEnLote";
 import { FiltrosBandeja } from "./FiltrosBandeja";
+import { idsPpdSinComplemento } from "@/lib/datos-pagos";
+import { getAnomalias } from "@/lib/anomalias-datos";
+import { buscarEn69b } from "@/lib/configuracion-datos";
+import { avisoLista69b } from "@/lib/lista-69b";
+import { faltaTipoCambio } from "@/lib/tipo-cambio";
+import type { Factura, OrigenClasificacion } from "@/lib/types";
+import { AlertasFila } from "./AlertasFila";
+import { VistaRapida } from "./VistaRapida";
+import { dinero, equivalenteEnPesos } from "@/lib/formato";
 
 export const metadata = { title: `Bandeja de revisión · ${NOMBRE_APP}` };
-
-const etiquetaSat = {
-  vigente: <Badge variant="success">Vigente</Badge>,
-  cancelada: <Badge variant="warn">Cancelada</Badge>,
-  no_encontrada: <Badge>No encontrada</Badge>,
-} as const;
 
 const TIPOS = [
   { codigo: "", etiqueta: "Todos los tipos" },
@@ -36,6 +48,18 @@ const TIPOS = [
   { codigo: "N", etiqueta: "Nómina" },
 ];
 
+// De dónde salió la categoría propuesta. Las sugerencias son «automáticas» (ver docs/20-guia-de-diseno.md).
+const ORIGEN: Record<OrigenClasificacion, string> = {
+  ia: "Sugerencia automática",
+  emisor: "Regla por emisor",
+  base: "Regla base (palabra clave)",
+  regla: "Clave asignada a mano",
+  division: "Sugerida por la clave del SAT",
+};
+
+const fechaCorta = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
+
 // /bandeja con los filtros dados (sin vacíos). Cambiar de tipo vuelve a la primera página.
 const enlaceBandeja = (parametros: Record<string, string | undefined>) => {
   const q = new URLSearchParams();
@@ -43,6 +67,12 @@ const enlaceBandeja = (parametros: Record<string, string | undefined>) => {
   const texto = q.toString();
   return texto ? `/bandeja?${texto}` : "/bandeja";
 };
+
+// Con quién es la factura: el emisor si la recibió el cliente; el receptor si la emitió.
+const contraparte = (f: Factura) =>
+  f.relacion === "recibida"
+    ? { nombre: f.emisorNombre, rfc: f.emisorRfc }
+    : { nombre: f.receptorNombre || f.emisorNombre, rfc: f.receptorRfc };
 
 export default async function BandejaPage({
   searchParams,
@@ -65,12 +95,18 @@ export default async function BandejaPage({
     const resultados = await buscarFacturasPorUuid(busqueda);
     return (
       <AppShell active="/bandeja">
-        <header className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">Todos los clientes</span>
-          <h1 className="m-0 text-[30px] font-bold">Bandeja de revisión</h1>
-        </header>
+        <EncabezadoPagina
+          migas={[{ etiqueta: "Bandeja de revisión", href: "/bandeja" }, { etiqueta: "Búsqueda por folio fiscal" }]}
+          titulo="Bandeja de revisión"
+          descripcion="Resultados de tu búsqueda por folio fiscal, entre las facturas de todos los clientes y en cualquier estado."
+        />
         {buscador}
         <ResultadosUuid resultados={resultados} busqueda={textoBusqueda.toUpperCase()} limite={LIMITE_RESULTADOS_UUID} />
+        <SiguientePaso
+          texto="Vuelve a la lista de facturas por revisar"
+          href="/bandeja"
+          etiqueta="Ver la bandeja completa"
+        />
       </AppShell>
     );
   }
@@ -87,6 +123,17 @@ export default async function BandejaPage({
   // Solo administrador y contador aprueban (RN-05); el auxiliar ve la bandeja sin casillas.
   const puedeDecidir = perfil?.rol === "administrador" || perfil?.rol === "contador";
   const { facturas, porIa, porRegla } = bandeja;
+  // C9: de las facturas de esta página, las PPD que no tienen complemento de pago.
+  const sinComplemento = await idsPpdSinComplemento(facturas.map((f) => f.id));
+  // I3: alertas (monto atípico, repetida con otro UUID, efectivo sobre el límite) de las facturas de esta página.
+  const alertas = await getAnomalias(facturas);
+  // F3: emisores de esta página que están en la lista 69-B (misma consulta que usa la revisión de cada factura).
+  const emisores = [...new Set(facturas.map((f) => f.emisorRfc))];
+  const en69b = new Map(
+    (await Promise.all(emisores.map(async (rfc) => [rfc, await buscarEn69b(rfc)] as const))).flatMap(([rfc, c]) =>
+      c ? [[rfc, avisoLista69b(c)] as const] : [],
+    ),
+  );
   // Periodos para el filtro: los del cliente elegido o, sin cliente, todos los meses del despacho.
   const periodos = [
     ...new Set(
@@ -96,19 +143,42 @@ export default async function BandejaPage({
     ),
   ].sort((a, b) => b.localeCompare(a));
   const conFiltros = hayFiltros(filtros);
+  const total = bandeja.pagina.total;
+  const conCasillas = puedeDecidir && facturas.length > 0;
+  // La primera de la lista es por la que conviene empezar (la más urgente, si el orden es por prioridad).
+  const primera = bandeja.pagina.pagina === 1 ? facturas[0] : undefined;
+  // El resumen al que lleva el «siguiente paso»: el del cliente y periodo filtrados, si los hay.
+  const urlResumen = filtros.cliente
+    ? `/resumen?cliente=${filtros.cliente}${filtros.periodo ? `&periodo=${filtros.periodo}` : ""}`
+    : "/resumen";
 
   return (
     <AppShell active="/bandeja">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">
-          Todos los clientes · {getPeriodoActual()}
-        </span>
-        <h1 className="m-0 text-[30px] font-bold">Bandeja de revisión</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Ninguna clasificación queda firme hasta que la apruebes.{" "}
-          {filtros.orden === "prioridad" ? "Ordenada por prioridad." : "Ordenada como elegiste en los filtros."}
-        </p>
-      </header>
+      <EncabezadoPagina
+        contexto={`${perfil?.despacho || "Todos los clientes"} · ${getPeriodoActual()}`}
+        titulo="Bandeja de revisión"
+        descripcion="Revisa cada factura leída y decide: aprobar, corregir o rechazar. Ninguna clasificación queda firme hasta que la apruebes."
+      />
+
+      <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
+
+      {!puedeDecidir && (
+        <Aviso tono="info" titulo="Solo consulta">
+          Puedes ver las facturas y sus alertas. Aprobar, corregir o rechazar lo hacen el administrador o el contador.
+        </Aviso>
+      )}
+
+      <RejillaCifras etiqueta="Facturas por revisar">
+        <TarjetaCifra
+          etiqueta={conFiltros ? "Por revisar con estos filtros" : "Por revisar"}
+          valor={total}
+          tono={total > 0 ? "aviso" : "exito"}
+          nota={total === 0 ? "Nada pendiente" : filtros.orden === "prioridad" ? "Ordenadas por prioridad: lo urgente primero" : "En el orden que elegiste en los filtros"}
+          icono={<IconoRevisar size={16} />}
+        />
+        <TarjetaCifra etiqueta="Con categoría por regla" valor={porRegla} nota="Propuesta por una regla o clave del despacho" />
+        <TarjetaCifra etiqueta="Con sugerencia automática" valor={porIa} nota="Conviene mirarlas con más cuidado" />
+      </RejillaCifras>
 
       {buscador}
 
@@ -125,8 +195,10 @@ export default async function BandejaPage({
             key={t.codigo || "todos"}
             href={enlaceBandeja({ ...aParametros(filtros), tipo: t.codigo || undefined })}
             aria-current={t.codigo === tipoActivo ? "page" : undefined}
-            className={`h-9 inline-flex items-center rounded-full border px-3 text-sm no-underline ${
-              t.codigo === tipoActivo ? "border-accent bg-accent font-semibold text-white" : "border-[#C9D1DA] bg-surface"
+            className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm no-underline ${
+              t.codigo === tipoActivo
+                ? "border-accent bg-accent font-semibold text-white hover:text-white"
+                : "border-border-strong bg-surface text-text hover:bg-surface-hover hover:text-text"
             }`}
           >
             {t.etiqueta}
@@ -134,176 +206,204 @@ export default async function BandejaPage({
         ))}
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Filtrar por origen"
-          className="flex flex-wrap gap-2"
+      {primera && (
+        <section
+          aria-label="Empieza por esta factura"
+          className="flex flex-wrap items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-card"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected="true"
-            className="h-10 rounded-full border border-accent bg-accent px-3.5 text-sm font-semibold text-white"
-          >
-            {conFiltros ? "Con estos filtros" : "Todas"} · {bandeja.pagina.total}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected="false"
-            className="h-10 rounded-full border border-[#C9D1DA] bg-surface px-3.5 text-sm"
-          >
-            Sugerencia de IA · {porIa}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected="false"
-            className="h-10 rounded-full border border-[#C9D1DA] bg-surface px-3.5 text-sm"
-          >
-            Por regla · {porRegla}
-          </button>
-        </div>
-      </div>
+          <VistaFactura factura={datosDeFactura(primera)} tamano="miniatura" />
+          <div className="flex min-w-[240px] flex-1 flex-col gap-2">
+            <span className="text-micro font-semibold tracking-wide text-accent-soft-text uppercase">
+              {filtros.orden === "prioridad" ? "Empieza por esta: es la más urgente" : "Empieza por esta: es la primera de la lista"}
+            </span>
+            <h2 className="m-0 text-subtitle font-semibold break-words">{contraparte(primera).nombre}</h2>
+            <p className="m-0 text-sm text-text-muted">
+              Factura {primera.relacion} del {fechaCorta(primera.fechaEmision)} por{" "}
+              <span className="font-mono text-text tabular-nums">{dinero(String(primera.total), primera.moneda)}</span>
+              {primera.categoriaPropuesta ? <> · Categoría propuesta: «{primera.categoriaPropuesta}»</> : null}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <InsigniaEstado tipo="sat" estado={primera.estadoSat} />
+              {primera.prioridad === "alta" && <Insignia tono="aviso">{primera.motivoPrioridad ?? "Prioridad alta"}</Insignia>}
+            </div>
+          </div>
+          <BotonEnlace href={`/revision/${primera.id}`} tamano="lg" iconoFinal={<IconoFlechaDerecha size={16} />}>
+            Revisar esta factura
+          </BotonEnlace>
+        </section>
+      )}
 
-      <AprobacionEnLote activo={puedeDecidir && facturas.length > 0}>
-      <section className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[1020px] border-collapse text-[15px]">
-          <thead>
-            <tr className="text-left text-[13px] text-text-muted">
-              {puedeDecidir && facturas.length > 0 && (
-                <th className="w-12 py-3.5 pl-5">
-                  <input type="checkbox" name="todas" aria-label="Seleccionar todas las facturas de esta página" className="h-4 w-4" />
-                </th>
-              )}
-              <th className={`${puedeDecidir && facturas.length > 0 ? "px-3" : "px-5"} py-3.5 font-semibold`}>Prioridad</th>
-              <th className="px-3 py-3.5 font-semibold">
-                Emisor / receptor
-              </th>
-              <th className="px-3 py-3.5 font-semibold">Fecha</th>
-              <th className="px-3 py-3.5 text-right font-semibold">Total</th>
-              <th className="px-3 py-3.5 font-semibold">SAT</th>
-              <th className="px-3 py-3.5 font-semibold">
-                Clasificación propuesta
-              </th>
-              <th className="px-3 py-3.5 font-semibold">Origen</th>
-              <th className="px-5 py-3.5">
-                <span className="sr-only">Acción</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {facturas.map((f, i) => (
-              <tr
-                key={f.id}
-                className={`border-t border-[#EEF1F4] ${
-                  i === 0 ? "bg-[#F3FAF8]" : ""
-                }`}
-              >
-                {puedeDecidir && (
-                  <td className="py-3.5 pl-5">
-                    <input
-                      type="checkbox"
-                      name="factura"
-                      value={f.id}
-                      aria-label={`Seleccionar la factura de ${f.emisorNombre}`}
-                      className="h-4 w-4"
-                    />
-                  </td>
+      <AprobacionEnLote
+        activo={conCasillas}
+        titulo={conFiltros ? `Facturas por revisar con estos filtros (${total})` : `Facturas por revisar (${total})`}
+        descripcion="Abre cada factura para revisarla o usa «Vista rápida» para verla sin salir de la lista."
+        acciones={
+          <>
+            <Ayuda titulo="Cómo se propone la categoría" etiqueta="¿Cómo se propone la categoría?" alinear="derecha">
+              Cada concepto se clasifica en este orden: clave asignada a mano, regla por emisor, regla base y, por
+              último, sugerencia por la clave del SAT. En facturas emitidas solo se proponen categorías de ingreso.
+            </Ayuda>
+            <AyudaTermino termino="alertaFactura" etiqueta="¿Qué son las alertas?" alinear="derecha" />
+            <AyudaTermino termino="ppd" etiqueta="¿Qué es PPD?" alinear="derecha" />
+            <AyudaTermino termino="lista69b" etiqueta="¿Qué es la lista 69-B?" alinear="derecha" />
+          </>
+        }
+      >
+        {facturas.length === 0 ? (
+          conFiltros ? (
+            <EstadoVacio
+              icono={<IconoRevisar size={22} />}
+              titulo="Ninguna factura por revisar coincide con estos filtros"
+              descripcion="Prueba con otro cliente, periodo o tipo de comprobante, o quita los filtros para ver todas las pendientes."
+              accion={<BotonEnlace href="/bandeja" variante="secundario">Quitar filtros</BotonEnlace>}
+            />
+          ) : (
+            <EstadoVacio
+              icono={<IconoCheckCirculo size={22} />}
+              titulo="No hay facturas por revisar"
+              descripcion="Todo lo que se ha leído ya está aprobado o rechazado. Cuando lleguen facturas nuevas aparecerán aquí."
+              accion={
+                <>
+                  <BotonEnlace href="/resumen">Ver el resumen del periodo</BotonEnlace>
+                  <BotonEnlace href="/entrada" variante="secundario">Subir más facturas</BotonEnlace>
+                </>
+              }
+            />
+          )
+        ) : (
+          <Tabla etiqueta="Facturas por revisar" minAncho={conCasillas ? 1080 : 1020}>
+            <thead>
+              <tr>
+                {conCasillas && (
+                  <Th className="w-12">
+                    {/* La etiqueta agranda la zona de clic de la casilla a 40 px. */}
+                    <label className="-my-2 flex h-10 w-10 cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        name="todas"
+                        aria-label="Seleccionar todas las facturas de esta página"
+                        className="h-[18px] w-[18px]"
+                      />
+                    </label>
+                  </Th>
                 )}
-                <td className={`${puedeDecidir ? "px-3" : "px-5"} py-3.5`}>
-                  {f.prioridad === "alta" ? (
-                    <div className="flex flex-col gap-1">
-                      <Badge variant="warn">Alta</Badge>
-                      <span className="text-[13px] text-text-muted">
-                        {f.motivoPrioridad}
-                      </span>
-                    </div>
-                  ) : (
-                    <Badge>Normal</Badge>
-                  )}
-                </td>
-                <td className="px-3 py-3.5">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-semibold">{f.emisorNombre}</span>
-                    <span className="text-[13px] text-text-muted">
-                      {f.relacion === "recibida" ? "Recibida" : "Emitida"} ·{" "}
-                      <span className="font-mono">
-                        {f.relacion === "recibida"
-                          ? f.emisorRfc
-                          : f.receptorRfc}
-                      </span>
-                    </span>
-                  </div>
-                </td>
-                <td className="px-3 py-3.5">
-                  {new Date(f.fechaEmision).toLocaleDateString("es-MX", {
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </td>
-                <td className="px-3 py-3.5 text-right font-mono text-sm">
-                  ${f.total.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-                </td>
-                <td className="px-3 py-3.5">
-                  {etiquetaSat[f.estadoSat]}
-                </td>
-                <td className="px-3 py-3.5">{f.categoriaPropuesta}</td>
-                <td className="px-3 py-3.5">
-                  {f.origenClasificacion === "ia" ? (
-                    <span className="text-[13px] font-semibold text-sat-soft-text">
-                      IA · {f.sugerencia?.confianza}%
-                    </span>
-                  ) : f.origenClasificacion === "emisor" ? (
-                    <span className="text-[13px] text-[#374151]">
-                      Regla por emisor
-                    </span>
-                  ) : f.origenClasificacion === "base" ? (
-                    <span className="text-[13px] text-[#374151]">
-                      Regla base (palabra clave)
-                    </span>
-                  ) : f.origenClasificacion === "regla" ? (
-                    <span className="text-[13px] text-[#374151]">
-                      Clave asignada a mano
-                    </span>
-                  ) : f.origenClasificacion === "division" ? (
-                    <span className="text-[13px] text-[#374151]">
-                      Clave del SAT (sugerida)
-                    </span>
-                  ) : (
-                    <span className="text-[13px] text-text-muted">Sin origen</span>
-                  )}
-                </td>
-                <td className="px-5 py-2.5 text-right">
-                  <Link
-                    href={`/revision/${f.id}`}
-                    className={
-                      i === 0
-                        ? "inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white no-underline hover:bg-accent-hover"
-                        : "text-sm font-semibold"
-                    }
-                  >
-                    Revisar
-                  </Link>
-                </td>
+                <Th>Factura</Th>
+                <Th>Fecha</Th>
+                <Th alinear="derecha">Total</Th>
+                <Th>Estado</Th>
+                <Th>Categoría propuesta</Th>
+                <ThAcciones />
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {facturas.length === 0 && (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">
-            {conFiltros ? "Ninguna factura por revisar coincide con estos filtros." : "No hay facturas por revisar."}
-          </p>
+            </thead>
+            <tbody>
+              {facturas.map((f) => {
+                const con = contraparte(f);
+                const otraMoneda = f.moneda !== "MXN" && f.moneda !== "XXX";
+                return (
+                  // Con la casilla marcada, la fila se tiñe (la casilla vive en el DOM, no en el estado de React).
+                  <Fila key={f.id} className="align-top has-[input[name=factura]:checked]:bg-accent-tint">
+                    {conCasillas && (
+                      <Td className="align-top">
+                        <label className="-my-1 flex h-10 w-10 cursor-pointer items-center justify-center">
+                          <input
+                            type="checkbox"
+                            name="factura"
+                            value={f.id}
+                            aria-label={`Seleccionar la factura de ${con.nombre} por ${dinero(String(f.total), f.moneda)}`}
+                            className="h-[18px] w-[18px]"
+                          />
+                        </label>
+                      </Td>
+                    )}
+                    <Td className="align-top">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-semibold break-words">{con.nombre}</span>
+                        <span className="text-small text-text-muted">
+                          {f.relacion === "recibida" ? "Recibida (gasto)" : "Emitida (ingreso)"} ·{" "}
+                          <span className="font-mono">{con.rfc}</span>
+                        </span>
+                        {f.prioridad === "alta" && (
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <Insignia tono="aviso">Prioridad alta</Insignia>
+                            {f.motivoPrioridad && <span className="text-small text-text-muted">{f.motivoPrioridad}</span>}
+                          </span>
+                        )}
+                      </div>
+                      <AlertasFila
+                        alertas={alertas.get(f.id)}
+                        aviso69b={en69b.get(f.emisorRfc)}
+                        ppdSinComplemento={sinComplemento.has(f.id)}
+                        faltaTipoCambio={faltaTipoCambio(f.moneda, f.tipoCambio)}
+                      />
+                    </Td>
+                    <Td className="align-top whitespace-nowrap">{fechaCorta(f.fechaEmision)}</Td>
+                    <Td alinear="derecha" numero className="align-top whitespace-nowrap">
+                      {dinero(String(f.total), f.moneda)}
+                      {/* L7: en otra moneda, su equivalente en pesos con el tipo de cambio de la factura. */}
+                      {otraMoneda && (
+                        <span className="block text-small text-text-muted">
+                          {equivalenteEnPesos(f.total, f.moneda, f.tipoCambio) ?? "Sin tipo de cambio"}
+                        </span>
+                      )}
+                    </Td>
+                    <Td className="align-top">
+                      <InsigniaEstado tipo="sat" estado={f.estadoSat} />
+                    </Td>
+                    <Td className="align-top">
+                      <div className="flex flex-col items-start gap-0.5">
+                        {f.categoriaPropuesta ? (
+                          <span>{f.categoriaPropuesta}</span>
+                        ) : (
+                          <Insignia tono="aviso">Sin categoría</Insignia>
+                        )}
+                        <span className="text-small text-text-muted">
+                          {f.origenClasificacion ? ORIGEN[f.origenClasificacion] : "Sin origen"}
+                          {f.origenClasificacion === "ia" && f.sugerencia ? ` · confianza ${f.sugerencia.confianza} %` : ""}
+                        </span>
+                      </div>
+                    </Td>
+                    <Td alinear="derecha" className="align-top">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <VistaRapida factura={datosDeFactura(f)} nombre={con.nombre} href={`/revision/${f.id}`} />
+                        <BotonEnlace
+                          href={`/revision/${f.id}`}
+                          variante="secundario"
+                          tamano="sm"
+                          aria-label={`Revisar la factura de ${con.nombre}`}
+                        >
+                          Revisar
+                        </BotonEnlace>
+                      </div>
+                    </Td>
+                  </Fila>
+                );
+              })}
+            </tbody>
+          </Tabla>
         )}
-      </section>
-      <Paginacion ruta="/bandeja" parametros={aParametros(filtros)} pagina={bandeja.pagina} />
+        {facturas.length > 0 && (
+          <div className="border-t border-border">
+            <Paginacion ruta="/bandeja" parametros={aParametros(filtros)} pagina={bandeja.pagina} />
+          </div>
+        )}
       </AprobacionEnLote>
-      <p className="m-0 text-sm text-text-muted">
-        Cada concepto se clasifica en este orden: clave asignada a mano,
-        regla por emisor, regla base y, por último, sugerencia de la clave del SAT.
-        En facturas emitidas solo se proponen categorías de ingreso.
-      </p>
+
+      {total === 0 && !conFiltros ? (
+        <SiguientePaso
+          listo
+          texto="No queda nada por revisar"
+          detalle="Mira el resumen de cada cliente: si el mes ya está completo, puedes exportarlo y cerrarlo."
+          href="/resumen"
+          etiqueta="Ir al resumen del periodo"
+        />
+      ) : (
+        <SiguientePaso
+          texto={total === 0 ? "Revisa el resumen del periodo" : "Cuando termines de revisar, mira el resumen del periodo"}
+          detalle="Las facturas aprobadas se suman por categoría en el resumen del mes de cada cliente."
+          href={urlResumen}
+          etiqueta="Ir al resumen del periodo"
+        />
+      )}
     </AppShell>
   );
 }

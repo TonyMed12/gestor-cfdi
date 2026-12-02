@@ -46,6 +46,7 @@ async function preparar() {
       uso_cfdi, subtotal, total, emitido_en, timbrado_en)
       values ('${D.factura}', '${D.archivo}', '${D.cliente}', 'X', 'I', 'recibida', 'XAXX010101000', 'AAA010101AAA', 'G03', 100, 116, now(), now());
   `);
+  await db.exec("insert into public.usuario_cliente (usuario_id, cliente_id) select u.id, c.id from public.usuario u join public.clientes c on c.despacho_id = u.despacho_id where u.rol in ('contador', 'auxiliar') on conflict do nothing"); // H1: en esta prueba cada contador y auxiliar atiende a todos los clientes de su despacho
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
   // Registros escritos por la aplicación, cada uno con la sesión de su usuario.
   for (const [, usuario] of ROLES.slice(0, 3)) {

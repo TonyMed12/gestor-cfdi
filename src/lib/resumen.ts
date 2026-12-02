@@ -2,6 +2,7 @@
 // Se prueba solo (pruebas/resumen.test.mjs). Todo se suma en centavos.
 // La extensión .ts permite correr las pruebas con node sin compilar (tsconfig: allowImportingTsExtensions).
 import { ivaAcreditable, type ImpuestoIva } from "./iva.ts";
+import { factorAPesos } from "./tipo-cambio.ts";
 
 export type ImpuestoResumen = ImpuestoIva;
 export type ConceptoResumen = {
@@ -17,6 +18,8 @@ export type FacturaResumen = {
   tipoComprobante: string; // I, E, P, N, T
   relacion: "emitida" | "recibida";
   moneda: string;
+  // L7: pesos por unidad de la moneda (TipoCambio del CFDI o captura del contador). En pesos no hace falta.
+  tipoCambio?: number | null;
   estadoRevision: string;
   estadoSat: string | null;
   motivoExclusion: string | null;
@@ -69,6 +72,7 @@ export type ResumenPeriodo = {
   // locales (por ejemplo, la retención cedular), que hoy no se guardan por concepto.
   ajusteNoDesglosado: { importe: number; facturas: number };
   incluidas: number;
+  convertidas: number; // L7: incluidas que están en otra moneda y se sumaron en pesos con su tipo de cambio
   excluidas: Exclusion[];
 };
 
@@ -82,7 +86,8 @@ const TIPOS_SIN_RESUMEN: Record<string, string> = {
 };
 
 // Por qué una factura no entra al resumen (RN-01, RN-05, RN-06), o null si entra.
-// Solo entran las aprobadas, vigentes o sin consultar, de ingreso o egreso y en pesos.
+// Solo entran las aprobadas, vigentes o sin consultar, de ingreso o egreso. Las de otra moneda entran convertidas
+// a pesos con su tipo de cambio (L7); solo si no lo tienen quedan fuera.
 // Un UUID solo existe una vez por cliente (RN-02): la base lo impide, así que no hay duplicadas que quitar aquí.
 export function motivoExclusion(f: FacturaResumen): string | null {
   if (f.estadoRevision === "excluido") return f.motivoExclusion ? `Excluida: ${f.motivoExclusion}` : "Excluida";
@@ -90,7 +95,7 @@ export function motivoExclusion(f: FacturaResumen): string | null {
   if (f.estadoRevision === "por_confirmar") return "Por confirmar";
   if (f.estadoRevision !== "clasificado") return "Pendiente de aprobar";
   if (TIPOS_SIN_RESUMEN[f.tipoComprobante]) return TIPOS_SIN_RESUMEN[f.tipoComprobante];
-  if (f.moneda !== "MXN") return `En ${f.moneda}: falta el tipo de cambio`;
+  if (factorAPesos(f.moneda, f.tipoCambio) === null) return `En ${f.moneda}: falta el tipo de cambio`;
   return null;
 }
 
@@ -102,6 +107,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
   let ajuste = 0;
   let conAjuste = 0;
   let incluidas = 0;
+  let convertidas = 0;
 
   for (const f of facturas) {
     const motivo = motivoExclusion(f);
@@ -110,6 +116,10 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
       continue;
     }
     incluidas++;
+    // L7: todo se suma en pesos. Cada importe se convierte con el tipo de cambio de la factura y se redondea a centavos.
+    const factor = factorAPesos(f.moneda, f.tipoCambio) ?? 1;
+    if (f.moneda !== "MXN") convertidas++;
+    const enPesos = (n: number) => Math.round(centavos(n) * factor);
     // Una nota de crédito (egreso) resta de los ingresos o de los gastos.
     const signo = f.tipoComprobante === "E" ? -1 : 1;
     const tipo = f.relacion === "emitida" ? "Ingreso" : "Gasto";
@@ -123,24 +133,24 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
         isrRetenido: 0, ivaRetenido: 0, ids: new Set<string>(),
       };
       fila.ids.add(f.id);
-      fila.importe += signo * centavos(c.importe);
-      if (tipo === "Gasto" && c.deducible) fila.gastoDeducible += signo * centavos(c.importe);
+      fila.importe += signo * enPesos(c.importe);
+      if (tipo === "Gasto" && c.deducible) fila.gastoDeducible += signo * enPesos(c.importe);
       desglosado += centavos(c.importe);
 
       for (const i of c.impuestos) {
-        const monto = centavos(i.importe);
+        const monto = enPesos(i.importe);
         if (i.tipo === "trasladado") {
-          desglosado += monto;
+          desglosado += centavos(i.importe);
           if (i.impuesto === "IVA") {
             fila.ivaTrasladado += signo * monto;
             // Regla única del IVA acreditable (C4): recibida, deducible y a tasa válida.
             const acreditable = ivaAcreditable({ relacion: f.relacion, deducible: c.deducible, impuesto: i });
-            fila.ivaAcreditable += signo * centavos(acreditable.importe);
+            fila.ivaAcreditable += signo * enPesos(acreditable.importe);
           } else if (i.impuesto === "IEPS") {
             fila.iepsTrasladado += signo * monto;
           }
         } else {
-          desglosado -= monto;
+          desglosado -= centavos(i.importe);
           if (i.impuesto === "ISR") fila.isrRetenido += signo * monto;
           else if (i.impuesto === "IVA") fila.ivaRetenido += signo * monto;
         }
@@ -149,9 +159,10 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
     }
 
     // Tolerancia de redondeo: un centavo por concepto más uno, como al validar el XML (cfdi.ts).
+    // Se compara en la moneda de la factura (convertir no crea diferencias) y la diferencia se informa en pesos.
     const diferencia = centavos(f.total) - desglosado;
     if (Math.abs(diferencia) > f.conceptos.length + 1) {
-      ajuste += signo * diferencia;
+      ajuste += signo * Math.round(diferencia * factor);
       conAjuste++;
     }
   }
@@ -186,6 +197,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
     },
     ajusteNoDesglosado: { importe: pesos(ajuste), facturas: conAjuste },
     incluidas,
+    convertidas,
     excluidas,
   };
 }

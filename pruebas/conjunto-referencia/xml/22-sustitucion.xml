@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Factura que sustituye a otra (relación 04) -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-23T10:15:00" Sello="V3tGwU1UafM1onA1VIfg6MGXT0zBo2xodCz7ZhBpCkeJBdt+I9IipmJ6izikT+2JpxPoxV8eW2x0FwZW6e4urJiZSQpsTXsZTWAZlmdfWA3+8bPCgCZsNepfNXy2tGUqE2GMIOJBXaRdW6lhtFzRJAK+oYRBbe34CIJ+sOPSjg0HX9cAg0wcN99OSMracvNScxjRGIuLKm1y8jGBcayzxomM0jo55nUZa6fKkd/ehgc8SmGLyixBAJA3NJ3pDEc6GHQX6iSzrFtgdtM2mAjuz/DqJTI44wlJfEGkyyeeDZvsXYW3FkZLKP+2sR118bM5qXfOR4B/PcEHamDvNSjq2w==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="15000.00" Moneda="MXN" Total="17400.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:CfdiRelacionados TipoRelacion="04"><cfdi:CfdiRelacionado UUID="ab100099-0000-4000-8000-000000000099"/></cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80101500" Cantidad="1" ClaveUnidad="E48" Descripcion="Asesoría administrativa de septiembre (sustituye)" ValorUnitario="15000.00" Importe="15000.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="15000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="2400.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="2400.00"><cfdi:Traslados><cfdi:Traslado Base="15000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="2400.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100022-0000-4000-8000-000000000022" FechaTimbrado="2026-10-23T10:16:30" RfcProvCertif="SPR190613I52" SelloCFD="V3tGwU1UafM1onA1VIfg6MGXT0zBo2xodCz7ZhBpCkeJBdt+I9IipmJ6izikT+2JpxPoxV8eW2x0FwZW6e4urJiZSQpsTXsZTWAZlmdfWA3+8bPCgCZsNepfNXy2tGUqE2GMIOJBXaRdW6lhtFzRJAK+oYRBbe34CIJ+sOPSjg0HX9cAg0wcN99OSMracvNScxjRGIuLKm1y8jGBcayzxomM0jo55nUZa6fKkd/ehgc8SmGLyixBAJA3NJ3pDEc6GHQX6iSzrFtgdtM2mAjuz/DqJTI44wlJfEGkyyeeDZvsXYW3FkZLKP+2sR118bM5qXfOR4B/PcEHamDvNSjq2w==" NoCertificadoSAT="30001000000500003456" SelloSAT="PDNicql6m0SOy+HY2dxB5Sta2G/E1TCr+Jr8flp2ESc+R4lWBMv7RbjXNyX/0VCkm7JdQG+n8hrlluJQWqstHxus2tPIIYg3sipq2MLfrDDQX7xhXGaeF9Xsbm0jVN3Y+SlhpFq4hkgp6j+70v8SA+fpSogguSiWaUISHeIHehKIIaQdsm6NLbQwI9zmOFzfVIyP/U1DCTjA8vPC4twkr5/HKiBmeKYirzMMEQRQjnKjM/6iZ00TwXA/KRyKrPKJdFNxO5LchkOFBFsyz+NqROjQEZS8gFzjpjDukBkYmkSqRy1U4nTsZJfaQKoWEmDzZvSPpiKSmZzqDX8Znde+QA=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

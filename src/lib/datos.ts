@@ -231,7 +231,7 @@ export async function getCliente(id: string): Promise<Cliente | undefined> {
 
 // Facturas leídas de la base, con sus conceptos e impuestos (RLS limita a tu despacho).
 const SELECCION_FACTURA =
-  "id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
+  "id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
 
 type FilaFacturaCompleta = {
   id: string;
@@ -251,6 +251,8 @@ type FilaFacturaCompleta = {
   subtotal: string;
   total: string;
   moneda: string;
+  tipo_cambio: string | null;
+  tipo_cambio_origen: string | null;
   estado_sat: string;
   fecha_consulta_sat: string;
   estado_revision: string;
@@ -289,6 +291,8 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
   fuente: f.fuente === "pdf" ? "pdf" : "xml",
   metodoPago: f.metodo_pago as Factura["metodoPago"],
   moneda: f.moneda,
+  tipoCambio: f.tipo_cambio === null ? null : Number(f.tipo_cambio),
+  tipoCambioOrigen: f.tipo_cambio_origen === "xml" || f.tipo_cambio_origen === "manual" ? f.tipo_cambio_origen : null,
   subtotal: Number(f.subtotal),
   total: Number(f.total),
   fechaEmision: f.emitido_en,
@@ -593,6 +597,7 @@ type FilaFacturaResumen = {
   tipo_comprobante: string;
   relacion: "emitida" | "recibida";
   moneda: string;
+  tipo_cambio: string | null;
   estado_revision: string;
   estado_sat: string | null;
   motivo_exclusion: string | null;
@@ -655,7 +660,7 @@ export async function getResumenPeriodo(
   const { data, error: errorFacturas } = await supabase
     .from("factura")
     .select(
-      "id, tipo_comprobante, relacion, moneda, estado_revision, estado_sat, motivo_exclusion, deducible, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(nombre, deducible_default), impuesto(tipo, impuesto, tasa, importe))",
+      "id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(nombre, deducible_default), impuesto(tipo, impuesto, tasa, importe))",
     )
     .eq("periodo_id", periodo.id)
     .order("emitido_en");
@@ -673,6 +678,7 @@ export async function getResumenPeriodo(
     tipoComprobante: f.tipo_comprobante,
     relacion: f.relacion,
     moneda: f.moneda,
+    tipoCambio: f.tipo_cambio === null ? null : Number(f.tipo_cambio), // L7
     estadoRevision: f.estado_revision,
     estadoSat: f.estado_sat,
     motivoExclusion: f.motivo_exclusion,

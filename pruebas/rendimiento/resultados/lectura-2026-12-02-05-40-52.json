@@ -1,0 +1,126 @@
+{
+  "fecha": "2026-12-02T05:40:52.470Z",
+  "equipo": {
+    "procesador": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics",
+    "nucleos_logicos": 12,
+    "memoria_gb": 15,
+    "sistema": "Windows_NT 10.0.26300 (x64)",
+    "node": "v22.23.0"
+  },
+  "lote": 500,
+  "mediciones": [
+    {
+      "nombre": "leerCfdi, primer XML del proceso (carga del lector incluida)",
+      "ms": 92.93,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "leerCfdi, un XML ya en marcha (mediana)",
+      "ms": 0.44,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "leerCfdi, un XML ya en marcha (el más lento de 200)",
+      "ms": 6.75,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "leerCfdi, un XML de 2,000 conceptos (0.8 MB)",
+      "ms": 65.82,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "con esquema del SAT, primer XML (carga de los XSD incluida)",
+      "ms": 400.34,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "con esquema del SAT, un XML ya en marcha (mediana de 20)",
+      "ms": 384.28,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "con esquema del SAT, un XML ya en marcha (el más lento de 20)",
+      "ms": 437.71,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "con esquema del SAT, un XML de 2,000 conceptos",
+      "ms": 3277.23,
+      "limite_ms": 5000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "leerCfdi, 500 XML leídos del disco uno tras otro",
+      "ms": 243.48,
+      "limite_ms": 300000,
+      "cumple": true,
+      "nota": "0.49 ms por XML"
+    },
+    {
+      "nombre": "con esquema del SAT, 500 XML validados en una corrida",
+      "ms": 7194.49,
+      "limite_ms": 300000,
+      "cumple": true,
+      "nota": "14 ms por XML"
+    },
+    {
+      "nombre": "con esquema del SAT, uno por uno (estimado para 500 con 50 medidos)",
+      "ms": 200528.99,
+      "limite_ms": 300000,
+      "cumple": true,
+      "nota": "401 ms por XML"
+    },
+    {
+      "nombre": "texto de un PDF de 3 páginas, primera vez (carga de pdfjs incluida)",
+      "ms": 208.31,
+      "limite_ms": 60000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "texto de un PDF de 3 páginas, ya en marcha",
+      "ms": 20.08,
+      "limite_ms": 60000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "OCR de la app, mediana de 60 escaneos sintéticos",
+      "ms": 4310.06,
+      "limite_ms": 60000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "OCR de la app, percentil 95 de 60",
+      "ms": 19049.44,
+      "limite_ms": 60000,
+      "cumple": true,
+      "nota": ""
+    },
+    {
+      "nombre": "OCR de la app, el más lento",
+      "ms": 41340.82,
+      "limite_ms": 60000,
+      "cumple": true,
+      "nota": "varias-paginas-1-muy-oscuro, 2 pág."
+    }
+  ],
+  "validacion_xsd": true
+}

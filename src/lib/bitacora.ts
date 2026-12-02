@@ -1,10 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerro_periodo";
+// Las acciones que guarda la bitácora (enum accion_bitacora de la base).
+// «rechazar» se registra como "corrigio" con detalle.decision = "rechazada" (src/app/revision/[facturaId]/acciones.ts).
+// "elimino_cliente" es de D5 (supabase/39-eliminar-datos-y-retencion.sql): la escribe la base al eliminar.
+export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerro_periodo" | "elimino_cliente"
+  | "aviso_cliente" | "configuro"; // I2 e I3/F3 (supabase/38-aviso-al-cliente.sql)
+
+// Lo mínimo del cliente de Supabase que usa la bitácora: así se prueba contra una base de prueba (M6).
+type ClienteBitacora = Pick<SupabaseClient, "from">;
 
 // Registra una acción de la persona en sesión (RF-47). La base pone quién la hizo y cuándo.
 export async function registrarAccion(
-  cliente: SupabaseClient,
+  cliente: ClienteBitacora,
   accion: AccionBitacora,
   detalle?: Record<string, unknown>,
   facturaId?: string,
@@ -13,4 +20,27 @@ export async function registrarAccion(
     .from("bitacora")
     .insert({ accion, detalle, factura_id: facturaId });
   if (error) throw new Error(`No se pudo registrar en la bitácora: ${error.message}`);
+}
+
+// M6: un archivo que el cliente subió por su enlace (/enviar/<token>). Ahí no hay una persona en sesión: lo escribe
+// el servidor con la clave de servicio, sin usuario, con el despacho del cliente y detalle.origen = "enlace"
+// (supabase/41-bitacora-envios-por-enlace.sql). Nunca lanza: el archivo ya quedó guardado y no se revierte.
+export async function registrarEnvioPorEnlace(
+  admin: ClienteBitacora,
+  clienteId: string,
+  archivo: string,
+  resultado: string,
+): Promise<boolean> {
+  try {
+    const { data: cliente } = await admin.from("clientes").select("despacho_id").eq("id", clienteId).maybeSingle();
+    if (!cliente) return false;
+    const { error } = await admin.from("bitacora").insert({
+      accion: "subio",
+      despacho_id: cliente.despacho_id,
+      detalle: { origen: "enlace", cliente_id: clienteId, archivo, resultado },
+    });
+    return !error;
+  } catch {
+    return false;
+  }
 }

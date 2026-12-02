@@ -213,3 +213,61 @@ test("D2: los textos de terceros se guardan como texto, con & < > escapados", ()
 test("D2: columnas de Excel", () => {
   assert.deepEqual([0, 25, 26, 27, 51, 52].map(columna), ["A", "Z", "AA", "AB", "AZ", "BA"]);
 });
+
+// ---------- L7: facturas en otra moneda ----------
+
+const conDolares = () => {
+  const lista = [
+    factura({ id: "A" }),
+    // 100 USD + IVA 16 USD a 18.50: 1,850 y 296 pesos; total 116 USD = 2,146 pesos.
+    factura({ id: "USD", moneda: "USD", tipoCambio: 18.5, total: 116, conceptos: [{ descripcion: "Internet", importe: 100, categoria: "Servicios", deducible: true, impuestos: [iva(100)] }] }),
+    factura({ id: "EUR", moneda: "EUR", total: 50, conceptos: [{ descripcion: "Libro", importe: 50, categoria: "Servicios", deducible: true, impuestos: [] }] }),
+  ];
+  return { ...datos(), resumen: calcularResumen(lista), facturas: lista };
+};
+
+test("L7: el CSV incluye la factura en dólares convertida, con su moneda, su tipo de cambio y su total en pesos", () => {
+  const d = conDolares();
+  const filas = filasCsv(d);
+  assert.ok(filas.every((f) => f.length === ENCABEZADO_DETALLE.length));
+  const [pesos, dolares, euros] = filas.slice(1, -1);
+  assert.deepEqual(
+    ["En el resumen", "Moneda", "Tipo de cambio", "Total de la factura", "Total en pesos", "Importe", "IVA acreditable"].map((c) => dolares[col(c)]),
+    ["Sí", "USD", "18.5", 116, 2146, 1850, 296],
+  );
+  assert.equal(dolares[col("Conceptos")], "Internet [Servicios] 100.00 USD");
+  // En pesos: tipo de cambio 1 y el mismo total.
+  assert.deepEqual(["Moneda", "Tipo de cambio", "Total de la factura", "Total en pesos"].map((c) => pesos[col(c)]), ["MXN", "1", 1160, 1160]);
+  // Sin tipo de cambio: fuera del resumen con su motivo, sin total en pesos ni cifras.
+  assert.deepEqual(
+    ["En el resumen", "Motivo", "Moneda", "Tipo de cambio", "Total de la factura", "Total en pesos", "Importe"].map((c) => euros[col(c)]),
+    ["No", "En EUR: falta el tipo de cambio", "EUR", "", 50, null, undefined],
+  );
+  // El total de las incluidas está en pesos y cuadra con el resumen.
+  assert.equal(filas.at(-1)[col("Importe")], 2850);
+  assert.equal(d.resumen.totales.gastos, 2850);
+  assert.equal(filas.at(-1)[col("IVA acreditable")], d.resumen.totales.ivaAcreditable);
+  // En el texto del CSV el tipo de cambio conserva sus decimales.
+  assert.ok(aCsv(filas).includes(",USD,18.5,116.00,2146.00,"));
+});
+
+test("L7: el Excel trae el tipo de cambio como número, el total en pesos y la nota de facturas convertidas", () => {
+  const d = conDolares();
+  const libro = abrirLibro(libroResumen(d));
+  for (const parte of Object.keys(libro.zip)) assert.equal(XMLValidator.validate(libro.archivo(parte)), true, parte);
+  const detalle = libro.leerHoja("xl/worksheets/sheet2.xml");
+  // Fila 3: la factura en dólares (fila 1 encabezado, fila 2 la de pesos).
+  assert.equal(detalle[`${columna(col("Moneda"))}3`].valor, "USD");
+  assert.equal(detalle[`${columna(col("Tipo de cambio"))}3`].valor, 18.5);
+  assert.equal(detalle[`${columna(col("Total de la factura"))}3`].valor, 116);
+  assert.equal(detalle[`${columna(col("Total en pesos"))}3`].valor, 2146);
+  assert.equal(detalle[`${columna(col("Importe"))}3`].valor, 1850);
+  assert.equal(detalle[`${columna(col("Total en pesos"))}4`]?.valor ?? null, null); // sin tipo de cambio
+  assert.equal(detalle[`${columna(col("Importe"))}5`].valor, 2850); // total de las incluidas
+  const resumen = Object.values(libro.leerHoja("xl/worksheets/sheet1.xml")).map((c) => c.valor);
+  assert.ok(resumen.some((v) => typeof v === "string" && v.startsWith("Incluye 1 factura(s) en otra moneda")));
+  assert.ok(resumen.includes("En EUR: falta el tipo de cambio"));
+  // Sin facturas en otra moneda no aparece la nota.
+  const sinNota = Object.values(abrirLibro(libroResumen(datos())).leerHoja("xl/worksheets/sheet1.xml")).map((c) => c.valor);
+  assert.ok(!sinNota.some((v) => typeof v === "string" && v.includes("otra moneda")));
+});

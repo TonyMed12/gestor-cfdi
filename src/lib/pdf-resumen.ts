@@ -4,6 +4,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { agruparExclusiones, type FilaResumen } from "./resumen.ts";
 import type { DatosExportacion, FacturaExportable } from "./exportar-resumen.ts";
+import { aPesos, textoTipoCambio } from "./tipo-cambio.ts";
 
 export type DatosPdf = DatosExportacion & {
   cierre?: string; // «Periodo cerrado el … por …» (D4), si está cerrado
@@ -300,6 +301,43 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
     }
   }
 
+  // L7: facturas en otra moneda que sí entraron, con su moneda original, su tipo de cambio y su total en pesos.
+  const fuera = new Set(resumen.excluidas.map((e) => e.id));
+  const convertidas = d.facturas.filter((f) => f.moneda !== "MXN" && !fuera.has(f.id) && f.tipoCambio);
+  if (convertidas.length > 0) {
+    l.seccion(`Facturas en otra moneda · ${convertidas.length}`);
+    l.parrafo("Están incluidas en las cifras de arriba, convertidas a pesos con el tipo de cambio de su fecha.");
+    l.y -= 4;
+    const colsMoneda: Columna[] = [
+      { titulo: "Fecha", ancho: 70, alinear: "izquierda" },
+      { titulo: "Emisor o receptor", ancho: UTIL - 70 - 110 - 80 - 90, alinear: "izquierda" },
+      { titulo: "Total en su moneda", ancho: 110, alinear: "derecha" },
+      { titulo: "Tipo de cambio", ancho: 80, alinear: "derecha" },
+      { titulo: "Total en pesos", ancho: 90, alinear: "derecha" },
+    ];
+    l.asegurar(18 + 16);
+    encabezadoTabla(l, colsMoneda);
+    convertidas.slice(0, MAXIMO_POR_MOTIVO).forEach((f, i) => {
+      filaTabla(
+        l,
+        colsMoneda,
+        [
+          fechaMexico(f.fecha), contraparte(f), `${f.total.toFixed(2)} ${f.moneda}`,
+          textoTipoCambio(f.tipoCambio as number), pesos(aPesos(f.total, f.moneda, f.tipoCambio) ?? 0),
+        ],
+        { fondo: i % 2 === 1 ? ZEBRA : undefined, cifrasDesde: 2 },
+      );
+    });
+    if (convertidas.length > MAXIMO_POR_MOTIVO) {
+      l.asegurar(14);
+      l.texto(`… y ${convertidas.length - MAXIMO_POR_MOTIVO} más. La lista completa está en la exportación a Excel (hoja «Detalle»).`, MARGEN + 4, l.y - 10, {
+        tam: 8,
+        color: GRIS,
+      });
+      l.y -= 14;
+    }
+  }
+
   // Fuera del resumen: por motivo, con sus facturas (C5).
   const grupos = agruparExclusiones(resumen.excluidas);
   l.seccion(`Fuera del resumen · ${resumen.excluidas.length} de ${d.facturas.length}`);
@@ -328,7 +366,8 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
         filaTabla(
           l,
           colsFuera,
-          [fechaMexico(f.fecha), contraparte(f), f.uuid, pesos(f.total)],
+          // El total va en la moneda de la factura (L7): una en dólares no se muestra como pesos.
+          [fechaMexico(f.fecha), contraparte(f), f.uuid, f.moneda === "MXN" ? pesos(f.total) : `${f.total.toFixed(2)} ${f.moneda}`],
           // El folio fiscal va completo (se achica si hace falta): es lo que identifica la factura.
           { fondo: i % 2 === 1 ? ZEBRA : undefined, cifrasDesde: 2 },
         );

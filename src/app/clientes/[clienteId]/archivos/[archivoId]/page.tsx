@@ -5,14 +5,19 @@ import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/Badge";
 import { describir, ESTADO_SAT, FORMA_PAGO, METODO_PAGO, MONEDA, TIPO_COMPROBANTE } from "@/lib/catalogos-cfdi";
 import { detalleCfdi } from "@/lib/cfdi";
+import { aPesos, textoTipoCambio } from "@/lib/tipo-cambio";
 import { detallePdfArchivo } from "@/lib/detalle-pdf";
+import { getVinculosArchivo } from "@/lib/datos-vinculos";
 import { NOMBRE_APP } from "@/lib/config";
+import { textoRetencionDeCfdi } from "@/lib/retencion";
 import {
   getArchivoParaVer, getCliente, getDescripcionesSat, getHistorialArchivo, getPerfil, getRelacionesArchivo,
 } from "@/lib/datos";
 import { VerArchivo } from "../../VerArchivo";
 import { ReprocesarPdf } from "./ReprocesarPdf";
+import { LecturaDocumento } from "./LecturaDocumento";
 import { BotonSat } from "./BotonSat";
+import { AvisosDeArchivo } from "@/app/revision/[facturaId]/AvisosFactura";
 
 export const metadata = { title: `Detalle del CFDI · ${NOMBRE_APP}` };
 
@@ -73,15 +78,17 @@ export default async function DetalleArchivoPage({
   const cliente = await getCliente(clienteId);
   if (!cliente) notFound();
   const encontrado = await getArchivoParaVer(clienteId, archivoId);
-  if (!encontrado || (encontrado.archivo.tipo !== "xml" && encontrado.archivo.tipo !== "pdf")) notFound();
+  // E5: las imágenes (fotos y escaneos leídos por OCR) se muestran igual que un PDF.
+  if (!encontrado || !["xml", "pdf", "imagen"].includes(encontrado.archivo.tipo)) notFound();
   const { archivo, xml, sat } = encontrado;
-  const esPdf = archivo.tipo === "pdf";
+  const esImagen = archivo.tipo === "imagen";
+  const esPdf = archivo.tipo === "pdf" || esImagen;
   const perfil = await getPerfil();
   const puedeConsultar = perfil?.rol === "administrador" || perfil?.rol === "contador";
   const estadoSat = sat?.estado ? ESTADO_SAT[sat.estado] : null;
 
   const detalle = esPdf
-    ? await detallePdfArchivo(archivoId, archivo.ruta_original)
+    ? await detallePdfArchivo(archivoId, archivo.ruta_original, archivo.tipo)
     : xml === null ? { error: "No se pudo abrir el archivo guardado" } : detalleCfdi(xml);
   const d = "error" in detalle ? null : detalle;
   const catalogos = d && !esPdf
@@ -89,6 +96,9 @@ export default async function DetalleArchivoPage({
     : null;
   const nombre = archivo.ruta_original.split("/").pop() ?? "";
   const [historial, relaciones] = await Promise.all([getHistorialArchivo(archivoId), getRelacionesArchivo(archivoId)]);
+  // E2 y E8: facturas que relacionan a esta y documentos (PDF) vinculados. Si algo falla, la página sigue sin esas secciones.
+  const vinculos = await getVinculosArchivo(archivoId).catch(() => null);
+  const rutaArchivo = (id: string) => `/clientes/${cliente.id}/archivos/${id}`;
 
   return (
     <AppShell active="/clientes">
@@ -100,7 +110,7 @@ export default async function DetalleArchivoPage({
           <h1 className="m-0 text-[22px] font-bold break-all">{nombre}</h1>
         </div>
         <div className="rounded-lg border border-accent px-3 py-1.5">
-          <VerArchivo ruta={archivo.ruta_original} etiqueta={esPdf ? "Abrir PDF original" : "Abrir XML original"} />
+          <VerArchivo ruta={archivo.ruta_original} etiqueta={esImagen ? "Abrir imagen original" : esPdf ? "Abrir PDF original" : "Abrir XML original"} />
         </div>
       </header>
 
@@ -110,10 +120,18 @@ export default async function DetalleArchivoPage({
         </div>
       )}
 
+      {/* F3 e I3: emisor en la lista 69-B y anomalías de la factura (solo avisos). */}
+      <AvisosDeArchivo archivoId={archivo.id} />
+
+      {/* E6 y E7: el documento original al lado de los campos leídos, con su confianza y su corrección. */}
+      {esPdf && (
+        <LecturaDocumento archivoId={archivo.id} ruta={archivo.ruta_original} tipo={esImagen ? "imagen" : "pdf"} rol={perfil?.rol} />
+      )}
+
       {!d ? (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-5 py-6 text-[15px]">
           <span>No se puede mostrar el resumen: {"error" in detalle ? detalle.error : ""}.</span>
-          {esPdf && <ReprocesarPdf archivoId={archivo.id} />}
+          {esPdf && archivo.estado === "recibido" && <ReprocesarPdf archivoId={archivo.id} />}
         </div>
       ) : (
         <article className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-6 md:p-8">
@@ -146,6 +164,8 @@ export default async function DetalleArchivoPage({
                 <Fila etiqueta="Serie" valor={d.serie ?? "—"} />
                 <Fila etiqueta="Folio" valor={d.folio ?? "—"} />
                 <Fila etiqueta="Fecha" valor={d.fecha?.replace("T", " ") ?? "—"} />
+                {/* L5: retención de cinco años (la base bloquea el borrado antes de esta fecha). */}
+                <Fila etiqueta="Conservar hasta" valor={textoRetencionDeCfdi(d.fecha) ?? "—"} />
                 <Fila etiqueta="Lugar de expedición" valor={d.lugarExpedicion ?? "—"} />
                 <Fila etiqueta="Moneda" valor={describir(MONEDA, d.moneda)} />
                 <Fila etiqueta="Método de pago" valor={describir(METODO_PAGO, d.metodoPago)} />
@@ -175,6 +195,17 @@ export default async function DetalleArchivoPage({
                 ))}
                 <div className="mt-1 border-t border-border pt-1">
                   <Fila etiqueta="Total" valor={`${dinero(d.total, d.moneda)} ${d.moneda ?? ""}`} mono fuerte />
+                  {/* L7: en otra moneda, el tipo de cambio del CFDI y el total en pesos a la fecha de la factura. */}
+                  {d.moneda && d.moneda !== "MXN" && d.moneda !== "XXX" && d.total && (
+                    d.tipoCambio ? (
+                      <>
+                        <Fila etiqueta={`Tipo de cambio (pesos por 1 ${d.moneda})`} valor={textoTipoCambio(Number(d.tipoCambio))} mono />
+                        <Fila etiqueta="Total en pesos" valor={`${dinero(String(aPesos(Number(d.total), d.moneda, Number(d.tipoCambio))), "MXN")} MXN`} mono fuerte />
+                      </>
+                    ) : (
+                      <Fila etiqueta="Tipo de cambio" valor="El archivo no lo trae: captúralo en la revisión de la factura" />
+                    )
+                  )}
                 </div>
               </dl>
             </Seccion>
@@ -263,8 +294,45 @@ export default async function DetalleArchivoPage({
               <li key={`${r.tipo_relacion}-${r.uuid_relacionado}`} className="flex flex-wrap justify-between gap-2">
                 <span>{TIPO_RELACION[r.tipo_relacion] ?? `Tipo ${r.tipo_relacion}`}</span>
                 <span className="font-mono text-[13px]">
-                  {r.uuid_relacionado} · {r.factura_relacionada_id ? "en el repositorio" : "no está en el repositorio"}
+                  {r.uuid_relacionado} ·{" "}
+                  {r.factura_relacionada_id && vinculos?.archivoDeFactura[r.factura_relacionada_id]
+                    ? <Link href={rutaArchivo(vinculos.archivoDeFactura[r.factura_relacionada_id])}>en el repositorio</Link>
+                    : r.factura_relacionada_id ? "en el repositorio" : "no está en el repositorio"}
                 </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {vinculos && vinculos.relacionadaPor.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-6">
+          <h2 className="m-0 text-lg font-semibold">Facturas que relacionan a esta</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px]">
+            {vinculos.relacionadaPor.map((r) => (
+              <li key={`${r.tipo_relacion}-${r.uuid}`} className="flex flex-wrap justify-between gap-2">
+                <span>{TIPO_RELACION[r.tipo_relacion] ?? `Tipo ${r.tipo_relacion}`}</span>
+                <Link href={rutaArchivo(r.archivoId)} className="font-mono text-[13px]">{r.uuid}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {vinculos && (vinculos.reemplazadoPor || vinculos.documentos.length > 0) && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-6">
+          <h2 className="m-0 text-lg font-semibold">Documentos vinculados</h2>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px]">
+            {vinculos.reemplazadoPor && (
+              <li>
+                La lectura de este PDF se reemplazó por la del XML de la misma factura:{" "}
+                <Link href={rutaArchivo(vinculos.reemplazadoPor.id)}>{vinculos.reemplazadoPor.nombre}</Link>. Los datos que valen son los del XML.
+              </li>
+            )}
+            {vinculos.documentos.map((doc) => (
+              <li key={doc.id}>
+                PDF de esta factura, leído antes de que llegara este archivo:{" "}
+                <Link href={rutaArchivo(doc.id)}>{doc.nombre}</Link>
               </li>
             ))}
           </ul>

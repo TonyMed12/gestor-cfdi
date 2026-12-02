@@ -40,18 +40,42 @@ export function solicitudSat(datos: DatosConsulta) {
   };
 }
 
+// ¿La respuesta es del servicio del SAT? Una página de mantenimiento o un error del servidor no lo son.
+const esRespuestaSat = (texto: string) => /<(?:\w+:)?(?:Estado|CodigoEstatus)[\s>/]/.test(texto);
+
+// Para las pruebas con el SAT simulado (F1) y para ajustar sin tocar el código: SAT_URL_CONSULTA cambia la dirección.
+export type OpcionesConsulta = {
+  url?: string; // por defecto, la del SAT (o SAT_URL_CONSULTA)
+  intentos?: number; // por defecto 3
+  esperaMs?: number; // espera entre intentos: esperaMs, 2 × esperaMs… (por defecto 1500)
+  tiempoMs?: number; // tiempo máximo de cada intento (por defecto 8000)
+};
+
 // null significa "no se pudo consultar" (sin respuesta, tiempo agotado o respuesta rara); no es lo mismo que "no encontrada".
-// Hasta 3 intentos con espera creciente. Solo reintenta si el SAT no respondió, no si respondió "no encontrada".
-export async function consultarEstadoSat(datos: DatosConsulta): Promise<EstadoSat | null> {
-  const { url, headers, body } = solicitudSat(datos);
-  for (let intento = 1; intento <= 3; intento++) {
+// Hasta 3 intentos con espera creciente. Reintenta si el SAT no respondió, respondió con error o con algo que no es
+// su respuesta (p. ej. una página de mantenimiento); no reintenta si respondió "no encontrada" o un código propio.
+export async function consultarEstadoSat(datos: DatosConsulta, opciones: OpcionesConsulta = {}): Promise<EstadoSat | null> {
+  const { headers, body } = solicitudSat(datos);
+  const url = opciones.url ?? process.env.SAT_URL_CONSULTA ?? URL_SAT;
+  const intentos = opciones.intentos ?? 3;
+  const esperaMs = opciones.esperaMs ?? 1500;
+  for (let intento = 1; intento <= intentos; intento++) {
     try {
-      const respuesta = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
-      if (respuesta.ok) return interpretarEstado(await respuesta.text());
+      const respuesta = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(opciones.tiempoMs ?? 8000) });
+      if (respuesta.ok) {
+        const texto = await respuesta.text();
+        if (esRespuestaSat(texto)) return interpretarEstado(texto);
+      }
     } catch {
       // sin respuesta: se intenta de nuevo
     }
-    if (intento < 3) await new Promise((r) => setTimeout(r, intento * 1500));
+    if (intento < intentos) await new Promise((r) => setTimeout(r, intento * esperaMs));
   }
   return null;
+}
+
+// Lo que se guarda en la factura tras consultar (F1): el estado con la fecha de la consulta; si el SAT no respondió,
+// los dos quedan vacíos ("sin consultar") para que se pueda volver a consultar después.
+export function camposSat(sat: EstadoSat | null, ahora: Date = new Date()) {
+  return { estado_sat: sat, fecha_consulta_sat: sat ? ahora.toISOString() : null };
 }

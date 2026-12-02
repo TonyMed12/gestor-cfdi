@@ -1,3 +1,5 @@
+import { aPesos, textoTipoCambio } from "./tipo-cambio.ts";
+
 // Importe con su moneda, por ejemplo "$3,016.00". Si la moneda no es un código válido
 // (por ejemplo, una factura guardada antes de validarla), muestra el número y la clave
 // en lugar de lanzar un error que rompería la página.
@@ -7,6 +9,21 @@ export function dinero(total: string, moneda: string) {
   } catch {
     return `${Number(total).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`;
   }
+}
+
+// L7: equivalente en pesos de un importe en otra moneda, con su tipo de cambio: "$2,146.00 MXN (TC 18.5000)".
+// Devuelve null si la factura ya está en pesos o no tiene tipo de cambio (no hay nada que mostrar).
+export function equivalenteEnPesos(total: string | number, moneda: string, tipoCambio: number | null | undefined): string | null {
+  const enPesos = moneda === "MXN" ? null : aPesos(Number(total), moneda, tipoCambio);
+  if (enPesos === null || !tipoCambio) return null;
+  return `${dinero(String(enPesos), "MXN")} MXN (TC ${textoTipoCambio(tipoCambio)})`;
+}
+
+// Fecha y hora de una factura en español de México y hora del centro: "15 oct 2026, 12:00".
+export function fechaHoraMx(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return fecha.toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 }
 
 // Periodo mensual en formato AAAA-MM, como se guarda en periodo.mes_anio (C1).

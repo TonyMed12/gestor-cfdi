@@ -1,22 +1,18 @@
 import "server-only";
-import path from "node:path";
-import { createWorker } from "tesseract.js";
+import { prepararImagen } from "@/lib/imagen";
+import { abrirMotor, imagenAGris } from "@/lib/ocr-motor";
 
 // Lectura local (RNF: los datos fiscales no salen del servidor). El modelo en español viene en el paquete.
-const CARPETA_IDIOMA = path.join(process.cwd(), "node_modules", "@tesseract.js-data", "spa", "4.0.0_best_int");
+// El trabajo está en src/lib/ocr-motor.ts (E5) y src/lib/imagen.ts (E7); para leer una factura completa con
+// confianza por campo, usa leerDocumento de src/lib/leer-documento.ts.
 
-// OCR de una foto o imagen escaneada. Es lento y menos preciso que el texto de un PDF.
+// OCR de una foto o imagen escaneada: la endereza y mejora antes de leerla. Es lento y menos preciso que el texto de un PDF.
 export async function leerTextoImagen(bytes: Uint8Array): Promise<string> {
-  const worker = await createWorker("spa", 1, {
-    langPath: CARPETA_IDIOMA,
-    gzip: true,
-    cacheMethod: "none",
-  });
+  const { gris } = await imagenAGris(bytes);
+  const motor = await abrirMotor();
   try {
-    const { data } = await worker.recognize(Buffer.from(bytes));
-    return data.text;
+    return (await motor.leer(prepararImagen(gris).imagen)).texto;
   } finally {
-    await worker.terminate();
+    await motor.cerrar();
   }
 }
-

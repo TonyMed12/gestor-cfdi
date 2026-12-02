@@ -47,6 +47,11 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
         </p>
       </header>
       {cuerpo}
+      {/* L4: el cliente ve el aviso de privacidad antes de enviar sus archivos. */}
+      <p className="m-0 text-sm text-text-muted">
+        Tus archivos se usan solo para llevar tu contabilidad. Consulta el{" "}
+        <a href="/privacidad" target="_blank" rel="noreferrer">aviso de privacidad</a>.
+      </p>
     </main>
   );
 }

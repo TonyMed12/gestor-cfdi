@@ -2,13 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  clasificar, extraerZip, huellaSha256, MAX_BYTES, MAX_ZIP_BYTES, nombreSeguro,
-  type ArchivoLeido,
-} from "@/lib/archivos";
+import { extraerZip, MAX_BYTES, MAX_ZIP_BYTES, type ArchivoLeido } from "@/lib/archivos";
 import { registrarAccion } from "@/lib/bitacora";
+import { revisarZip } from "@/lib/malware";
 import { supabase } from "@/lib/supabase";
 import { procesarDocumentoArchivo, procesarXml } from "./acciones";
+import { guardarArchivoDeCliente } from "./subida";
 
 type Resultado = { nombre: string; texto: string; bien: boolean };
 
@@ -22,45 +21,15 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
 
   async function guardar(archivo: ArchivoLeido, origen?: string): Promise<Resultado> {
     const nombre = origen ? `${origen} › ${archivo.nombre}` : archivo.nombre;
-    const clase = clasificar(archivo.nombre, archivo.bytes);
-    if ("error" in clase) return { nombre, texto: clase.error, bien: false };
-
-    // Duplicado: mismo contenido ya guardado para este cliente (RF-05).
-    // Un archivo que quedó con error no cuenta: se puede volver a subir.
-    const huella = await huellaSha256(archivo.bytes);
-    const { data: repetido } = await supabase
-      .from("archivo").select("id")
-      .eq("cliente_id", clienteId).eq("huella_sha256", huella).neq("estado", "error")
-      .maybeSingle();
-    if (repetido) return { nombre, texto: "Duplicado: ya está en el repositorio", bien: false };
-
-    const id = crypto.randomUUID();
-    const ruta = `${clienteId}/${id}/${nombreSeguro(archivo.nombre)}`;
-    const { error: errorFila } = await supabase.from("archivo").insert({
-      id, cliente_id: clienteId, tipo: clase.tipo, huella_sha256: huella, ruta_original: ruta,
-    });
-    if (errorFila) {
-      return {
-        nombre,
-        texto: errorFila.code === "23505" ? "Duplicado: ya está en el repositorio" : "No se pudo registrar el archivo",
-        bien: false,
-      };
-    }
-
-    const { error: errorSubida } = await supabase.storage.from("facturas").upload(
-      ruta, new Blob([archivo.bytes as BlobPart], { type: clase.mime }), { contentType: clase.mime },
-    );
-    if (errorSubida) {
-      await supabase.from("archivo").update({ estado: "error", motivo_error: "No se pudo subir el archivo" }).eq("id", id);
-      return { nombre, texto: "No se pudo subir; vuelve a intentarlo", bien: false };
-    }
-
-    let nota = "";
-    try {
-      await registrarAccion(supabase, "subio", { archivo_id: id, nombre: archivo.nombre, cliente_id: clienteId });
-    } catch {
-      nota = " (sin registro en la bitácora)";
-    }
+    // G3: el archivo va al servidor, que lo revisa antes de registrarlo y guardarlo (duplicados, registro, subida
+    // y bitácora se hacen allá, en subida.ts). El navegador ya no escribe directo en el almacenamiento.
+    const datos = new FormData();
+    datos.set("archivo", new File([archivo.bytes as BlobPart], archivo.nombre));
+    const guardado = await guardarArchivoDeCliente(clienteId, datos);
+    if (!guardado.id) return { nombre, texto: guardado.error ?? "No se pudo guardar", bien: false };
+    const id = guardado.id;
+    const clase = { tipo: guardado.tipo };
+    const nota = guardado.nota ?? "";
     if (clase.tipo === "xml") {
       const lectura = await procesarXml(id);
       return { nombre, texto: lectura.texto + nota, bien: lectura.ok };
@@ -100,7 +69,17 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
           }
           let zip: ReturnType<typeof extraerZip>;
           try {
-            zip = extraerZip(new Uint8Array(await f.arrayBuffer()));
+            const bytesZip = new Uint8Array(await f.arrayBuffer());
+            // G3: el ZIP se revisa antes de descomprimirlo (bombas, ZIP anidados, programas, macros).
+            const riesgo = revisarZip(bytesZip);
+            if (riesgo) {
+              agregar({ nombre: f.name, texto: riesgo.motivo, bien: false });
+              registrarAccion(supabase, "subio", {
+                archivo: f.name, cliente_id: clienteId, resultado: riesgo.motivo, rechazado_por_seguridad: true,
+              }).catch(() => {});
+              continue;
+            }
+            zip = extraerZip(bytesZip);
           } catch {
             zip = { error: "No se pudo leer el ZIP" };
           }

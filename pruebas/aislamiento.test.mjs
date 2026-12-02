@@ -73,13 +73,29 @@ async function preparar() {
         values ('${d.sugerencia}', '${d.factura}', 'm', '1', 90, 'Categoría', 'Porque sí');
       insert into public.bitacora (factura_id, usuario_id, accion, detalle) values ('${d.factura}', '${d.admin}', 'aprobo', '{}');
       insert into public.archivo_historial (archivo_id, estado) values ('${d.archivo}', 'por_revisar');
+      insert into public.lectura_documento (archivo_id, origen, aviso) values ('${d.archivo}', 'ocr', 'Lectura de prueba'); -- E6
+      insert into public.correccion_lectura (archivo_id, factura_id, campo, valor_nuevo, corregido_por) values ('${d.archivo}', '${d.factura}', 'total', '116.00', '${d.admin}'); -- E6
       insert into public.clasificacion_historial (concepto_id, categoria_anterior, categoria_nueva)
         values ('${d.concepto}', null, 'Categoría ${d.rfc}');
       insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${d.factura}', '01', '${d.factura}');
+      update public.factura set metodo_pago = 'PPD' where id = '${d.factura}'; -- C9: PPD sin complemento (aparece en la vista)
+      insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${d.factura}', 0, 'OTRA-FACTURA');
+      insert into public.archivo_rechazado (cliente_id, usuario_id, origen, nombre, tamano, huella_sha256, regla, motivo)
+        values ('${d.cliente}', '${d.admin}', 'ficha', 'eicar.xml', 68, '${"e".repeat(64)}', 'eicar', 'Rechazado por seguridad');
       insert into public.enlace_acceso (cliente_id, token, vence_en) values ('${d.cliente}', '${d.cliente.replace(/-/g, "")}', now() + interval '1 day');
+      insert into public.correo_cliente (cliente_id, alias) values ('${d.cliente}', '${d.cliente.replace(/-/g, "").slice(-16)}');
+      insert into public.correo_recibido (cliente_id, mensaje_id, estado) values ('${d.cliente}', 'm1@x', 'recibido');
       insert into storage.objects (bucket_id, name) values ('facturas', '${ruta}'), ('facturas', 'entrada/${d.despacho}/${d.entrada}/x.xml');
+      insert into public.lista_69b (despacho_id, rfc, nombre, situacion, fecha_lista) values ('${d.despacho}', 'XAXX010101000', 'Emisor', 'Presunto', '2025-12-31'); -- F3
+      insert into public.configuracion_despacho (despacho_id, limite_efectivo) values ('${d.despacho}', 2000); -- I3
+      insert into public.solicitud_arco (despacho_id, titular, tipo, descripcion, recibida_el, fecha_limite, registrada_por)
+        values ('${d.despacho}', 'Titular', 'acceso', 'Solicitud', '2026-12-01', '2026-12-30', '${d.admin}'); -- L4
+      insert into public.eliminacion_cliente (despacho_id, cliente_id, rfc, razon_social, solicitado_por, a_solicitud_del_cliente,
+        exportado_en, facturas_en_retencion, conteos, transaccion, estado)
+        values ('${d.despacho}', gen_random_uuid(), 'XAXX010101000', 'Cliente eliminado', '${d.admin}', true, now(), 0, '{}', 0, 'terminada'); -- D5
     `);
   }
+  await db.exec("insert into public.usuario_cliente (usuario_id, cliente_id) select u.id, c.id from public.usuario u join public.clientes c on c.despacho_id = u.despacho_id where u.rol in ('contador', 'auxiliar') on conflict do nothing"); // H1: en esta prueba cada contador y auxiliar atiende a todos los clientes de su despacho
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
   await db.exec(`insert into public.intento_enlace (ip_huella) values ('${"f".repeat(64)}')`); // G6
 }
@@ -103,7 +119,19 @@ const TABLAS = {
   "public.archivo_historial": { de_b: `archivo_id = '${B.archivo}'`, columna: "motivo" },
   "public.clasificacion_historial": { de_b: `concepto_id = '${B.concepto}'`, columna: "categoria_nueva" },
   "public.factura_relacion": { de_b: `factura_id = '${B.factura}'`, columna: "tipo_relacion" },
+  "public.usuario_cliente": { de_b: `cliente_id = '${B.cliente}'`, columna: "asignado_en" }, // H1
+  "public.archivo_rechazado": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // G3
+  "public.pago_documento": { de_b: `factura_id = '${B.factura}'`, columna: "uuid_documento" }, // C9
+  "public.ppd_sin_complemento": { de_b: `cliente_id = '${B.cliente}'`, vista: true }, // C9
   "public.enlace_acceso": { de_b: `cliente_id = '${B.cliente}'`, columna: "token" },
+  "public.lista_69b": { de_b: `despacho_id = '${B.despacho}'`, columna: "situacion" }, // F3
+  "public.configuracion_despacho": { de_b: `despacho_id = '${B.despacho}'`, columna: "limite_efectivo" }, // I3
+  "public.solicitud_arco": { de_b: `despacho_id = '${B.despacho}'`, columna: "descripcion" }, // L4
+  "public.eliminacion_cliente": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // D5
+  "public.correo_cliente": { de_b: `cliente_id = '${B.cliente}'`, columna: "alias" }, // J2
+  "public.correo_recibido": { de_b: `cliente_id = '${B.cliente}'`, columna: "motivo" }, // J2
+  "public.lectura_documento": { de_b: `archivo_id = '${B.archivo}'`, columna: "aviso" }, // E6
+  "public.correccion_lectura": { de_b: `archivo_id = '${B.archivo}'`, columna: "campo" }, // E6
   "public.resumen_cliente": { de_b: `id = '${B.cliente}'`, vista: true },
   "public.claves_en_uso": { de_b: `clave = '${B.clave}'`, vista: true },
   "storage.objects": { de_b: `name like '${B.cliente}/%' or name like 'entrada/${B.despacho}/%'`, columna: "name" },
@@ -234,6 +262,9 @@ test("G1: nadie de A crea datos dentro de B ni que apunten a datos de B", { skip
     "historial de un archivo de B": `insert into public.archivo_historial (archivo_id, estado) values ('${B.archivo}', 'error')`,
     "historial de clasificación de B": `insert into public.clasificacion_historial (concepto_id, categoria_nueva) values ('${B.concepto}', 'X')`,
     "relación de una factura de B": `insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${B.factura}', '04', 'X')`,
+    "documento de pago en una factura de B": `insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${B.factura}', 9, 'X')`,
+    "lista 69-B en B": `insert into public.lista_69b (despacho_id, rfc, nombre, situacion, fecha_lista) values ('${B.despacho}', 'XEXX010101000', 'X', 'Presunto', now())`,
+    "configuración de B": `insert into public.configuracion_despacho (despacho_id, limite_efectivo) values ('${B.despacho}', 1) on conflict (despacho_id) do update set limite_efectivo = 1`,
     "enlace de un cliente de B": `insert into public.enlace_acceso (cliente_id, token, vence_en) values ('${B.cliente}', 'x', now()) on conflict (cliente_id) do update set token = 'x'`,
     "archivo en la carpeta de un cliente de B": `insert into storage.objects (bucket_id, name) values ('facturas', '${B.cliente}/x/y.xml')`,
     "archivo en la entrada de B (almacenamiento)": `insert into storage.objects (bucket_id, name) values ('facturas', 'entrada/${B.despacho}/x/y.xml')`,
@@ -270,6 +301,7 @@ test("G1: nadie de A pasa sus propios datos a B", { skip: omitir }, async () => 
     "su categoría a B": `update public.categoria set despacho_id = '${B.despacho}' where id = '${A.categoria}'`,
     "su regla a un cliente de B": `update public.regla set cliente_id = '${B.cliente}' where id = '${A.regla}'`,
     "su regla de emisor a B": `update public.regla_emisor set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
+    "su lista 69-B a B": `update public.lista_69b set despacho_id = '${B.despacho}', rfc = 'XEXX010101000' where despacho_id = '${A.despacho}'`,
     "su clave a B": `update public.clave_categoria set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
     "su regla a una categoría de B": `update public.regla set categoria_id = '${B.categoria}' where id = '${A.regla}'`,
     "su regla de emisor a una categoría de B": `update public.regla_emisor set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
@@ -332,7 +364,10 @@ test("G1: las funciones que un usuario puede llamar no revelan datos de B", { sk
       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
     order by 1`);
   // Revisadas: solo responden sobre el usuario en sesión. Una función nueva aquí debe revisarse y agregarse.
-  const revisadas = ["cliente_es_mio", "concepto_es_mio", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_despacho", "mi_rol"];
+  // H1: cliente_asignado (¿la persona en sesión atiende a ese cliente?). G8: mi_cliente_portal, portal_archivos y
+  // portal_cliente (solo responden sobre el cliente de la cuenta del portal en sesión; pruebas/acceso-base.test.mjs).
+  // E6: corregir_lectura y confirmar_lectura no devuelven datos; revisan rol y despacho (pruebas/correccion-lectura.test.mjs).
+  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente"];
   assert.deepEqual(r.rows.map((x) => x.proname), revisadas, "Función con permisos del dueño sin revisar");
   const respuestas = await como(DESPACHOS.A.admin, async () => (await db.query(`select
     public.cliente_es_mio('${B.cliente}') c, public.factura_es_mia('${B.factura}') f, public.concepto_es_mio('${B.concepto}') k,
@@ -344,13 +379,17 @@ test("G1: cada uso de la clave de servicio (que salta RLS) está revisado en doc
   // La clave de servicio salta RLS: cada uso debe comprobar antes, con la sesión del usuario, que el dato es suyo.
   // Si cambia este conteo, revisa el uso nuevo y actualiza docs/17-aislamiento-entre-despachos.md y esta lista.
   const revisados = {
-    "src/app/clientes/[clienteId]/acciones.ts": 12,
-    "src/app/enviar/[token]/acciones.ts": 1,
+    "src/app/clientes/[clienteId]/acciones.ts": 13, // +1 en G8: subirPorPortal, tras preguntar a la base quién es (portal_cliente)
+    "src/app/clientes/[clienteId]/subida.ts": 1, // G3: solo para dejar constancia del archivo rechazado
+    "src/app/clientes/[clienteId]/datos/acciones.ts": 2, // D5: archivos y cuentas del portal de un cliente ya eliminado; las rutas y cuentas las entrega la base
+    // J1: src/app/enviar/[token]/acciones.ts ya no la usa; el contador de intentos pasó a src/lib/enlace.ts.
     "src/app/enviar/[token]/page.tsx": 1,
     "src/app/revision/[facturaId]/acciones.ts": 2,
-    "src/app/usuarios/acciones.ts": 2,
+    "src/app/usuarios/acciones.ts": 3, // +1 en G2: restablecer el segundo factor, tras comprobar que la persona es del despacho
     "src/lib/datos.ts": 1,
-    "src/lib/enlace.ts": 3, // buscarAcceso y, desde G6, los intentos por IP
+    "src/lib/enlace.ts": 5, // buscarAcceso, los intentos por IP (G6) y el contador de intentos del enlace (J1)
+    "src/app/api/correo/entrante/route.ts": 1, // J2: webhook de correo; valida el secreto antes de usarla
+    "src/lib/correo-servidor.ts": 2, // J2: dirección del cliente, tras comprobar rol y despacho con la sesión
   };
   const usos = {};
   const recorrer = (dir) => {

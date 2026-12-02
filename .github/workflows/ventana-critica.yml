@@ -1,0 +1,30 @@
+# L3. Ventana crítica: del 10 al 17 de cada mes los despachos presentan declaraciones y el sistema no debe fallar.
+# En esos días este chequeo marca en rojo los pull request hacia main (Vercel publica main en producción), salvo
+# que lleven la etiqueta "urgente" (una corrección que no puede esperar). Para que de verdad impida la mezcla hay
+# que marcarlo como chequeo obligatorio de la rama main (docs/46-disponibilidad-y-monitoreo.md).
+name: Ventana crítica (10 al 17)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  ventana:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    env:
+      URGENTE: ${{ contains(github.event.pull_request.labels.*.name, 'urgente') }}
+    steps:
+      - name: Revisar la fecha
+        run: |
+          dia=$(TZ=America/Mexico_City date +%-d)
+          echo "Hoy es día $dia (centro de México). Etiqueta urgente: $URGENTE"
+          if [ "$dia" -ge 10 ] && [ "$dia" -le 17 ] && [ "$URGENTE" != "true" ]; then
+            echo "::error::Del 10 al 17 no se publican cambios en producción. Espera al día 18 o, si es una corrección que no puede esperar, pon la etiqueta 'urgente' y sigue la lista de docs/46-disponibilidad-y-monitoreo.md."
+            exit 1
+          fi
+          echo "Fuera de la ventana crítica, o cambio marcado como urgente."

@@ -1,0 +1,221 @@
+# L2. Simulacro de restauración: baja un respaldo, lo restaura en un proyecto de Supabase DE PRUEBA y cronometra.
+# Criterio de aceptación (RNF-16): terminar y verificar en menos de 4 horas.
+# Nunca apunta a la base del despacho: usa sus propios secretos (RESTAURACION_*) y se detiene si coinciden.
+# Procedimiento completo: docs/45-respaldos-y-restauracion.md
+name: Restaurar respaldo (simulacro)
+
+on:
+  workflow_dispatch:
+    inputs:
+      corrida:
+        description: "Número de corrida (run id) del respaldo a restaurar. Vacío: el último respaldo exitoso."
+        required: false
+        default: ""
+      limpiar:
+        description: "Vaciar antes la base de prueba (borra su esquema public y sus cuentas)"
+        type: boolean
+        default: true
+      confirmar:
+        description: 'Escribe RESTAURAR para confirmar que el destino es un proyecto de prueba'
+        required: true
+
+permissions:
+  contents: read
+  actions: read # para bajar el artefacto de otra corrida
+
+concurrency:
+  group: restauracion
+  cancel-in-progress: false
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240 # 4 horas: si no termina, el simulacro no cumple
+    env:
+      ORIGEN_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      ORIGEN_URL: ${{ secrets.SUPABASE_URL }}
+      DESTINO_DB_URL: ${{ secrets.RESTAURACION_DB_URL }}
+      DESTINO_URL: ${{ secrets.RESTAURACION_SUPABASE_URL }}
+      DESTINO_SERVICE_ROLE_KEY: ${{ secrets.RESTAURACION_SERVICE_ROLE_KEY }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUCKET: facturas
+    steps:
+      - name: Arrancar el cronómetro y comprobar el destino
+        run: |
+          set -euo pipefail
+          echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
+          if [ "${{ inputs.confirmar }}" != "RESTAURAR" ]; then
+            echo "::error::Escribe RESTAURAR en el campo de confirmación."; exit 1
+          fi
+          for nombre in DESTINO_DB_URL DESTINO_URL DESTINO_SERVICE_ROLE_KEY RESPALDO_CLAVE; do
+            if [ -z "${!nombre}" ]; then echo "::error::Falta un secreto de restauración ($nombre). Ver docs/45-respaldos-y-restauracion.md"; exit 1; fi
+          done
+          # El destino no puede ser la base del despacho.
+          if [ "$DESTINO_DB_URL" = "$ORIGEN_DB_URL" ] || [ "${DESTINO_URL%/}" = "${ORIGEN_URL%/}" ]; then
+            echo "::error::El destino de la restauración es la base del despacho. Usa un proyecto de prueba."; exit 1
+          fi
+
+      - name: Instalar el cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Bajar y descifrar el respaldo
+        run: |
+          set -euo pipefail
+          corrida="${{ inputs.corrida }}"
+          if [ -z "$corrida" ]; then
+            corrida=$(gh run list --workflow respaldo-diario.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$corrida" ] || [ "$corrida" = "null" ]; then echo "::error::No hay ningún respaldo exitoso que restaurar."; exit 1; fi
+          echo "Respaldo de la corrida $corrida"
+          gh run download "$corrida" --pattern 'respaldo-2*' --dir bajado
+          cifrado=$(find bajado -name 'respaldo-*.tar.gpg' | head -n 1)
+          (cd "$(dirname "$cifrado")" && sha256sum -c "$(basename "$cifrado").sha256")
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") -d "$cifrado" | tar -xf -
+          ls -l respaldo/base
+          echo "RESPALDO=$(basename "$cifrado")" >> "$GITHUB_ENV"
+          echo "T_BAJADO=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Preparar la base de prueba
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.limpiar }}" = "true" ]; then
+            psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          drop schema if exists public cascade;
+          create schema public;
+          delete from auth.users;
+          SQL
+          fi
+          # En un proyecto de Supabase toda tabla nueva de public nace con todos los permisos para anon, authenticated y
+          # service_role. El respaldo trae los permisos exactos de cada tabla, pero solo AGREGA: si no se quitan antes
+          # esos permisos "de nacimiento", la base restaurada quedaría más abierta que la original.
+          psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          grant usage on schema public to postgres, anon, authenticated, service_role;
+          alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
+          alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
+          alter default privileges in schema public revoke all on functions from anon, authenticated, service_role;
+          SQL
+
+      - name: Restaurar la base
+        run: |
+          set -uo pipefail
+          # 1) Cuentas (public.usuario depende de ellas).
+          psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 -q -f respaldo/base/auth-datos.sql
+          # 2) Esquema public completo. pg_restore sigue aunque un objeto ya exista (por ejemplo, el propio esquema
+          #    public); lo que decide si la restauración sirve es la verificación de abajo.
+          pg_restore --dbname "$DESTINO_DB_URL" --no-owner --jobs 2 respaldo/base/public.dump 2> restauracion-errores.txt
+          echo "pg_restore terminó con código $?"
+          echo "Avisos de pg_restore: $(grep -c 'error:' restauracion-errores.txt || true)"
+          head -n 60 restauracion-errores.txt
+          set -e
+          # 3) Bucket y políticas de los archivos.
+          psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 -q -f respaldo/base/storage-buckets.sql
+          psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 -q -f respaldo/base/storage-politicas.sql
+          # 4) Los permisos "de nacimiento" de Supabase, para las tablas que se creen después con scripts nuevos.
+          psql "$DESTINO_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          alter default privileges in schema public grant all on tables to postgres, anon, authenticated, service_role;
+          alter default privileges in schema public grant all on sequences to postgres, anon, authenticated, service_role;
+          alter default privileges in schema public grant all on functions to postgres, anon, authenticated, service_role;
+          notify pgrst, 'reload schema';
+          SQL
+          echo "T_BASE=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Restaurar los archivos del almacenamiento
+        run: |
+          set -euo pipefail
+          total=$(wc -l < respaldo/archivos.tsv)
+          cut -f1 respaldo/archivos.tsv | jq -Rr 'split("/") | map(@uri) | join("/")' > rutas-url.txt
+          fallas=0
+          while IFS=$'\t' read -r nombre tipo ruta_url; do
+            if ! curl -fsS --retry 3 --retry-delay 2 --max-time 120 -o /dev/null -X POST \
+                 -H "Authorization: Bearer $DESTINO_SERVICE_ROLE_KEY" -H "apikey: $DESTINO_SERVICE_ROLE_KEY" \
+                 -H "x-upsert: true" -H "Content-Type: $tipo" --data-binary "@respaldo/archivos/$nombre" \
+                 "${DESTINO_URL%/}/storage/v1/object/$BUCKET/$ruta_url"; then
+              echo "::warning::No se pudo subir: $nombre"
+              fallas=$((fallas + 1))
+            fi
+          done < <(paste -d $'\t' respaldo/archivos.tsv rutas-url.txt)
+          echo "Archivos subidos: $((total - fallas)) de $total"
+          echo "ARCHIVOS_TOTAL=$total" >> "$GITHUB_ENV"
+          echo "ARCHIVOS_FALLAS=$fallas" >> "$GITHUB_ENV"
+          echo "T_ARCHIVOS=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Verificar contra el respaldo
+        run: |
+          set -uo pipefail
+          psql "$DESTINO_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > conteos.tsv <<'SQL'
+          select format('%I.%I', schemaname, tablename),
+                 (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', schemaname, tablename), false, true, '')))[1]::text
+          from pg_tables where schemaname = 'public'
+          union all select 'auth.users', count(*)::text from auth.users
+          order by 1;
+          SQL
+          psql "$DESTINO_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > permisos.tsv <<'SQL'
+          select 'tabla', table_name, grantee, privilege_type from information_schema.role_table_grants
+          where table_schema = 'public' and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')
+          union all
+          select 'funcion', p.oid::regprocedure::text, r.rol, 'EXECUTE'
+          from pg_proc p cross join (values ('anon'), ('authenticated'), ('service_role')) r(rol)
+          where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.rol, p.oid, 'execute')
+          order by 1, 2, 3, 4;
+          SQL
+          psql "$DESTINO_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > politicas.tsv <<'SQL'
+          select schemaname, tablename, policyname, permissive, cmd, roles::text, coalesce(qual, ''), coalesce(with_check, '')
+          from pg_policies where schemaname in ('public', 'storage') order by 1, 2, 3;
+          SQL
+          # psql -c no interpola variables (:'bucket'): la consulta va por la entrada estándar.
+          archivos=$(echo "select count(*) from storage.objects where bucket_id = :'bucket';" | psql "$DESTINO_DB_URL" -At -v bucket="$BUCKET")
+
+          resultado=0
+          comparar() { # nombre, archivo del respaldo, archivo restaurado
+            if diff -u "$2" "$3" > "diferencias-$1.txt"; then echo "- $1: iguales al respaldo" >> verificacion.md
+            else echo "- **$1: DIFERENTES** ($(grep -c '^[+-][^+-]' "diferencias-$1.txt") líneas)" >> verificacion.md; echo "::error::$1 no coincide con el respaldo"; head -n 40 "diferencias-$1.txt"; resultado=1; fi
+          }
+          comparar "Filas por tabla" respaldo/base/conteos.tsv conteos.tsv
+          comparar "Permisos" respaldo/base/permisos.tsv permisos.tsv
+          comparar "Políticas" respaldo/base/politicas.tsv politicas.tsv
+          if [ "$archivos" = "$ARCHIVOS_TOTAL" ] && [ "$ARCHIVOS_FALLAS" = "0" ]; then echo "- Archivos: $archivos de $ARCHIVOS_TOTAL" >> verificacion.md
+          else echo "- **Archivos: $archivos de $ARCHIVOS_TOTAL** ($ARCHIVOS_FALLAS sin subir)" >> verificacion.md; echo "::error::Faltan archivos"; resultado=1; fi
+
+          fin=$(date +%s)
+          dur() { printf '%dh %02dm %02ds' $(( $1 / 3600 )) $(( $1 % 3600 / 60 )) $(( $1 % 60 )); }
+          total=$((fin - INICIO))
+          {
+            echo "## Simulacro de restauración: $RESPALDO"
+            echo ""
+            echo "| Fase | Tiempo |"
+            echo "|---|---|"
+            echo "| Bajar y descifrar el respaldo | $(dur $((T_BAJADO - INICIO))) |"
+            echo "| Restaurar la base | $(dur $((T_BASE - T_BAJADO))) |"
+            echo "| Restaurar los archivos | $(dur $((T_ARCHIVOS - T_BASE))) |"
+            echo "| Verificar | $(dur $((fin - T_ARCHIVOS))) |"
+            echo "| **Total** | **$(dur $total)** |"
+            echo ""
+            if [ "$total" -lt 14400 ]; then echo "Tiempo: **cumple** (menos de 4 horas)."; else echo "Tiempo: **NO cumple** (4 horas o más)."; fi
+            echo ""
+            echo "### Verificación"
+            cat verificacion.md
+            echo ""
+            echo "Falta la comprobación en pantalla (docs/45-respaldos-y-restauracion.md, paso 6): entrar a la aplicación apuntando a la base de prueba y abrir un archivo."
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$total" -lt 14400 ] || resultado=1
+          exit $resultado
+
+      - name: Guardar las diferencias y los avisos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restauracion-${{ github.run_id }}
+          path: |
+            restauracion-errores.txt
+            diferencias-*.txt
+            verificacion.md
+          retention-days: 30
+          if-no-files-found: ignore

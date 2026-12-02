@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Concepto que no es objeto de impuesto (ObjetoImp 01), sin nodo de impuestos -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-11T08:15:00" Sello="pqMiRnGPQMSyLIkYiO1tG8yYPmB9GItrTP0dQZW1LhOT5aGGl1zUMdU5Otiia5j9xpD8NDn1FmPDieYI2MUSKM80d4nkl+56pYRxYWrx8diwz916pmg0pD98ER+lt2gYa2FXWZrQcYPM1FylajyXWZia3Hk50Uz00I9XgVjQIUnqxen70huFy9P4L0sFTmtICWryAYKkZKI4qJGjbQ9RVwdeprT5aBVSRZCSi1HJXxRyc/KmbQOvYhDNaG5YFSYHw9OyiTZ1HJCDqOp0oytYmwIxswqioIdrbQmHolcRNIh/w75EAiYToj8PFspdFNQNeA/qqj7SsvyRsjMefgIYfQ==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="2500.00" Moneda="MXN" Total="2500.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Recuperación de gastos por cuenta del cliente" ValorUnitario="2500.00" Importe="2500.00" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100010-0000-4000-8000-000000000010" FechaTimbrado="2026-10-11T08:16:30" RfcProvCertif="SPR190613I52" SelloCFD="pqMiRnGPQMSyLIkYiO1tG8yYPmB9GItrTP0dQZW1LhOT5aGGl1zUMdU5Otiia5j9xpD8NDn1FmPDieYI2MUSKM80d4nkl+56pYRxYWrx8diwz916pmg0pD98ER+lt2gYa2FXWZrQcYPM1FylajyXWZia3Hk50Uz00I9XgVjQIUnqxen70huFy9P4L0sFTmtICWryAYKkZKI4qJGjbQ9RVwdeprT5aBVSRZCSi1HJXxRyc/KmbQOvYhDNaG5YFSYHw9OyiTZ1HJCDqOp0oytYmwIxswqioIdrbQmHolcRNIh/w75EAiYToj8PFspdFNQNeA/qqj7SsvyRsjMefgIYfQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="NQyLvh97WwL80gIHlNppoSIwA4lk5LtZmzTPgC8hdrGE+Vad+sfim8XrsJYsL2mW/E2TgGllcR8HhXqqiWa68wo9UO0lvZ5xrc5OxabS0iG6mqjX+tEgbSvHhLceFloOFW9tX6KrZvj4o4mTd9CVYzv7Bm4iAQ2n+bnepZO7vQVqFHxfENxvKCqrsyZzzNPfvzTBZ/Tbr6edPtjxpk8oH46ycj2YyjF4NlT95WWEC6gZHMufzeV72wW5et/ELnRltJz+YIkRGwqkx8Fu1d5kYbtEvD7Dn0Wu0OnG1oRg3rhU5GrQg33vnnA19jClgpg3+4dJA8B2UwarOeSK62iz6Q=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

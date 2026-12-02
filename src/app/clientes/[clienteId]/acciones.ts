@@ -7,14 +7,21 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ESTADO_SAT } from "@/lib/catalogos-cfdi";
 import { leerCfdi, type CfdiLeido } from "@/lib/cfdi";
+import { leerCfdiValidado } from "@/lib/validar-xsd";
 import { leerTextoPdf, selloEn } from "@/lib/pdf";
 import { clasificar, MAX_BYTES, nombreSeguro, type Clasificado } from "@/lib/archivos";
-import { consultarEstadoSat } from "@/lib/sat";
+import { camposSat, consultarEstadoSat } from "@/lib/sat";
 import { dinero } from "@/lib/formato";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
-import { registrarAccion } from "@/lib/bitacora";
+import { registrarAccion, registrarEnvioPorEnlace } from "@/lib/bitacora";
 import { rfcsEn } from "@/lib/texto-fiscal";
+import { configCorreo, secretoCoincide } from "@/lib/correo";
+import { guardarDatosDeXml } from "@/lib/datos-pagos";
+import { registrarRechazo, revisarAntesDeGuardar, type OrigenRechazo } from "@/lib/revision-archivos";
+import { resultadoParaCliente } from "@/lib/portal";
+import type { DocumentoLeido } from "@/lib/leer-documento";
+import { guardarLectura } from "@/lib/lectura-guardada";
 
 type Lectura = { ok: boolean; texto: string };
 
@@ -30,8 +37,15 @@ async function registrarHistorial(archivoId: string, estado: string, motivo?: st
 }
 
 // Si la factura del cliente con ese UUID se leyó desde PDF, la quita para que entre el XML. Devuelve true si la quitó.
-async function reemplazarSiEsPdf(clienteId: string, uuid: string): Promise<boolean> {
+// E8: el PDF queda ligado al archivo nuevo como documento vinculado (script 28), en un solo paso en la base.
+async function reemplazarSiEsPdf(clienteId: string, uuid: string, archivoNuevoId: string): Promise<boolean> {
   const admin = supabaseAdmin();
+  const { data: pdf, error: errorRpc } = await admin.rpc("reemplazar_lectura_pdf", {
+    p_cliente: clienteId, p_uuid: uuid, p_archivo_nuevo: archivoNuevoId,
+  });
+  if (!errorRpc) return Boolean(pdf);
+  // Sin el script 28 (la función no existe) sigue el comportamiento anterior; con cualquier otro error no se reemplaza.
+  if (errorRpc.code !== "PGRST202" && errorRpc.code !== "42883") return false;
   const { data: previa } = await admin
     .from("factura").select("id, archivo_id")
     .eq("cliente_id", clienteId).eq("uuid_fiscal", uuid).eq("fuente", "pdf").maybeSingle();
@@ -49,6 +63,7 @@ async function guardarFacturaDePdf(
   clienteId: string,
   clienteRfc: string,
   leido: CfdiLeido,
+  doc?: DocumentoLeido, // E6: la lectura completa, con la confianza de cada campo, para guardarla junto a la factura
 ): Promise<{ texto: string; bien: boolean }> {
   const admin = supabaseAdmin();
   const f = leido.factura;
@@ -65,11 +80,13 @@ async function guardarFacturaDePdf(
     p_factura: {
       ...f, sello: undefined, relacion, motivo_exclusion: exclusion,
       estado_sat: sat, fecha_consulta_sat: sat ? new Date().toISOString() : null,
+      // M3: lectura por OCR o con datos clave dudosos: fuera de los resúmenes hasta que alguien la confirme (script 31).
+      estado_revision: doc?.porConfirmar ? "por_confirmar" : undefined,
     },
     p_conceptos: leido.conceptos,
   };
   let { error } = await admin.rpc("guardar_factura", payload);
-  if (error?.code === "23505" && (await reemplazarSiEsPdf(clienteId, f.uuid_fiscal))) {
+  if (error?.code === "23505" && (await reemplazarSiEsPdf(clienteId, f.uuid_fiscal, archivoId))) {
     ({ error } = await admin.rpc("guardar_factura", payload));
   }
   if (error) {
@@ -80,10 +97,15 @@ async function guardarFacturaDePdf(
     await registrarHistorial(archivoId, "error", motivo);
     return { texto: motivo, bien: false };
   }
-  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? "Leída de PDF");
+  // F1: guardar_factura (script 18) no guarda el estado ante el SAT; se guarda aquí con su fecha.
+  if (sat) await admin.from("factura").update(camposSat(sat)).eq("archivo_id", archivoId);
+  if (doc) await guardarLectura(admin, archivoId, doc);
+  const origen = doc?.origen === "ocr" ? "Leída por OCR" : "Leída de PDF";
+  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? (doc?.porConfirmar ? `${origen} · por confirmar` : origen));
   const estadoSat = sat ? ESTADO_SAT[sat].texto : "sin consultar";
-  return exclusion
-    ? { texto: `Leída de PDF, pero excluida: ${exclusion}`, bien: false }
+  if (exclusion) return { texto: `${origen}, pero excluida: ${exclusion}`, bien: false };
+  return doc?.porConfirmar
+    ? { texto: `${origen} · SAT: ${estadoSat} · por confirmar: revisa los datos contra el documento`, bien: true }
     : { texto: `Leída del PDF · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
 }
 
@@ -107,7 +129,9 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
 
   const { data: descarga } = await supabase.storage.from("facturas").download(archivo.ruta_original);
   if (!descarga) return fallar("No se pudo abrir el archivo para leerlo");
-  const leido = leerCfdi(await descarga.text());
+  // E1: primero el esquema oficial del SAT; lo que no cumple se rechaza con el nombre del atributo.
+  const xml = await descarga.text();
+  const leido = await leerCfdiValidado(xml);
   if ("error" in leido) return fallar(leido.error);
   const { factura } = leido;
 
@@ -145,7 +169,7 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
   };
   let { error } = await supabaseAdmin().rpc("guardar_factura", payload);
   // RN-04: el XML reemplaza a una lectura previa hecha desde PDF de la misma factura.
-  if (error?.code === "23505" && (await reemplazarSiEsPdf(archivo.cliente_id, factura.uuid_fiscal))) {
+  if (error?.code === "23505" && (await reemplazarSiEsPdf(archivo.cliente_id, factura.uuid_fiscal, archivoId))) {
     ({ error } = await supabaseAdmin().rpc("guardar_factura", payload));
   }
   if (error) {
@@ -160,7 +184,10 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
   const admin = supabaseAdmin();
   const { data: creada } = await admin.from("factura").select("id").eq("archivo_id", archivoId).maybeSingle();
   if (creada) {
-    await admin.from("factura").update({ regimen_receptor: factura.regimen_receptor }).eq("id", creada.id);
+    // F1: guardar_factura (script 18) no guarda el estado ante el SAT; se guarda aquí con su fecha.
+    await admin.from("factura").update({ regimen_receptor: factura.regimen_receptor, ...(sat ? camposSat(sat) : {}) }).eq("id", creada.id);
+    // L7 y C9: tipo de cambio de la factura y, si es un complemento de pago, las facturas que paga.
+    await guardarDatosDeXml(admin, creada.id, factura, xml);
     if (factura.relacionados.length > 0) {
       await admin.from("factura_relacion").upsert(
         factura.relacionados.map((r) => ({ factura_id: creada.id, tipo_relacion: r.tipo_relacion, uuid_relacionado: r.uuid })),
@@ -373,8 +400,69 @@ export async function subirXmlPorEnlace(
     }
     const r = await guardarXmlDeCliente(admin, cliente.id, f.name, new Uint8Array(await f.arrayBuffer()), "enlace");
     resultados.push({ nombre: f.name, ...r });
+    // M6 (RF-47): también queda en la bitácora lo que sube el cliente por su enlace (sin usuario, script 41).
+    await registrarEnvioPorEnlace(admin, cliente.id, f.name, r.texto);
   }
   return { resultados };
+}
+
+// Portal del cliente (G8, RN-08): una persona con rol «cliente» sube archivos de SU cliente con su cuenta.
+// Quién es y a qué cliente pertenece lo responde la base (portal_cliente, script 35): si no tiene rol cliente, está
+// inactiva o le falta la verificación en dos pasos, no devuelve nada. Lo que se le contesta va en sus palabras
+// (src/lib/portal.ts): sin importes, categorías ni avisos internos.
+export async function subirPorPortal(formData: FormData): Promise<{ resultados: ResultadoEnvio[]; error?: string }> {
+  const supabase = await supabaseServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { resultados: [], error: "Tu sesión venció. Inicia sesión de nuevo." };
+  const { data: propios } = await supabase.rpc("portal_cliente");
+  const cliente = (propios as { id: string; activo: boolean }[] | null)?.[0];
+  if (!cliente) return { resultados: [], error: "Tu cuenta no tiene acceso al portal." };
+  if (!cliente.activo) return { resultados: [], error: MENSAJE_CLIENTE_INACTIVO };
+
+  const archivos = formData.getAll("archivos").filter((x): x is File => x instanceof File).slice(0, 20);
+  if (archivos.length === 0) return { resultados: [], error: "Elige al menos un archivo." };
+
+  const admin = supabaseAdmin();
+  const resultados: ResultadoEnvio[] = [];
+  for (const f of archivos) {
+    let r: { texto: string; bien: boolean };
+    if (f.size > MAX_BYTES) {
+      r = { texto: "Pasa de 20 MB", bien: false };
+    } else {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      // G3: la revisión de seguridad va antes que todo (también la repiten las funciones que guardan).
+      const rechazo = await rechazoPorSeguridad(admin, f.name, bytes, "portal", { clienteId: cliente.id, usuarioId: user.id });
+      const clase = rechazo ? null : clasificar(f.name, bytes);
+      if (rechazo) r = { texto: rechazo, bien: false };
+      else if (!clase || "error" in clase) r = { texto: clase?.error ?? "Tipo no permitido", bien: false };
+      else if (clase.tipo === "xml") r = await guardarXmlDeCliente(admin, cliente.id, f.name, bytes, "portal");
+      else r = await guardarDocumentoDeCliente(admin, cliente.id, f.name, bytes, clase, "portal");
+    }
+    // Bitácora (RF-47): queda a nombre de la cuenta del cliente; la escribe el servidor porque el rol cliente no puede.
+    const { error: errorBitacora } = await admin.from("bitacora").insert({
+      usuario_id: user.id, accion: "subio",
+      detalle: { archivo: f.name, resultado: r.texto, origen: "portal", cliente_id: cliente.id },
+    });
+    if (errorBitacora) console.error("Bitácora del portal:", errorBitacora.message);
+    resultados.push({ nombre: f.name, bien: r.bien, texto: resultadoParaCliente(r.bien, r.texto) });
+  }
+  revalidatePath("/portal");
+  return { resultados };
+}
+
+// G3 (RNF-10): revisión de seguridad antes de guardar. Si el archivo se rechaza, devuelve el motivo y deja constancia
+// (tabla archivo_rechazado); el archivo no se registra ni se guarda. Un archivo ya revisado no se revisa dos veces.
+async function rechazoPorSeguridad(
+  admin: SupabaseClient,
+  nombre: string,
+  bytes: Uint8Array,
+  origen: OrigenRechazo,
+  destino: { clienteId?: string; despachoId?: string; usuarioId?: string },
+): Promise<string | null> {
+  const revision = await revisarAntesDeGuardar(nombre, bytes);
+  if (revision.ok) return null;
+  await registrarRechazo(admin, { nombre, bytes, revision, origen, ...destino });
+  return revision.motivo;
 }
 
 async function huellaHex(bytes: Uint8Array): Promise<string> {
@@ -390,8 +478,10 @@ async function guardarEnRepositorio(
   nombre: string,
   bytes: Uint8Array,
   clase: Clasificado,
-  origen: "enlace" | "entrada",
+  origen: "enlace" | "entrada" | "correo" | "portal",
 ): Promise<{ id?: string; error?: string }> {
+  const rechazo = await rechazoPorSeguridad(admin, nombre, bytes, origen, { clienteId }); // G3
+  if (rechazo) return { error: rechazo };
   // Mismo contenido ya guardado para este cliente: no se vuelve a sumar (RF-05).
   const huella = await huellaHex(bytes);
   const { data: repetido } = await admin
@@ -424,8 +514,11 @@ async function guardarXmlDeCliente(
   clienteId: string,
   nombre: string,
   bytes: Uint8Array,
-  origen: "enlace" | "entrada",
+  origen: "enlace" | "entrada" | "correo" | "portal",
 ): Promise<{ texto: string; bien: boolean }> {
+  // G3: antes que nada, para que un archivo malicioso se rechace con su motivo y no como "no es XML".
+  const rechazo = await rechazoPorSeguridad(admin, nombre, bytes, origen, { clienteId });
+  if (rechazo) return { texto: rechazo, bien: false };
   const clase = clasificar(nombre, bytes);
   if ("error" in clase || clase.tipo !== "xml") return { texto: "Solo se aceptan XML de factura", bien: false };
   const r = await guardarEnRepositorio(admin, clienteId, nombre, bytes, clase, origen);
@@ -441,12 +534,15 @@ async function guardarDocumentoDeCliente(
   nombre: string,
   bytes: Uint8Array,
   clase: Clasificado,
+  origen: "entrada" | "correo" | "portal" = "entrada",
+  doc?: DocumentoLeido, // E5/E7: la lectura que no dio factura, con el motivo (p. ej. "imagen borrosa")
 ): Promise<{ texto: string; bien: boolean }> {
-  const r = await guardarEnRepositorio(admin, clienteId, nombre, bytes, clase, "entrada");
+  const r = await guardarEnRepositorio(admin, clienteId, nombre, bytes, clase, origen);
   if (!r.id) return { texto: r.error ?? "No se pudo guardar", bien: false };
   await admin.from("archivo").update({ estado: "por_revisar" }).eq("id", r.id);
-  await registrarHistorial(r.id, "por_revisar");
-  return { texto: "Guardado para revisión", bien: true };
+  await registrarHistorial(r.id, "por_revisar", doc?.motivo ?? undefined);
+  if (doc) await guardarLectura(admin, r.id, doc);
+  return { texto: doc?.motivo ? `Guardado para revisión: ${doc.motivo}` : "Guardado para revisión", bien: true };
 }
 
 // Bandeja "sin cliente": el archivo se guarda en el despacho hasta que se asigne.
@@ -458,6 +554,8 @@ async function guardarSinCliente(
   clase: Clasificado,
   motivo: string,
 ): Promise<{ texto: string; bien: boolean }> {
+  const rechazo = await rechazoPorSeguridad(admin, nombre, bytes, "entrada", { despachoId }); // G3
+  if (rechazo) return { texto: rechazo, bien: false };
   const huella = await huellaHex(bytes);
   const { data: repetido } = await admin
     .from("archivo").select("id")
@@ -517,6 +615,12 @@ export async function subirAEntrada(
       continue;
     }
     const bytes = new Uint8Array(await f.arrayBuffer());
+    // G3: se revisa antes de leerlo o guardarlo; el rechazo queda en la bitácora con los demás resultados.
+    const rechazo = await rechazoPorSeguridad(admin, nombre, bytes, "entrada", { despachoId: yo.despacho_id, usuarioId: user.id });
+    if (rechazo) {
+      resultados.push({ nombre, texto: rechazo, bien: false });
+      continue;
+    }
     const clase = clasificar(nombre, bytes);
     if ("error" in clase) {
       resultados.push({ nombre, texto: clase.error, bien: false });
@@ -546,10 +650,11 @@ export async function subirAEntrada(
 
     // PDF o imagen: se lee el texto (o se hace OCR local) y se busca el RFC de algún cliente.
     try {
-      if (clase.tipo === "pdf") {
-        const pdf = await import("@/lib/pdf");
-        const leidoPdf = pdf.leerFacturaPdf(await pdf.leerTextoPdf(bytes));
-        if (!("error" in leidoPdf)) {
+      // E4-E7: PDF con texto, PDF escaneado o imagen (OCR), con la confianza de cada campo.
+      const doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, clase.tipo === "pdf" ? "pdf" : "imagen");
+      {
+        const leidoPdf = doc.cfdi;
+        if (leidoPdf) {
           const rfcsFactura = [leidoPdf.factura.rfc_emisor, leidoPdf.factura.rfc_receptor].map((r) => r.toUpperCase());
           const clientesFactura = await clientesPorRfc(admin, yo.despacho_id, rfcsFactura);
           if (clientesFactura.length === 0) {
@@ -564,15 +669,13 @@ export async function subirAEntrada(
               resultados.push({ nombre: `${nombre} → ${c.razon_social}`, texto: guardado.error ?? "No se pudo guardar", bien: false });
               continue;
             }
-            const r = await guardarFacturaDePdf(guardado.id, c.id, c.rfc, leidoPdf);
+            const r = await guardarFacturaDePdf(guardado.id, c.id, c.rfc, leidoPdf, doc);
             resultados.push({ nombre: `${nombre} → ${c.razon_social}`, ...r });
           }
           continue;
         }
       }
-      const texto = clase.tipo === "pdf"
-        ? await (await import("@/lib/pdf")).leerTextoPdf(bytes)
-        : await (await import("@/lib/ocr")).leerTextoImagen(bytes);
+      const texto = doc.texto;
       const clientes = await clientesPorRfc(admin, yo.despacho_id, rfcsEn(texto));
       if (clientes.length === 0) {
         const r = await guardarSinCliente(admin, yo.despacho_id, nombre, bytes, clase,
@@ -581,7 +684,7 @@ export async function subirAEntrada(
         continue;
       }
       for (const c of clientes) {
-        const r = await guardarDocumentoDeCliente(admin, c.id, nombre, bytes, clase);
+        const r = await guardarDocumentoDeCliente(admin, c.id, nombre, bytes, clase, "entrada", doc);
         resultados.push({ nombre: `${nombre} → ${c.razon_social}`, ...r });
       }
     } catch (error) {
@@ -744,28 +847,72 @@ export async function procesarDocumentoArchivo(archivoId: string): Promise<{ ok:
   if (!descarga) return { ok: false, texto: "No se pudo abrir el archivo" };
   const bytes = new Uint8Array(await descarga.arrayBuffer());
 
+  let doc: DocumentoLeido | undefined;
   try {
-    if (archivo.tipo === "pdf") {
-      const pdf = await import("@/lib/pdf");
-      const leido = pdf.leerFacturaPdf(await pdf.leerTextoPdf(bytes));
-      if (!("error" in leido)) {
-        const rfc = cliente.rfc.toUpperCase();
-        if (leido.factura.rfc_emisor.toUpperCase() !== rfc && leido.factura.rfc_receptor.toUpperCase() !== rfc) {
-          await admin.from("archivo").update({ estado: "error", motivo_error: "El RFC del cliente no aparece en el PDF" }).eq("id", archivoId);
-          await registrarHistorial(archivoId, "error", "El RFC del cliente no aparece en el PDF");
-          return { ok: false, texto: "El RFC del cliente no aparece en el PDF" };
-        }
-        const r = await guardarFacturaDePdf(archivoId, archivo.cliente_id, cliente.rfc, leido);
-        revalidatePath(`/clientes/${archivo.cliente_id}`);
-        return { ok: r.bien, texto: r.texto };
+    // E4-E7: PDF con texto, PDF escaneado o foto (OCR), con la confianza de cada campo.
+    doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, archivo.tipo);
+    const leido = doc.cfdi;
+    if (leido) {
+      const rfc = cliente.rfc.toUpperCase();
+      if (leido.factura.rfc_emisor.toUpperCase() !== rfc && leido.factura.rfc_receptor.toUpperCase() !== rfc) {
+        await admin.from("archivo").update({ estado: "error", motivo_error: "El RFC del cliente no aparece en el PDF" }).eq("id", archivoId);
+        await registrarHistorial(archivoId, "error", "El RFC del cliente no aparece en el PDF");
+        return { ok: false, texto: "El RFC del cliente no aparece en el PDF" };
       }
+      const r = await guardarFacturaDePdf(archivoId, archivo.cliente_id, cliente.rfc, leido, doc);
+      revalidatePath(`/clientes/${archivo.cliente_id}`);
+      return { ok: r.bien, texto: r.texto };
     }
-    // Las fotos desde la ficha del cliente quedan para revisión; el OCR corre en la bandeja de entrada.
   } catch {
     // si no se pudo leer como factura, queda como documento para revisar
   }
   await admin.from("archivo").update({ estado: "por_revisar" }).eq("id", archivoId);
-  await registrarHistorial(archivoId, "por_revisar", "Documento para revisar");
+  await registrarHistorial(archivoId, "por_revisar", doc?.motivo ?? "Documento para revisar");
+  if (doc) await guardarLectura(admin, archivoId, doc);
   revalidatePath(`/clientes/${archivo.cliente_id}`);
-  return { ok: true, texto: "Guardado para revisión" };
+  return { ok: true, texto: doc?.motivo ? `Guardado para revisión: ${doc.motivo}` : "Guardado para revisión" };
+}
+
+// J2: un adjunto de un correo entrante, ya identificado el cliente por su dirección
+// (src/app/api/correo/entrante/route.ts). Sigue el mismo camino que el enlace y la bandeja: revisor de seguridad,
+// repositorio, lectura y la regla del RFC (RN-03). El XML y el PDF de factura solo entran si el RFC del cliente es
+// el emisor o el receptor; otro PDF o una imagen quedan para revisión.
+// Este archivo es "use server", así que la función queda expuesta como acción: por eso exige el secreto del webhook.
+export async function guardarAdjuntoDeCorreo(
+  secreto: string,
+  admin: SupabaseClient,
+  cliente: { id: string; rfc: string },
+  nombre: string,
+  bytes: Uint8Array,
+): Promise<{ texto: string; bien: boolean }> {
+  const config = configCorreo();
+  if (!config || !secretoCoincide(secreto, config.secreto)) return { texto: "No autorizado", bien: false };
+  const clase = clasificar(nombre, bytes);
+  if ("error" in clase) return { texto: clase.error, bien: false };
+  if (clase.tipo === "xml") return guardarXmlDeCliente(admin, cliente.id, nombre, bytes, "correo");
+  if (clase.tipo === "pdf") {
+    let leido: CfdiLeido | null = null;
+    let doc: DocumentoLeido | undefined;
+    try {
+      // E4-E6: misma lectura que la bandeja (varios diseños, escaneos por OCR, confianza por campo).
+      doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, "pdf");
+      leido = doc.cfdi;
+    } catch {
+      // si no se pudo leer como factura, queda como documento para revisar
+    }
+    if (leido) {
+      const rfc = cliente.rfc.toUpperCase();
+      if (leido.factura.rfc_emisor.toUpperCase() !== rfc && leido.factura.rfc_receptor.toUpperCase() !== rfc) {
+        return { texto: "El RFC del cliente no aparece en el PDF", bien: false };
+      }
+      const guardado = await guardarEnRepositorio(admin, cliente.id, nombre, bytes, clase, "correo");
+      if (!guardado.id) return { texto: guardado.error ?? "No se pudo guardar", bien: false };
+      const r = await guardarFacturaDePdf(guardado.id, cliente.id, cliente.rfc, leido, doc);
+      revalidatePath(`/clientes/${cliente.id}`);
+      return r;
+    }
+  }
+  const r = await guardarDocumentoDeCliente(admin, cliente.id, nombre, bytes, clase, "correo");
+  revalidatePath(`/clientes/${cliente.id}`);
+  return r;
 }

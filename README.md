@@ -13,9 +13,23 @@ Este repositorio contiene el frontend. Se desarrolla como proyecto escolar, por 
 
 ## Requisitos
 
-- Node.js 20.9 o superior
+- Node.js 20.9 o superior (22.18 o superior para correr las pruebas)
 - npm
 - Un proyecto de Supabase
+
+## Instalación, despliegue y operación
+
+La guía completa, paso a paso y para alguien sin experiencia, es el [manual de instalación](docs/07-manual-instalacion.md). Lo que sigue en «Configuración» es el resumen.
+
+| Documento | Para qué |
+| --- | --- |
+| [docs/07-manual-instalacion.md](docs/07-manual-instalacion.md) | Instalar desde cero: Supabase, scripts SQL en orden, variables de entorno, primer usuario |
+| [docs/44-despliegue-https.md](docs/44-despliegue-https.md) | Publicar en Vercel con HTTPS, cabeceras de seguridad y límites de Vercel |
+| [docs/45-respaldos-y-restauracion.md](docs/45-respaldos-y-restauracion.md) | Respaldo diario y simulacro de restauración en menos de cuatro horas |
+| [docs/46-disponibilidad-y-monitoreo.md](docs/46-disponibilidad-y-monitoreo.md) | Monitoreo de `/api/salud`, alertas, disponibilidad mensual y ventana del 10 al 17 |
+| [docs/47-rendimiento-lectura.md](docs/47-rendimiento-lectura.md) | Mediciones de la lectura de XML y PDF |
+| [docs/48-carga-listados.md](docs/48-carga-listados.md) | Mediciones de los listados con 100 mil facturas |
+| [docs/49-guion-demostracion.md](docs/49-guion-demostracion.md) | Guion de la demostración final |
 
 ## Configuración
 

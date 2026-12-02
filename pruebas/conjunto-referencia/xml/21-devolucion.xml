@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Egreso por devolución de mercancía (relación 03) recibido de un proveedor -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-22T09:15:00" Sello="6kogS4h28w/X5Jbw6Aco4voo7F0iBa7AlBvnxolcZ6Jkw4Q34nFr/79QmMTIbX12kv9WSh2ZDyShRmvBuJi4YU/ayJMCrTAh9TgPErhawQPWJ4nKB3bi7TWfdjC36nxmk4V57oze1KF0xy0iK5UZYFGk4+m6WZM57dCnr6OzIqcEWrCr05CxQ/DkqOggK+cCEW1cQmgNjQFJKY090oa9/ozgjwX50Lo1yWqIRc/dVRaxPjOM68a3a1xuMYtVatahBGCpHwv/l7oy0xi/67JOp8Igg5/jBhGMd2IeTWsxeqG5cdhDwi5lQeSmK0tp2uvSqVhkHqO4J7GfDfGSL5CowQ==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="740.00" Moneda="MXN" Total="858.40" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="06600">
+  <cfdi:CfdiRelacionados TipoRelacion="03"><cfdi:CfdiRelacionado UUID="AB100004-0000-4000-8000-000000000004"/></cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="PDE150101XY2" Nombre="Papelería Demo SA de CV" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G02"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="44121600" Cantidad="4" ClaveUnidad="H87" Descripcion="Devolución de engrapadora metálica" ValorUnitario="185.00" Importe="740.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="740.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="118.40"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="118.40"><cfdi:Traslados><cfdi:Traslado Base="740.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="118.40"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100021-0000-4000-8000-000000000021" FechaTimbrado="2026-10-22T09:16:30" RfcProvCertif="SPR190613I52" SelloCFD="6kogS4h28w/X5Jbw6Aco4voo7F0iBa7AlBvnxolcZ6Jkw4Q34nFr/79QmMTIbX12kv9WSh2ZDyShRmvBuJi4YU/ayJMCrTAh9TgPErhawQPWJ4nKB3bi7TWfdjC36nxmk4V57oze1KF0xy0iK5UZYFGk4+m6WZM57dCnr6OzIqcEWrCr05CxQ/DkqOggK+cCEW1cQmgNjQFJKY090oa9/ozgjwX50Lo1yWqIRc/dVRaxPjOM68a3a1xuMYtVatahBGCpHwv/l7oy0xi/67JOp8Igg5/jBhGMd2IeTWsxeqG5cdhDwi5lQeSmK0tp2uvSqVhkHqO4J7GfDfGSL5CowQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="vMeGJthWSV5M/vOD8ya4FgG0K+GVNHM1L3SvKrBQvLPKD8zA13VAJu0BZ3KPW37zZhTT5Vv3GKJQazX/NgoLr6GDk3aRapliAuVXYRV0gC89oQP1L6+WN4CsiQdKyuFd+R0uUiY4xv+3PlYKlcXK8XUh8r1VSvFuRqcsXJLlY3Qep1I9xndS1RKaQZQWHYwJuArlrqe5HCxgjjHNwF6L/9RWFPgAMQL2wlcL9MthCZOt8man1bgTi3eljcltXctrVPTru3Z/fp3kUUTWhCPO0EVpHf+Wk8pey5RikMGax/fz6lIL/4ZuLO0yEAqs8+H5Bu7k/E3DAohZ9TlEjelVtA=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

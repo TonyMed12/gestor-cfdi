@@ -1,0 +1,82 @@
+# L3. Disponibilidad del mes (RNF-15: al menos 99.5 %). El día 1 calcula la del mes anterior con las corridas
+# de monitoreo-salud.yml y deja el resultado en el resumen de la corrida y en un issue "disponibilidad".
+# Fórmula y límites de esta medición: docs/46-disponibilidad-y-monitoreo.md
+name: Disponibilidad mensual
+
+on:
+  schedule:
+    - cron: "0 14 1 * *" # día 1, 08:00 del centro de México
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: "Mes a calcular (AAAA-MM). Vacío: el mes anterior."
+        required: false
+        default: ""
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  calcular:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MES_PEDIDO: ${{ inputs.mes }}
+    steps:
+      - name: Calcular
+        run: |
+          set -euo pipefail
+          mes="$MES_PEDIDO"
+          [ -n "$mes" ] || mes=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+          dias=$(date -u -d "$mes-01 +1 month -1 day" +%d)
+          ok=0; fallas=0; ok_critico=0; fallas_critico=0
+          : > fallas.txt
+          # La API devuelve como máximo 1,000 corridas por búsqueda: se pide día por día (288 corridas al día).
+          for d in $(seq -w 1 "$dias"); do
+            gh api --paginate "repos/$GH_REPO/actions/workflows/monitoreo-salud.yml/runs?created=$mes-$d&status=completed&per_page=100" \
+              --jq '.workflow_runs[] | select(.event == "schedule") | [.conclusion, .created_at] | @tsv' > dia.tsv || true
+            a=$(grep -c '^success' dia.tsv || true); b=$(grep -c '^failure' dia.tsv || true)
+            ok=$((ok + a)); fallas=$((fallas + b))
+            if [ "$((10#$d))" -ge 10 ] && [ "$((10#$d))" -le 17 ]; then ok_critico=$((ok_critico + a)); fallas_critico=$((fallas_critico + b)); fi
+            grep '^failure' dia.tsv | cut -f2 >> fallas.txt || true
+          done
+          total=$((ok + fallas))
+          esperadas=$((dias * 288))
+          if [ "$total" -eq 0 ]; then echo "::error::No hay mediciones de $mes."; exit 1; fi
+          pct=$(awk -v o="$ok" -v t="$total" 'BEGIN { printf "%.3f", o * 100 / t }')
+          cobertura=$(awk -v t="$total" -v e="$esperadas" 'BEGIN { printf "%.0f", t * 100 / e }')
+          minutos_mes=$((dias * 1440))
+          permitido=$(awk -v m="$minutos_mes" 'BEGIN { printf "%.0f", m * 0.005 }')
+          estimado=$(awk -v f="$fallas" -v t="$total" -v m="$minutos_mes" 'BEGIN { printf "%.0f", f * m / t }')
+          cumple=$(awk -v p="$pct" 'BEGIN { print (p >= 99.5) ? "CUMPLE" : "NO CUMPLE" }')
+          critico="sin mediciones"
+          if [ $((ok_critico + fallas_critico)) -gt 0 ]; then
+            critico="$(awk -v o="$ok_critico" -v t="$((ok_critico + fallas_critico))" 'BEGIN { printf "%.3f", o * 100 / t }') % ($fallas_critico fallidas)"
+          fi
+          {
+            echo "## Disponibilidad de $mes: $pct % ($cumple, meta 99.5 %)"
+            echo ""
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Mediciones correctas | $ok |"
+            echo "| Mediciones fallidas | $fallas |"
+            echo "| Tiempo caído estimado | $estimado min (permitido: $permitido min) |"
+            echo "| Ventana crítica (10 al 17) | $critico |"
+            echo "| Cobertura de la medición | $cobertura % de las $esperadas corridas esperadas |"
+            echo ""
+            if [ "$cobertura" -lt 80 ]; then
+              echo "**Aviso:** GitHub ejecutó menos del 80 % de las corridas programadas. Este número es solo indicativo; el oficial es el del monitor externo (docs/46-disponibilidad-y-monitoreo.md)."
+              echo ""
+            fi
+            if [ -s fallas.txt ]; then
+              echo "Mediciones fallidas (hora UTC):"
+              echo ""
+              sort fallas.txt | sed 's/^/- /' | head -n 200
+            fi
+          } > informe.md
+          cat informe.md >> "$GITHUB_STEP_SUMMARY"
+          gh label create disponibilidad --color 0E8A16 --description "Informe mensual de disponibilidad" 2>/dev/null || true
+          gh issue create --label disponibilidad --title "Disponibilidad de $mes: $pct % ($cumple)" --body-file informe.md

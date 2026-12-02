@@ -1,0 +1,3264 @@
+[
+  {
+    "archivo": "01-ingreso-simple.xml",
+    "caso": "Factura de ingreso con IVA 16 %, pago en una exhibición",
+    "cubre": [
+      "ingreso",
+      "iva16",
+      "pue"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100001-0000-4000-8000-000000000001",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "15000.00",
+      "total": "17400.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-02T09:15:00-06:00",
+      "timbrado_en": "2026-10-02T09:16:30-06:00",
+      "sello": "WCCUtyhS4Rdo8xLfvJ7spgivdeg17JN7Lr8vrMiqSGlVCs0pmTaPbhIjuTE62fvGKOhqDJbcAp/aVhBQzFFpruDYmG8fNHFwL4OLnHP06FSOon7ba9P/xoE+XEJAkxLyw46xIUXS8zTVqQBPLIiyhqi6tMuG5u5OmZi0fHW/iYouAAAcR80k4BelDudlvlZbNBGx4VCJfkHUvUfJZ3fB3Aul08vTgX+ZkkukOj9NR7urNTPXAv1CTeRFdPxWIG/xinRSe3WFIfDEH0Bua/IAucgOMCsOLDPaI+euy+FGKZkACgZxtQMCohNucUOF+JS7p32US6efiQWtPlQLRoFN4g==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Asesoría administrativa de septiembre",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "15000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "2400.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "02-honorarios-retenciones.xml",
+    "caso": "Servicio a persona moral: le retienen ISR 10 % e IVA dos terceras partes",
+    "cubre": [
+      "ingreso",
+      "retenciones",
+      "isr",
+      "iva-retenido"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100002-0000-4000-8000-000000000002",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PELJ800101AB1",
+      "nombre_emisor": "Juan Pérez López",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "8000.00",
+      "total": "7626.67",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-03T10:15:00-06:00",
+      "timbrado_en": "2026-10-03T10:16:30-06:00",
+      "sello": "/MmOFA8iYkILl8IXHydVqyljP4X8wbouFkBg4xHEjGTPjmVQwCCgKu6wrQum12FyCrPg1LcY/TWwuCGyRW2WGNtd5Ayyq5C63epVl7lciWS8pPd5MAqvjH3tsIArgOscEHry7M/GJWOZn+ZmzM9YwmYpfvl2mdkatftO5Jw64zrWBfGgodYMKMOFSON0N3v4JEQUQpVyD5zStLwcjB7Lstnc5ECtKVYPgPisKyLU5gEtcwAoQ8U98eZRLGfl5yp1awbvVc/8Jkjns4vL/wr1+OVegjBCcimgQ68sJTT6qshxY6bZqD2VHzLkk5kSGkPdRk3dBSW7dlVCoeeWNIWHpQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80121600",
+        "descripcion": "Honorarios por asesoría legal",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "8000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "1280.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "ISR",
+            "tasa": 0.1,
+            "importe": "800.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "IVA",
+            "tasa": 0.106667,
+            "importe": "853.33"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "03-ingreso-ppd.xml",
+    "caso": "Factura a crédito (PPD, forma 99)",
+    "cubre": [
+      "ingreso",
+      "ppd"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100003-0000-4000-8000-000000000003",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "99",
+      "metodo_pago": "PPD",
+      "subtotal": "40000.00",
+      "total": "46400.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-04T11:15:00-06:00",
+      "timbrado_en": "2026-10-04T11:16:30-06:00",
+      "sello": "trEF3w5rT+SDk0Z8fDNCYBLLG5LfgacPpp/mlwztwcDklu1lY3BuOPDNXAscpGVdPvxh97uH9Q3TnOZXEDjh67uG/wsMq/a4b8kENO2l85bJlrbk/C20ph00CzuhthLhXABdNk9ZJM2D2LhpcPdB0l8WLeeUdnKEnGuVqEINXZTlv9DiONFYEpnEXyy9WGQrY4eHYTd/SKttxTIkzNyf1UKrdB6poaI3jWExVmPSUkO243JIYzNy28hdz0IioXuldnKbUwoRi2z6m9ney5eFxANNIRZgTIN3cW2RkkPtiXwWt/wic1Apjeap4tY5DpmEhfo/346FyEWcudgaDjXgEw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Proyecto de reorganización, primera etapa",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "40000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "6400.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "04-cinco-conceptos.xml",
+    "caso": "Cinco conceptos con IVA 16 %",
+    "cubre": [
+      "varios-conceptos",
+      "iva16",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100004-0000-4000-8000-000000000004",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "3260.00",
+      "total": "3781.60",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-05T12:15:00-06:00",
+      "timbrado_en": "2026-10-05T12:16:30-06:00",
+      "sello": "jjdpH00lZ58foh1dibep22+TbZAsZWk8SI+sgqBwmIDpvWyotYSXlLx+gCqJuxQE4IHlNXzpna2gDc7emvVjtkvkAmfoJps6vTOMvnDRKghD4NA6cDxnoCEK+h6bTx+drbR/IFXOBy6c1mNunRk4sznZZTY1vAiDVk7GdQVIYXQ2z5etSa4tc6DaDDsL6CdZrCglErrm0mp6JXu+OdcBCAG02SL/UoNgGjh9eQwRXb4K38DSp3l/VXEsom5V4Yd6sMNSV0IQfowVNWVvHIWBDSpw3C6BAeK8F+fud34vAGyClROUBINCrrRCwHtXte/wvHBZATyNDRB78rxAI1kDFQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "14111507",
+        "descripcion": "Papel bond carta, caja",
+        "cantidad": "10",
+        "unidad": "Caja",
+        "importe": "1200.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "192.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Bolígrafo azul",
+        "cantidad": "24",
+        "unidad": "Pieza",
+        "importe": "120.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "19.20"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Engrapadora metálica",
+        "cantidad": "4",
+        "unidad": "Pieza",
+        "importe": "740.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "118.40"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Perforadora de dos orificios",
+        "cantidad": "6",
+        "unidad": "Pieza",
+        "importe": "900.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "144.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "14111507",
+        "descripcion": "Hojas de color, paquete",
+        "cantidad": "2",
+        "unidad": "Paquete",
+        "importe": "300.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "48.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "05-descuento-por-concepto.xml",
+    "caso": "Descuento en un concepto: la base del IVA es el importe menos el descuento",
+    "cubre": [
+      "descuento",
+      "iva16",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100005-0000-4000-8000-000000000005",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "2000.00",
+      "total": "2088.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-06T13:15:00-06:00",
+      "timbrado_en": "2026-10-06T13:16:30-06:00",
+      "sello": "AdufeYZCKxQb68MQZ/H12mKP9lhHHc2qi74ZLeurIG9Bikiegg7Sz8YKKX5sfMT9FBYkANQN5D4jiEPY6gEO6oAxXrSZOMP8WnsdJOvpKSBZQhSH/nFocaCNeTzXIXnr69Hu7QVoh4RcqUAVyzlswmhUYTbiwR3H+dMZiKk9diMqv7IS6TheGm3SN++wx7oJgWl7w7/COJ9JdHTe1lKbhk8Z9wnjiRfsRWpxOLfdvBc1pKV3OMahBKY9I+lB7dOQtZCdgTmRokb32rsmRAlT4K+iSSv/4vbq8V9aoXK3A/O60VkZLjGbGsBMhHQnCZ2XQxU9sZhk8O9ylFPl1O29KA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Archivero de cartón",
+        "cantidad": "10",
+        "unidad": "H87",
+        "importe": "2000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "288.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "06-descuento-en-dos-conceptos.xml",
+    "caso": "Descuento en dos de tres conceptos",
+    "cubre": [
+      "descuento",
+      "varios-conceptos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100006-0000-4000-8000-000000000006",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "5000.00",
+      "total": "5394.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-07T14:15:00-06:00",
+      "timbrado_en": "2026-10-07T14:16:30-06:00",
+      "sello": "MT5+ZXLn/6KgmQRLAK2yl/7bGdnTN4iiYK/boEp52sloCGBmE1FvewP6C+PPtcIbleTh2oXYHPpLjJN6Zc7vFoNopA4io4hTPea4opWlmr2B1YOaG/CYZA+UyHF8PXyGbSg96aj1pIR01Is849osFcAdRHoZI7QjHQfiHRvdSsgBfvmOYMSawK0svHq1ZYtC6r8RtE9vA/c8PQ42u9wheYVk7l+YHEZerYHnB9AXvDUiKpzZ74P64PSy++D/SDNhZig5x9T6mkntmk+wN5tD4NE8nibKm46p9IeJgMqSYHRuO+u8OGTM1Cky7ztAqzZFGUr59MaADfckdnY5BQVdaw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "43211503",
+        "descripcion": "Tableta de 10 pulgadas",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "3000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "432.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "43231500",
+        "descripcion": "Licencia de ofimática anual",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "1500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "240.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Bolígrafo negro",
+        "cantidad": "100",
+        "unidad": "H87",
+        "importe": "500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "72.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "07-tasa-cero.xml",
+    "caso": "Alimentos a tasa 0 %",
+    "cubre": [
+      "tasa0",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100007-0000-4000-8000-000000000007",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "4200.00",
+      "total": "4200.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-08T15:15:00-06:00",
+      "timbrado_en": "2026-10-08T15:16:30-06:00",
+      "sello": "OOLorEyWmgWeTuggT3B1AvK0oVfbxjoLJpVWOWs6TqZROSVs7Uw1Cegr2mSz9Q6hO+Z13JkLuHj0l4H77hMSYxHD0uEypqfp4qyLmPLAtFUYZ2e3pg1ctWVJBtUITFxUB/wllFZoB0JP6EkPYMIR7lEH1zI6Cs5XK7v21jvrtbhu2M2KO3epcpMPf+adN0esFGsk09ZzqbVd6C9K0lttT1yaUur1YyX+FOkrcuzfH+UnDyFci8srXZZU78ImrT84HNH+vO0c/VdV35FgN6WjMkh61a90SAM9JikouKvoPLlK5GQOi8VTE2YpjmN8eLRiHOM96QAFTGgc1oSUuuianA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "50112000",
+        "descripcion": "Carne de res en canal",
+        "cantidad": "60",
+        "unidad": "KGM",
+        "importe": "4200.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0,
+            "importe": "0.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "08-exento.xml",
+    "caso": "Servicio médico exento de IVA (el exento no lleva tasa ni importe)",
+    "cubre": [
+      "exento",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100008-0000-4000-8000-000000000008",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GORM900215QX3",
+      "nombre_emisor": "María González Ruiz",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1200.00",
+      "total": "1200.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-09T16:15:00-06:00",
+      "timbrado_en": "2026-10-09T16:16:30-06:00",
+      "sello": "0ZxXI2F54y+l9Wp2a1lKF1bq9n0iI0/33RUfK5K89ZbrC7Cxlf42hAesQWZNGeVOVkECY2KW7nl1w6PWxwJOGw/IumI4GYEQeObiba26i62EWbqtbzV/C7eoPxVKyQEw64+tg+0+oiC6lWTw+iyHyQsd+5AwOC3SMmtSTsvZZpTVuLP0mo2NVW1+xtp2Bnikem4U53OTXBVnPIKIp1slOGuxZ91R4uhVPp0WzQDg4sZf3jGXOMt9RySEgFnY6H1tUcj5rxQ/cnK/QJpycpNSz9ku24qLZIykbrY9kVNFNIp0m3XJEvDTvJ61aZo+tkr0c2KYBeNiwyWxKga+DrnkdA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "85121600",
+        "descripcion": "Consulta médica de especialidad",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "1200.00",
+        "objeto_impuesto": "02",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "09-gravado-cero-exento.xml",
+    "caso": "En la misma factura: IVA 16 %, tasa 0 % y exento",
+    "cubre": [
+      "exento",
+      "tasa0",
+      "iva16",
+      "varios-conceptos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100009-0000-4000-8000-000000000009",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1750.00",
+      "total": "1830.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-10T17:15:00-06:00",
+      "timbrado_en": "2026-10-10T17:16:30-06:00",
+      "sello": "pXLfiqqwaIsVu9vA+gsSHKCVhxZLzbbf3G/4r6x/xYxoLcqumVmktqHzYlgUnIimninrANyOj/PdDi+CDk6guuMB2Dl535C213VrZebwplES/vh+2ei5vDD5z0QK6+IqmGoTga+O38BDn7/sV4mx0hJJoQHjwpAThbXqrG6hA67UPDPKSVAT8Zg+5lmLuGy2Cey5lEVWXkEehDZc0MfITDtLQu4Wji+Wv8kUD351ADYBA0EKlws+IJZCPP7b95DdWm2SNDNVa+sNVklGrwr/qJu3VIEEhLxud+Sy7gaUpPeu5dOkdwjSjPoqYSJtzUjUfVFbaQ5vSL5/0nl5gWl1+w==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "53131600",
+        "descripcion": "Jabón de tocador",
+        "cantidad": "10",
+        "unidad": "H87",
+        "importe": "500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "80.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "50221101",
+        "descripcion": "Harina de maíz",
+        "cantidad": "50",
+        "unidad": "KGM",
+        "importe": "750.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0,
+            "importe": "0.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "55101500",
+        "descripcion": "Libro de texto",
+        "cantidad": "5",
+        "unidad": "H87",
+        "importe": "500.00",
+        "objeto_impuesto": "02",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "10-no-objeto.xml",
+    "caso": "Concepto que no es objeto de impuesto (ObjetoImp 01), sin nodo de impuestos",
+    "cubre": [
+      "objeto01",
+      "sin-impuestos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100010-0000-4000-8000-000000000010",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "2500.00",
+      "total": "2500.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-11T08:15:00-06:00",
+      "timbrado_en": "2026-10-11T08:16:30-06:00",
+      "sello": "pqMiRnGPQMSyLIkYiO1tG8yYPmB9GItrTP0dQZW1LhOT5aGGl1zUMdU5Otiia5j9xpD8NDn1FmPDieYI2MUSKM80d4nkl+56pYRxYWrx8diwz916pmg0pD98ER+lt2gYa2FXWZrQcYPM1FylajyXWZia3Hk50Uz00I9XgVjQIUnqxen70huFy9P4L0sFTmtICWryAYKkZKI4qJGjbQ9RVwdeprT5aBVSRZCSi1HJXxRyc/KmbQOvYhDNaG5YFSYHw9OyiTZ1HJCDqOp0oytYmwIxswqioIdrbQmHolcRNIh/w75EAiYToj8PFspdFNQNeA/qqj7SsvyRsjMefgIYfQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111500",
+        "descripcion": "Recuperación de gastos por cuenta del cliente",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "2500.00",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "11-objeto-sin-desglose.xml",
+    "caso": "Sí objeto de impuesto pero sin obligación de desglose (ObjetoImp 03)",
+    "cubre": [
+      "objeto03",
+      "sin-impuestos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100011-0000-4000-8000-000000000011",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GORM900215QX3",
+      "nombre_emisor": "María González Ruiz",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "900.00",
+      "total": "900.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-12T09:15:00-06:00",
+      "timbrado_en": "2026-10-12T09:16:30-06:00",
+      "sello": "Ez/woFKeInygTDZFp0gS2Un7DxgzcQwxKXlUKC3s3T3+WZOxvb5Qys0dt2TXBm+n4qyrk5YzL4VahSlXUHb/mQBMqrTixQsX57v0slKuosTyRlBjO2VUVZ3gqIoRByr3Gmx3T933+ijQnil0Dx/a3QjLsoK4wD/l1BKq7tQTbMjYCKwSBRTc6D6ihFHGsis6rDD0Ajse7k+VInPlLQmFweNVfW+Cog0bW04t4YxK0eiwpep0h0WMfWi5caOvojQHcZDQOiqNG+FXoEZf+jVminWv0h+BMimQpe+38szAkqsS+eFQmA0Qc6PNC+NEEpxJ91jhHx1JvP+r1J+DolAcSw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80141600",
+        "descripcion": "Diseño de volante publicitario",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "900.00",
+        "objeto_impuesto": "03",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "12-ieps-tasa.xml",
+    "caso": "Cerveza: IEPS 26.5 % e IVA sobre la base con IEPS",
+    "cubre": [
+      "ieps",
+      "iva16",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100012-0000-4000-8000-000000000012",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1000.00",
+      "total": "1467.40",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-13T10:15:00-06:00",
+      "timbrado_en": "2026-10-13T10:16:30-06:00",
+      "sello": "xTGpk1Bjf4qdDLHGT+ViFXgWbD8XrX1sLiOleJW5/c7cBB9KpFDGDaCz/BEu4Q5hNvtT80Ovk7Zp/uIgxF572E6+vFCahTCpgIyhL+8FW611/ceoCR0X4wuY6E4EUjiY7UEHw6pHnlcfNaViy5k6V26ELARKtRAIrUteAitIuhkZX/oQYNWFGBEFeT7GrLeiJPA/Pu5h2LZwSYrlSuaw6bl/nkDALD8Df7g4aSqh89GdHOyOvuX3WJzlDWkjW735FUDwAWJrWaUn6Y5UIOjMbNG7POpvFgWni5xIhYlpPzXk/4RaHs4a7B3y20G2tYjGaGO7nS9ETM+aFGib87VI4A==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "50202201",
+        "descripcion": "Cerveza clara",
+        "cantidad": "50",
+        "unidad": "LTR",
+        "importe": "1000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IEPS",
+            "tasa": 0.265,
+            "importe": "265.00"
+          },
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "202.40"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "13-ieps-cuota.xml",
+    "caso": "Gasolina: IEPS por cuota por litro (TipoFactor Cuota) e IVA",
+    "cubre": [
+      "ieps",
+      "cuota",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100013-0000-4000-8000-000000000013",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GAS120606JK5",
+      "nombre_emisor": "Gasolinera La Estrella SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "04",
+      "metodo_pago": "PUE",
+      "subtotal": "800.00",
+      "total": "950.72",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-14T11:15:00-06:00",
+      "timbrado_en": "2026-10-14T11:16:30-06:00",
+      "sello": "QIw9ntuiF6RKqfjtGuRZt9s1AlK0YU6qKpH3ZVWX3eFeDLQ620vKhSVeAIa8iiPueBvIBARkNhNNz4MOsmEaild+6zcoi6ssgiIvqkfvAXnJLyA1yFFWUV6dWNJkFoZ7M1E0wwD9UsVTF+vkMj8tMRBYpnGfeR1RSoRLZe9YGh39gQ1JIqAAlejDtLJvbQANa31jPG4Kc9Vi87FBeW74O6r9/9cWGQgPZxdpST67O5Ai46d1LeKdthHvntH1TN7ujXLZyzpW78ApZwQH/vX40MQTqwuJQmgBriqC0bpJoPpPlAFBBqR4VXW/0wSb2bQvM76UHGnHdeKLsCgYWxwY7w==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "15101514",
+        "descripcion": "Gasolina Magna",
+        "cantidad": "40",
+        "unidad": "LTR",
+        "importe": "800.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IEPS",
+            "tasa": 0.568,
+            "importe": "22.72"
+          },
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "128.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "14-frontera-8.xml",
+    "caso": "IVA de la región fronteriza, 8 %",
+    "cubre": [
+      "iva8",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100014-0000-4000-8000-000000000014",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CFR200101TT7",
+      "nombre_emisor": "Cómputo Frontera SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "9500.00",
+      "total": "10260.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-15T12:15:00-06:00",
+      "timbrado_en": "2026-10-15T12:16:30-06:00",
+      "sello": "0rWJF6G7BLtoaEemFroA347ujuUGJ/R0KeXavDfYft0aEawp0xLgvG2arMdhNMwFX2yMGUwI2i9qL1FCvKm3auyV3/k72cHgyBXOTkH8UGcOyE8oAALtdlWZOkpBugUqXmHRwANV5XATqdEBpggW3Ex9HNXefM7tZCOmuX/Fdafu3mzPbiD58uzU8niB0H8S5FCFiJlJy1V5YXCcdQLhHI2+00O8GqLWeDfPGneE4SETdhNfFkvWfs5qvA8/qK1huVsI/5Mi4uv+X3AMd1mxJ6/Ew/Ki8Y8L0vSL5MXx1WRAXnS2JIIBodT+Lc6Z0SvfawteodQ8INjNT0++6o7j7A==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "43211507",
+        "descripcion": "Computadora de escritorio",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "9500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.08,
+            "importe": "760.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "15-dolares.xml",
+    "caso": "Factura en dólares con tipo de cambio",
+    "cubre": [
+      "moneda-extranjera",
+      "tipo-cambio"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100015-0000-4000-8000-000000000015",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1000.00",
+      "total": "1160.00",
+      "moneda": "USD",
+      "tipo_cambio": "18.503200",
+      "emitido_en": "2026-10-16T13:15:00-06:00",
+      "timbrado_en": "2026-10-16T13:16:30-06:00",
+      "sello": "I+szIw5TFRAPnvuO8RfloKoU8GhGB2lcs2KrRekhTqf6DHV5whL2buduk2z77Mp1argMYmG8KQ9YuoEzkK1X5KgBX2d/PwCp8sXkhbRFUrh+Kvfd67M4Rs20vMOkwGKQNHG/gOMQS7p1KnMJQm+6wOlMNr80M5t6z1e+BpgI2vJL6QWZpZV6klZWjWKaYzeTH3rlrl1HTPD9JRv1Z9pvtKmg2yJgNyjkWX2s8/h5bDuNFVUXKJuClxeEoKlgXIr/aIOJgRriZAD1gvG1+HiiOLrPG+tOknKcJeu37DX61Uojvp3Wig3f1FE2ZjrnIJHgnW16IKfejODWRVYu3fSakg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Consulting services, October",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "1000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "160.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "16-euros.xml",
+    "caso": "Gasto en euros con tipo de cambio",
+    "cubre": [
+      "moneda-extranjera",
+      "tipo-cambio",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100016-0000-4000-8000-000000000016",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "250.00",
+      "total": "290.00",
+      "moneda": "EUR",
+      "tipo_cambio": "20.15",
+      "emitido_en": "2026-10-17T14:15:00-06:00",
+      "timbrado_en": "2026-10-17T14:16:30-06:00",
+      "sello": "AVPXSA6iBfn6HEX5ktb2jNg+ld5SDNeDxjHS/PE0k6ZrxQ1jaKPJZ+/HPrzks3aeK/f1vO6kM9ke5UHZhMMCCZTfXLkGaSXC18zXKdycbkhyNY7/ShGMILAZbl5rUkmae4e6EdHSu909IeX9/hv3I41fNzdBhNqZq/f3re+ApSed5fE0aMeG6w+eanWDfV5NjpCsIyFVGEb72bSKkeNn2VWxh+qiRef/6T5UaYe9AzapYNqGKTRJhvl1cR1kkCbPBHOox45Rua3ZtmDISAI1pC2N4ntsZRkGQw1zLyTFXGsqGDwTqWlmouq0hwHh7WRDTpY+LiYFu8WN+rVxcbAulA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "81112100",
+        "descripcion": "Servicio de alojamiento web anual",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "250.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "40.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "17-dolares-sin-tipo-cambio.xml",
+    "caso": "Moneda extranjera sin tipo de cambio (el esquema no lo exige): queda sin tipo de cambio",
+    "cubre": [
+      "moneda-extranjera"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100017-0000-4000-8000-000000000017",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "80.00",
+      "total": "92.80",
+      "moneda": "USD",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-18T15:15:00-06:00",
+      "timbrado_en": "2026-10-18T15:16:30-06:00",
+      "sello": "ijEsojj90EPhrhhbun30MavUgGmHro9JN2qOrqJwMzoYa7JV71LJXspwnYLugVF/qAhVfk/V9i5F5jW7M9tQplHYpAOlZIs6oZ/vHFmwVK/t2o9iReunQzm7SmofjihDLZMahirQlDiYBlxBjfV+v+yX72LbBdteVmNtHhs8nL5DZUXVeZ6517WajPPOhYz2s+lDG15zFpsHUdCMZ9TOo5PxvNPpM2fnCsurhAgiz2QeUzqYuupAHVcP0FjVAoxnK5LVtSDxdyYKmYe0g7RcH86I8qL2JiLwIkF7Y5P69KTqeedTSh1vI6HgwRfmmo3VnNNPxMbsvDJolD6JMkoWUQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "81112100",
+        "descripcion": "Suscripción de software en la nube",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "80.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "12.80"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "18-publico-en-general.xml",
+    "caso": "Factura global al público en general, con InformacionGlobal",
+    "cubre": [
+      "publico-en-general",
+      "ingreso"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100018-0000-4000-8000-000000000018",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "XAXX010101000",
+      "nombre_receptor": "PUBLICO EN GENERAL",
+      "uso_cfdi": "S01",
+      "forma_pago": "01",
+      "metodo_pago": "PUE",
+      "subtotal": "3500.00",
+      "total": "4060.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-19T16:15:00-06:00",
+      "timbrado_en": "2026-10-19T16:16:30-06:00",
+      "sello": "pvpSV9LvRz+OafFxxodCLqT2YtnLikpLIG+l6WfAlmEWJ73N+ZGQ8QJ/JYlvs5nUgQ2NDpJNQl2c7KssOQJmZ6oMnadPnbnkpANk+wLUez9peT0Ixq5ovjNkjMXBWYqUr9oDFsI4mc0kZmAoxlAZd1wpNLNkc+lSFtInvbE3tLdAt3TbQ9f05d4RebOrCn+JAbViTjpqtZeZZp90kHNU6CObpW+YQO5OPPs8wqntdRkHqNh7RpRtatGfzJXBsIZ+VIGQ4l1qu4dluHDXCtz+bkW/0rl8CnLIS6WuW7lrKs83MeaG6QX1caP9myGbyz88MP5gtGsUAjZz2spg/f2dVA==",
+      "regimen_receptor": "616",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "01010101",
+        "descripcion": "Venta",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "2000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "320.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "01010101",
+        "descripcion": "Venta",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "1500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "240.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "19-receptor-extranjero.xml",
+    "caso": "Receptor extranjero (RFC genérico, residencia fiscal y registro tributario)",
+    "cubre": [
+      "extranjero",
+      "ingreso",
+      "tasa0"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100019-0000-4000-8000-000000000019",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "XEXX010101000",
+      "nombre_receptor": "Acme Consulting LLC",
+      "uso_cfdi": "S01",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "2000.00",
+      "total": "2000.00",
+      "moneda": "USD",
+      "tipo_cambio": "18.40",
+      "emitido_en": "2026-10-20T17:15:00-06:00",
+      "timbrado_en": "2026-10-20T17:16:30-06:00",
+      "sello": "6Rnc+UnfLlGJIv1bKQamy5b8jzp3lJg28IVruFsgtmO76ALdN+GutvaYWszbTYB+bmSb318W+5Rr9ryMrnxWgLv9IBGNP2wxMGYuxSx3iqj7zcMgvw5hHx6qmkxssCDPNBpaH65dvnG+lA5J3U5JJK+IatMhpOlu5RBnZsZfrs9kPFAEh33eW5SQixewYqWkiR/3gN46DulfJEopGXmO6/DMxUdpe05XqUL0wOSs3RbETJQ1tDvu5VKxp09fBLp6HKTSJk5lcaCnNKHF/k5rmG6TTrZTrnoZJyubOVLfbWN1/T8nh+BlVAkl+WopGDjD2Ljq6/wBBm6MUhUJcVXJyg==",
+      "regimen_receptor": "616",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Market study for Mexico",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "2000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0,
+            "importe": "0.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "20-nota-credito.xml",
+    "caso": "Nota de crédito (egreso) relacionada con la factura original (relación 01)",
+    "cubre": [
+      "nota-credito",
+      "egreso",
+      "relacionados"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100020-0000-4000-8000-000000000020",
+      "tipo_comprobante": "E",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G02",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1500.00",
+      "total": "1740.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-21T08:15:00-06:00",
+      "timbrado_en": "2026-10-21T08:16:30-06:00",
+      "sello": "sCRtwbhrcGvdbM/7i5E21ktaU0RtfXjjw6bapfi2DgQvkkODHEjjQwEUtLeTXUw2/QAFYOzuYMOsfDnwCOqQ7wPEVZdGDnRgMHVvexhEjF7IuAYbngMRFqJUcxdNzJuhPNleZn2i8aLdqHgUH9aE9ZoNmXgmlHIQP+UGBQUcwMrBBvCxX8n/R22z7VE967vNxn/l+DVGLsKrwKlgnZfhUuTISwEyMtMB7h6Wqw5zxX7ppKuDNQHUeVeKh6NvoWuWQOXGQ8J8/63kvr04zWe+y8KNbTtr8On5dfVzmBt+HWr1RqiWrOrU7w7hFp5qnX+mYIhLY7p6es+xvIuF9HI6YA==",
+      "regimen_receptor": "601",
+      "relacionados": [
+        {
+          "tipo_relacion": "01",
+          "uuid": "AB100001-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111506",
+        "descripcion": "Bonificación sobre la factura A-1001",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "1500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "240.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "21-devolucion.xml",
+    "caso": "Egreso por devolución de mercancía (relación 03) recibido de un proveedor",
+    "cubre": [
+      "nota-credito",
+      "egreso",
+      "relacionados",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100021-0000-4000-8000-000000000021",
+      "tipo_comprobante": "E",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G02",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "740.00",
+      "total": "858.40",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-22T09:15:00-06:00",
+      "timbrado_en": "2026-10-22T09:16:30-06:00",
+      "sello": "6kogS4h28w/X5Jbw6Aco4voo7F0iBa7AlBvnxolcZ6Jkw4Q34nFr/79QmMTIbX12kv9WSh2ZDyShRmvBuJi4YU/ayJMCrTAh9TgPErhawQPWJ4nKB3bi7TWfdjC36nxmk4V57oze1KF0xy0iK5UZYFGk4+m6WZM57dCnr6OzIqcEWrCr05CxQ/DkqOggK+cCEW1cQmgNjQFJKY090oa9/ozgjwX50Lo1yWqIRc/dVRaxPjOM68a3a1xuMYtVatahBGCpHwv/l7oy0xi/67JOp8Igg5/jBhGMd2IeTWsxeqG5cdhDwi5lQeSmK0tp2uvSqVhkHqO4J7GfDfGSL5CowQ==",
+      "regimen_receptor": "601",
+      "relacionados": [
+        {
+          "tipo_relacion": "03",
+          "uuid": "AB100004-0000-4000-8000-000000000004"
+        }
+      ]
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Devolución de engrapadora metálica",
+        "cantidad": "4",
+        "unidad": "H87",
+        "importe": "740.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "118.40"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "22-sustitucion.xml",
+    "caso": "Factura que sustituye a otra (relación 04)",
+    "cubre": [
+      "sustitucion",
+      "relacionados"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100022-0000-4000-8000-000000000022",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "15000.00",
+      "total": "17400.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-23T10:15:00-06:00",
+      "timbrado_en": "2026-10-23T10:16:30-06:00",
+      "sello": "V3tGwU1UafM1onA1VIfg6MGXT0zBo2xodCz7ZhBpCkeJBdt+I9IipmJ6izikT+2JpxPoxV8eW2x0FwZW6e4urJiZSQpsTXsZTWAZlmdfWA3+8bPCgCZsNepfNXy2tGUqE2GMIOJBXaRdW6lhtFzRJAK+oYRBbe34CIJ+sOPSjg0HX9cAg0wcN99OSMracvNScxjRGIuLKm1y8jGBcayzxomM0jo55nUZa6fKkd/ehgc8SmGLyixBAJA3NJ3pDEc6GHQX6iSzrFtgdtM2mAjuz/DqJTI44wlJfEGkyyeeDZvsXYW3FkZLKP+2sR118bM5qXfOR4B/PcEHamDvNSjq2w==",
+      "regimen_receptor": "601",
+      "relacionados": [
+        {
+          "tipo_relacion": "04",
+          "uuid": "AB100099-0000-4000-8000-000000000099"
+        }
+      ]
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Asesoría administrativa de septiembre (sustituye)",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "15000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "2400.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "23-aplicacion-anticipo.xml",
+    "caso": "Factura que aplica un anticipo (relación 07) con descuento por el anticipo",
+    "cubre": [
+      "anticipo",
+      "relacionados",
+      "descuento"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100023-0000-4000-8000-000000000023",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "20000.00",
+      "total": "17400.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-24T11:15:00-06:00",
+      "timbrado_en": "2026-10-24T11:16:30-06:00",
+      "sello": "9F7NAOU05nqUF2jDBqETytBFNKU06jOgLk4fx/3NjumgPczphttr6XmRn8E67UO+pFPKME3Y6Eb9yQ9KwRPSMA6RIraWSQMiKgrjW5+JgTwOFTFnRPPayt5z+2dx7dk1vWIrXPpJPLeN0O30NqAB3pCCA9sqnN3x3wBd8TprbNn/gEQm3hYCnjKUTvHe76CVSbu6bXE3eIKH8VJAuMT8OuslVHnL20qQ5dJj/FEtZeTHqJtk01hBU82iBD0kDApu79bROIj5cf9TraXqBujZGV8MwePGUVFYyInptAMjcltydpnsRa8GSPkfz3TSenWB0EBRVix1TW8H4F/w0DYz5w==",
+      "regimen_receptor": "601",
+      "relacionados": [
+        {
+          "tipo_relacion": "07",
+          "uuid": "AB100098-0000-4000-8000-000000000098"
+        }
+      ]
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Proyecto de reorganización, liquidación",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "20000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "2400.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "24-dos-grupos-relacionados.xml",
+    "caso": "Dos nodos CfdiRelacionados con varios UUID",
+    "cubre": [
+      "relacionados",
+      "nota-credito",
+      "egreso"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100024-0000-4000-8000-000000000024",
+      "tipo_comprobante": "E",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G02",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "600.00",
+      "total": "696.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-25T12:15:00-06:00",
+      "timbrado_en": "2026-10-25T12:16:30-06:00",
+      "sello": "9WUw7aAQ5dcmjbB148LpCV7qmr0ZdjaBXZWVPIgHe9EyME2+wIrTd2xrvAV7irhJY9Z7qxdVXASLMTEyrali+EqN3BUG66ZDJklNWn3XiUVKYI4TNd2bUhCwYJCcCp+rjcRvlXAUMZdTh/EE+PKp7hsZAx+CkhU9w2ZT8A0Kmpz4FTHLzBnwtYCXs1ekiYBvflgqG4J/j5l1ppq+Cp8bLic8cdS9+s7UNR0Z0u6hkSW5XI33WG9Kx0wifZo3NhtJ2VBdz3NSBr7Qz5q090RbCMKPiGPk0cBirifOKhwVCXr0U5Jvl3oqPZHkl6zPsrYZd58h6obe7iov+umM9cLsOA==",
+      "regimen_receptor": "601",
+      "relacionados": [
+        {
+          "tipo_relacion": "01",
+          "uuid": "AB100001-0000-4000-8000-000000000001"
+        },
+        {
+          "tipo_relacion": "01",
+          "uuid": "AB100003-0000-4000-8000-000000000003"
+        },
+        {
+          "tipo_relacion": "07",
+          "uuid": "AB100098-0000-4000-8000-000000000098"
+        }
+      ]
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111506",
+        "descripcion": "Descuento por pronto pago",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "600.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "96.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "25-traslado.xml",
+    "caso": "CFDI de traslado (T): sin moneda (XXX), importes en cero",
+    "cubre": [
+      "traslado"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100025-0000-4000-8000-000000000025",
+      "tipo_comprobante": "T",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "S01",
+      "forma_pago": null,
+      "metodo_pago": null,
+      "subtotal": "0",
+      "total": "0",
+      "moneda": "XXX",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-26T13:15:00-06:00",
+      "timbrado_en": "2026-10-26T13:16:30-06:00",
+      "sello": "tZ13eozuQwy96QZ1WFJM8zsK1NnocOMtHPjjkLoXsnVgZfrtgwAVVAboe+50lGoxPCek3nA8v29rpO/5UvcbeulFLV+poGJhWFQdc6qYJVNlTKxb6QmeUsTeHMuw07zuzRa3/V2a1BNr1JdLMOBIuU7ooizq30xBnZqzX3o2ro/MJ446vQuH+YKWJTfc4PY5xcE7jVpKZRhFu3bAxiyAmpYQIzyt1ZB3aKo+ryVpAHG/Mn2rUCkbzCLQv4EE7T25yJeDPHvzVHrBKd+Bo1tfSL42+1UGfBeBYXqnW9MoNGnA6FRVMEJLw8o+miN/k8HEVc6xTaLouYeUrflGvstTLA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "24112700",
+        "descripcion": "Tarimas de madera para envío a sucursal",
+        "cantidad": "12",
+        "unidad": "H87",
+        "importe": "0",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "26-pago-una-parcialidad.xml",
+    "caso": "Complemento de pago: liquida una factura PPD",
+    "cubre": [
+      "pago"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100026-0000-4000-8000-000000000026",
+      "tipo_comprobante": "P",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "CP01",
+      "forma_pago": null,
+      "metodo_pago": null,
+      "subtotal": "0",
+      "total": "0",
+      "moneda": "XXX",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-27T14:15:00-06:00",
+      "timbrado_en": "2026-10-27T14:16:30-06:00",
+      "sello": "qROylZ5/wI+ZNpPa7cFtLF0GPH3f/ffkZMDKxQK0J/Nc+3xMSgLYss2l5n6LLUWLqY72C52P+Os/uu3YI63MiFezMfd38PjQKRodZ6rqeSI0/6D6ssgSLVoeGRskbSo8ngrsTL4enOuy1ETkFzVviC5Do6n9xFROYkaV/jTZPq3K86e3Ntzb6oT1JDHWr2uCxmWKHoY4bWEmO3GB+DGhXArKnxeMPKOiIa2zRb1klg8U9w99B9JmY0nDlEOBj4U32M9IfkXfESgJQuCWj1yEPy+c8mYFu5nb3eQVt/Uw8tcOE+cNWDouhLxTh0k5F01NcF4y6Z34UThd061tENsadg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111506",
+        "descripcion": "Pago",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "0",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "27-pago-dos-pagos.xml",
+    "caso": "Complemento con dos pagos y tres documentos (parcialidades)",
+    "cubre": [
+      "pago",
+      "parcialidades"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100027-0000-4000-8000-000000000027",
+      "tipo_comprobante": "P",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "CP01",
+      "forma_pago": null,
+      "metodo_pago": null,
+      "subtotal": "0",
+      "total": "0",
+      "moneda": "XXX",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-01T15:15:00-06:00",
+      "timbrado_en": "2026-10-01T15:16:30-06:00",
+      "sello": "3dH6nygm9zgkhjtMcrWYrIj8uYOtgLRDrNiGPZwSghoB78UABRJgGgORcK4GRaXaGue/LljPBqkQSkOnCEoqkhLc8Jw4Ttgxrjz+R4A3YuYhReVuARfjGyMl6rZnluA7k2Y2n+VNeYnu8y6kBieYvudYW4AOjFgoh79upaHsuAfO875HcGvryo0dDhcPBPQAK54F4ipLDFkN9AcyWlL/R5HTSiSMDUU1lpiclNHgXR8szQ7A7e4i+E1zV52DFi31Avgq0KmfDdCtTRXJX9ZXdV0XXgVZRjTogNgvxJh1OWXTcUa9T1+6suBy6Y3kaCBbqB/1t4UQiM4j/s2xWPepqw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111506",
+        "descripcion": "Pago",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "0",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "28-pago-en-dolares.xml",
+    "caso": "Pago recibido en dólares de una factura en dólares",
+    "cubre": [
+      "pago",
+      "moneda-extranjera"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100028-0000-4000-8000-000000000028",
+      "tipo_comprobante": "P",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "CP01",
+      "forma_pago": null,
+      "metodo_pago": null,
+      "subtotal": "0",
+      "total": "0",
+      "moneda": "XXX",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-02T16:15:00-06:00",
+      "timbrado_en": "2026-10-02T16:16:30-06:00",
+      "sello": "TIlyLVyS2kMcyR52JVlZnJOb1HPk0qqmn4imtsOeOKOkfc5hUNLd3mjicWd/TGbswNwGzNeS3cVpknE4CGlTnaHZbGKhAspjMmR0kgnczxkbyvxnmV5WTSy5AM6+y6H+QVVxJPmelqkMXCvJczdABLC8Ul55HevtE2HpVFghBxppUGiEPxHgzIlPLONcbgYcSY1a5wlKC9TpCi+6F+r7YfpNwH1Nzu1PNzcyo26yJC7SUTPN9jRsGZVbVkdpJWXXKItmfd/d61d+St0YnrCZuzvKgAphEhYon1MIMTCSRY5TJ4tiJftTDG+r15701kCm3dYipIkriTYs0dPzOcWuTQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111506",
+        "descripcion": "Pago",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "0",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "29-nomina-quincenal.xml",
+    "caso": "Recibo de nómina: percepciones como subtotal, deducciones como descuento",
+    "cubre": [
+      "nomina",
+      "descuento"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100029-0000-4000-8000-000000000029",
+      "tipo_comprobante": "N",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "RAMA850505HT4",
+      "nombre_receptor": "Ana Ramírez Mora",
+      "uso_cfdi": "CN01",
+      "forma_pago": "99",
+      "metodo_pago": "PUE",
+      "subtotal": "12000.00",
+      "total": "10150.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-03T17:15:00-06:00",
+      "timbrado_en": "2026-10-03T17:16:30-06:00",
+      "sello": "fXLEtIRu8bCHwomkYbBAyLkdL+IoAby5hhuyvgOHJHeNCixv5pt8uwmf09tUW6T3qDzXDZQVg0l3Y/rNwnwHoeqesSFNYRMmm3oHUBIyjwNoPwkMnHBBnN+6ItsqNxnK9wtT2QfqBEpBHSoYD5MYAXr4XfE0uVtQr416hn2lP7TaUtByS3rCsvoYCeInxLKfoluDXlEjgR1cvA7HA4zOAOIEnGihHE9vX1V38d3Pb0q/RXy0+nHZGCTFWYVUlDP3RibQjY9n90SLGpP+ZOJw68TFHNWP+9b1na7Av1hd68yknA2ppul+Qol/oQp73K9U1FVnkslVVGEBiOrQaJ/E9g==",
+      "regimen_receptor": "605",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111505",
+        "descripcion": "Pago de nómina",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "12000.00",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "30-nomina-aguinaldo.xml",
+    "caso": "Nómina extraordinaria (aguinaldo) con parte exenta y sin deducciones",
+    "cubre": [
+      "nomina"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100030-0000-4000-8000-000000000030",
+      "tipo_comprobante": "N",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "RAMA850505HT4",
+      "nombre_receptor": "Ana Ramírez Mora",
+      "uso_cfdi": "CN01",
+      "forma_pago": "99",
+      "metodo_pago": "PUE",
+      "subtotal": "12000.00",
+      "total": "12000.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-12-15T09:00:00-06:00",
+      "timbrado_en": "2026-12-15T09:00:00-06:00",
+      "sello": "4TPUcDsoLcAx2OcCQPHuT/TS8NC0tuz631ZxZuHstA6SQbRn+We4dmkDwLQPDaRhXUjGbx1sBjNyWTCuCMTM4hAI408ei5TvlpTzUPRW4x8WXyYdur1MwbNG9g5dSeWmvwTFHibMDk+xVXlPpvj5QlLHWoDOZRUCcxhZFzyadL69480sOgSWe/Ksj/VCBRCn1IXu8t25EyT0EaxUxv1YFZqdicvVDjdLhhBNIyx8/T5grgyMQjeLTMwtj+X4HyY12N6OCDNmrfZ2D/PIPfArHgqXcrjEp0jrH4alCSC+EWKjGEE0GfsMgXNxBX6UYRTo6Wc6CarNZP7j07GiP1LSxQ==",
+      "regimen_receptor": "605",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84111505",
+        "descripcion": "Pago de nómina",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "12000.00",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "31-cedular.xml",
+    "caso": "Honorarios con retención del impuesto cedular (impuesto local) además de ISR e IVA",
+    "cubre": [
+      "cedular",
+      "impuestos-locales",
+      "retenciones"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100031-0000-4000-8000-000000000031",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GORM900215QX3",
+      "nombre_emisor": "María González Ruiz",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "10000.00",
+      "total": "9333.33",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-05T09:15:00-06:00",
+      "timbrado_en": "2026-10-05T09:16:30-06:00",
+      "sello": "eKM1UShWhCe5rzjPz66H8wK2dZCyhgwi7TxXD4DolnRjk9f5OrBH+leH7T+TmptOBKhuyd8rPWOfUvdZuCBLhOgqHZzoYo5LBAXx0XJWmpadOYoKzh4FAiTP8yhIn7oYvJiTcOtku8iF94iaX2JokWHXzuAV57bueHielGtaMvI8kPXl0Yn8ihXnHtQ7VgqY6fR7jH79KQd+bV4crQT4g7vf95UQNT/XGbm2OWvruDTmA7GZ9u3dTSRr327yNhyxpw822f1HngZvPA1U9XqvGvDbsKz/SDHW65NyllDESQxZFPBDaKNEJZyutAtnW+UkGxzd9b9T4XOgeNxDB1cWsQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80121600",
+        "descripcion": "Honorarios por dictamen",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "10000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "1600.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "ISR",
+            "tasa": 0.1,
+            "importe": "1000.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "IVA",
+            "tasa": 0.106667,
+            "importe": "1066.67"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "32-hospedaje-ish.xml",
+    "caso": "Hotel: impuesto local trasladado sobre hospedaje (ISH 3 %)",
+    "cubre": [
+      "impuestos-locales",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100032-0000-4000-8000-000000000032",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "HCA080808LM2",
+      "nombre_emisor": "Hotel Caribe SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "04",
+      "metodo_pago": "PUE",
+      "subtotal": "3000.00",
+      "total": "3570.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-06T10:15:00-06:00",
+      "timbrado_en": "2026-10-06T10:16:30-06:00",
+      "sello": "JE++cgmpaGBHsdGZoz1xOw4IKtaT80KIzF2CtR/y6L9xXYvjPqDUBec3kueJSJIAaOzAbQ2oFLSDVnCEoKWoYg8ibKtEoJq0dK6KwS/Omh0mdaKzzaQ+9vgkJogjaIGvgsmHP/ERrxncev+tXSWHstUioqrdCCLfad5Fo0nWFSIm9sWBM2mvVRgLIAH4ZV+qAAqaR4lTRd4pWhC1hz+rDkd02OkgjSD2AuM3c0dv/up2L9hNwdipicw2p6DlrnDRrhfmZu1uWCNihnu+rmG3/zXEYoYn+6svheC7hSe4DM1B9QxgujwlvQdnT4V8H6//Zi9Vl1ZX7kBhLbCwOsTuBQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "90111501",
+        "descripcion": "Hospedaje habitación sencilla",
+        "cantidad": "2",
+        "unidad": "Noche",
+        "importe": "3000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "480.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "33-locales-traslado-y-retencion.xml",
+    "caso": "Obra: impuesto local trasladado y retención local (5 al millar) en la misma factura",
+    "cubre": [
+      "impuestos-locales",
+      "cedular"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100033-0000-4000-8000-000000000033",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "50000.00",
+      "total": "58750.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-07T11:15:00-06:00",
+      "timbrado_en": "2026-10-07T11:16:30-06:00",
+      "sello": "xLqSQP28NsrdEZBjPdSJSjHLlJgO/cq2nddugVyV0M8elkDE3UwVQxYFQvQ1ITFb7/OBBPjCujNMuDoOQ3FXbXOl/6X/UkLl1WlZpSIydZcK4nUEAT8egyiPUfYAsxmUSnmfRpVcHBdL0W/j0p7oR3+3fLepfK4zYPy9/mC6TRKxCI99BYvU+uaFYNFlalIyO3H0zZqajvNrCMs4+fsg2IxCwCfu7bbSiiSBy4g9FgAxsCY8iz1dftpK1R/DkW67Zd/9Le7P6/GomZlfxAeettTeYjD4wz1ivkQ6sLN9Lb/DvfDhER1KxTT8fbdfRW/TBWeWqg9kXTZ8dH386ZAssw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "72151500",
+        "descripcion": "Supervisión de obra eléctrica",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "50000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "8000.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "34-arrendamiento-predial.xml",
+    "caso": "Renta con cuenta predial y retenciones de ISR e IVA",
+    "cubre": [
+      "retenciones",
+      "cuenta-predial",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100034-0000-4000-8000-000000000034",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "LOHA750320MN8",
+      "nombre_emisor": "Alberto López Hernández",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "12000.00",
+      "total": "11440.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-08T12:15:00-06:00",
+      "timbrado_en": "2026-10-08T12:16:30-06:00",
+      "sello": "yaL3u+aD8LKRggXHLXUJ863gZAyw7zSHADvGwuVItszzbkNrIClOgU6h4BBVVNXKlbDZGycJN4atx4X9iuoR2OqrbjvZuAHYnA3PyJ7M2XPCJ7wcU5UBam/l5ESSJt8envdXEDR0zCg4wfoT1c5DTOu/Ioq42am+D4ceBpzqJqYdR3pVC3GAIkVI0IilOyxJ5sbWXkc/TOPOeZw/x7hpVQTJX1/OCAXDqkTToNjKzU8W6d+4aAlc9AshFNbZafGILwIiuKRCbBCg98W4OP/Bqn2D6aFb1mGBi8UEMkh0sWtjuDJNWzgfmf3cHBJdyVwkZPdhfkLWA3Xo0Gdqw06yqA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80131502",
+        "descripcion": "Renta de oficina de octubre",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "12000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "1920.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "ISR",
+            "tasa": 0.1,
+            "importe": "1200.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "IVA",
+            "tasa": 0.106667,
+            "importe": "1280.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "35-flete-retencion-4.xml",
+    "caso": "Flete: retención de IVA del 4 %",
+    "cubre": [
+      "retenciones",
+      "iva-retenido",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100035-0000-4000-8000-000000000035",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "TNO101010AB9",
+      "nombre_emisor": "Transportes del Norte SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "6000.00",
+      "total": "6720.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-09T13:15:00-06:00",
+      "timbrado_en": "2026-10-09T13:16:30-06:00",
+      "sello": "c5N6yfxVHmOKeq8c/VTbjYuB0RHigdodm+n2Ksf9Am8p7tli9S2jiFxlTuvRQcmuSMG3qYwoPFVZZFjb/wN1iKMbrxNiCu73tDNtTSX1nfxdnDu4EWgkaC1HFVzn7vf1CpLlWxsoXIUMza4VeeJnGxoMW5AolqyrJisourUXIbU4EMb88KmrKmF6ZqwayRA6Sb09y3jYdnY/AYQquLosURUEqdHL/NmvCjvJSHH/xHmJjiNNo8khCaOxYdECzJy2JJOejFzexEve/9Hv6EHSrB0d7PVuR3B5CUOh+48ONPf2n4GEULGasS+1BwVNNNfONhg3URSViI/t6eLiXCYgYA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "78101802",
+        "descripcion": "Flete Monterrey a Ciudad Juárez",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "6000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "960.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "IVA",
+            "tasa": 0.04,
+            "importe": "240.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "36-resico-retencion.xml",
+    "caso": "Proveedor RESICO: retención de ISR del 1.25 %",
+    "cubre": [
+      "retenciones",
+      "isr",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100036-0000-4000-8000-000000000036",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GORM900215QX3",
+      "nombre_emisor": "María González Ruiz",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "4000.00",
+      "total": "4590.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-10T14:15:00-06:00",
+      "timbrado_en": "2026-10-10T14:16:30-06:00",
+      "sello": "V2HoNBq0m5EmQpIamhFeuJIoUaxlh9yDUOSsMPoUdYFyByxIrcEynmmvbOqYpn6kZRZV/bvcfZ5M+jmSsuCZMnRwEfuQ+pK/FRODdjp4a0TeQqW30g7bWlArwwt30HfDanWnMIKEnVtZAkDUIcfZPpH99XUB6KGuBc2pmw3kDEvqQIl6CY0sSxkEDXHla/HMloj86EzVmymyXgTd+d3r8dnF2wPDNgKG4/uO2J+y6shpzE9QP77bfrPxhQ/Y2RY/nHaJEgzbmlZLdoL+m3iUi/JSHJmARGqY9T0ihxJ5DEO4yylXl0D0hSiLK1MNjXdB11BeDa0xEyovS8Jy+W6rkA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80141600",
+        "descripcion": "Campaña en redes sociales",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "4000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "640.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "ISR",
+            "tasa": 0.0125,
+            "importe": "50.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "37-retencion-solo-un-concepto.xml",
+    "caso": "Dos conceptos, solo uno con retenciones",
+    "cubre": [
+      "retenciones",
+      "varios-conceptos",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100037-0000-4000-8000-000000000037",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PELJ800101AB1",
+      "nombre_emisor": "Juan Pérez López",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "5500.00",
+      "total": "5346.67",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-11T15:15:00-06:00",
+      "timbrado_en": "2026-10-11T15:16:30-06:00",
+      "sello": "SP+ycD7pbM7iOEhHbJb7kU3zjTBtUtAZYxOMjjtwU9suNfDqWOzY+hUNA6Eo7DbqBgMxDf7vo332eTLMfNFrgpqmKMOetCuX3LCkPIhkwx44orWPJ2SeE7vutHG8oDXmYjVJ29IrCzWoXC8UYa0vZeAkskQirji94EvocBQQdzYOYjozck0XVkYovyhzat2zUaE/SDXnYfMI4GBGYsYG0FDNwD4hMNs+dUN0uoD8zlRBRBvTBO0DvR17LMNfznJrZU8iXN6ss/QGVFjJ5wHQjRPLaGPOf1qeKk7M0SOUTDQ8OfC0/k20mkAMZ8LFLmPRgFOVH9kZwfGb5IT8wXvrgg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80121600",
+        "descripcion": "Honorarios por contrato",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "5000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "800.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "ISR",
+            "tasa": 0.1,
+            "importe": "500.00"
+          },
+          {
+            "tipo": "retenido",
+            "impuesto": "IVA",
+            "tasa": 0.106667,
+            "importe": "533.33"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "82101500",
+        "descripcion": "Copias certificadas",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "500.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "80.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "38-restaurante.xml",
+    "caso": "Consumo en restaurante pagado con tarjeta de crédito",
+    "cubre": [
+      "gasto",
+      "iva16"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100038-0000-4000-8000-000000000038",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "HCA080808LM2",
+      "nombre_emisor": "Hotel Caribe SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "04",
+      "metodo_pago": "PUE",
+      "subtotal": "1250.00",
+      "total": "1450.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-12T16:15:00-06:00",
+      "timbrado_en": "2026-10-12T16:16:30-06:00",
+      "sello": "/xMK7qETqT1/jfZXMZIu1rdOCmOeS4WIvf/lMARAQL8GpcxrRcZlKmkfQykHMq0CVI7VmY9pc6UBisooazgoe9Uqf0c8TZ28RZ7VluYoyL3JrblRuDe72/gCOyyR60D/IaKUIMKYuGq/vlmaXKxVyJFHfOQdPOr0zbu6H4u1YB7Kc0nr96seANQlYx/h2JjATcEbxGKQEzbUAhYzfnzrtp+lv0d9BuqI5Dz+/04RRa4EFiiat1kQYPefqzniQflejwgyoh02tcSdWnjpV6halzUOS1pnlN27wsR+61ePK6kqTnWEmwV1p7ZlO+iMftrbqa6YL0NOjb5EEhVs6wT24A==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "90101501",
+        "descripcion": "Consumo de alimentos",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "1250.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "200.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "39-a-cuenta-de-terceros.xml",
+    "caso": "Concepto cobrado a cuenta de terceros",
+    "cubre": [
+      "a-cuenta-terceros"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100039-0000-4000-8000-000000000039",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "3000.00",
+      "total": "3480.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-13T17:15:00-06:00",
+      "timbrado_en": "2026-10-13T17:16:30-06:00",
+      "sello": "zBaUEEfA54OsxSxSolkDjgcNtcw3TnLKLrYGVJCtux84v6n3m86plbRTd5vEXng2B5fAxFu8wmnj6ELvXPFGOWMLvaUhMdLjLJqBV/DoSFGz19Puz/lo0aKUxSqtOnxc9ALZdlaagSosKE4nw3gtQnDXZrpaVUtFj5530oidTIE+ulD6nJB28fkKadF0cK4z3sVwZwxEFtFxKSFsqZSEOc/LoAeVPBb35gMzhcnhd9r7trb2586xOL0lMfhcOQzu/FULlD5KeMZobvYB+LDwZXBCgKOluRHRBxZ2/pT/iGUStHB/iTgdf9tNwTXHGe7ucjuKx+vXW1l31+vi/GZq1g==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Servicio cobrado por cuenta de un asociado",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "3000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "480.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "40-informacion-aduanera.xml",
+    "caso": "Mercancía importada con número de pedimento",
+    "cubre": [
+      "informacion-aduanera",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100040-0000-4000-8000-000000000040",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CFR200101TT7",
+      "nombre_emisor": "Cómputo Frontera SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "18000.00",
+      "total": "20880.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-14T08:15:00-06:00",
+      "timbrado_en": "2026-10-14T08:16:30-06:00",
+      "sello": "u18u7XXs+kkpNyaJ0U6KjO585KE93BLMQnfnRL4zC4ptLmYEAS+FlrXZenISw1c9v3kiI0qGZayw5bCJO4YLJBSGRnv7mznRjUXSBcBV5b3JTNhpDN3kDZ3WaZxukAppvqtnHD8Btj1WLg36W+UvalJfUUJcJcLtgZjd5uZT3srHMqUnX1ZnlJDvzRWGSAUgaG4Zsk7iq/0gSYA573YIHSfOZpapy8k4hNqhtZEof3OxAfsi34M4BPZMplIpM8/fBElhj0EO9TarG3AGzQIoh5aE8gDeNFZzhjK66UYU6mgbWhhCcKC8QVQKlde8U1UsNDD2UXoynSfgx9TzCCl1aw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "43211503",
+        "descripcion": "Computadora portátil importada",
+        "cantidad": "2",
+        "unidad": "H87",
+        "importe": "18000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "2880.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "41-partes.xml",
+    "caso": "Concepto con partes (kit)",
+    "cubre": [
+      "partes",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100041-0000-4000-8000-000000000041",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CFR200101TT7",
+      "nombre_emisor": "Cómputo Frontera SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "2400.00",
+      "total": "2784.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-15T09:15:00-06:00",
+      "timbrado_en": "2026-10-15T09:16:30-06:00",
+      "sello": "JkPm5RMzeIFz8sxjHMTXirTEYEGewLVKlIxDwSnM9e4zwbT1ZSPn5fsXk/ROEXwUUz0+n72kfCvMksK++Z5ZA1HnFs6P/AWDQf91DSfJr2ElAfcY9LJxrXkeZpTaQ4wSqBwh4zUI8mIQ3x8nftFUiZfnQdDMuPOBK+2k96q+Qg+PGZnHIUWi0+ZYCZwR2/akR9UnWUcWajMjTHWlm6sDt+i8nZoPZG8k+kb5nUmp55fOYqoCp8v7BxtNywDrAT/sig7vAnEpvPZtagAzj9wXnKXihdKNZ4WazKcpGScm8zb5joyAFS3FIxobgZYRihhxFYAdryXHsaAYkXupXNiNAw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "43211507",
+        "descripcion": "Kit de periféricos",
+        "cantidad": "1",
+        "unidad": "Juego",
+        "importe": "2400.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "384.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "42-cantidades-con-decimales.xml",
+    "caso": "Cantidad y valor unitario con seis decimales; el importe se redondea a centavos",
+    "cubre": [
+      "decimales",
+      "gasto"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100042-0000-4000-8000-000000000042",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "GAS120606JK5",
+      "nombre_emisor": "Gasolinera La Estrella SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "28",
+      "metodo_pago": "PUE",
+      "subtotal": "862.07",
+      "total": "1000.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-16T10:15:00-06:00",
+      "timbrado_en": "2026-10-16T10:16:30-06:00",
+      "sello": "qhibj8VDrn87/q+voCcU/bT4Qp4Fo9Sldvq+yQxVsgHFa1dD5Vl23RGpuiOTvxwkvrTXrlY+2ZV2428mmQd5ZsEX3aN4sjqnpUrS1yGYesSbWIvtl7Hgw/RD5zXphR/VHO+nPPFFoEqvrf95iZf4JQkWgfnFNrCsXqfec200Q03LdLhGqURU4oclvEi9kbrqtMbtrUX/byj7SLqNAS+6MFv8z0/dM1pOFsW2CKiY6kuX/ABUgAEcTyFrdu/qBJJjjv7BawZAbCWQH90jcJC5CFpkUp0C7uBru1ja+R5j2ehGjkCeLMZnge4KOkLoej75FfrWA9aM5mQvrzlC6kcrIw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "15101515",
+        "descripcion": "Gasolina Premium",
+        "cantidad": "37.481304",
+        "unidad": "Litro",
+        "importe": "862.07",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "137.93"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "43-redondeo-un-centavo.xml",
+    "caso": "El IVA de los conceptos suma un centavo menos que el total de impuestos declarado: manda el total declarado",
+    "cubre": [
+      "redondeo",
+      "varios-conceptos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100043-0000-4000-8000-000000000043",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "100.02",
+      "total": "116.02",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-17T11:15:00-06:00",
+      "timbrado_en": "2026-10-17T11:16:30-06:00",
+      "sello": "ZFlPPmhJrPUrYkMCFcmmd5lQtEEnVNvl6bDknHxy/7B49iVudoOjopoU0qQFcp8yhZYJh2ang4q/cT5NuJnx3fuf+5/Epi7ifT+zueCyJCEQqC5AyZfqNIE4pgvgcITzXnFbt4gil+3MikAh50emKfc9gUUxWYKIZWN9qGDcr+FZGF93JXXyVP+Gpm/1jiB1i1JcIkuxnbpHG0FXB3WdvvKbjby0uyparweRob+D4k3V+FjX2vCvsHj9mAa8+SnQWdYugXwVyT5CECxwgpnDZYo388wcVLZ0SoCgoPzMo1mphkhawR8yVxhZjx2Itm4GPyqG3peCL0lvzdhYrT+fJw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Marcador fluorescente",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "33.34",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "5.33"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Marcador permanente",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "33.34",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "5.33"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Marcador para pizarrón",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "33.34",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "5.33"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "44-sin-impuestos-globales.xml",
+    "caso": "Sin nodo Impuestos del comprobante: se suman los impuestos de los conceptos",
+    "cubre": [
+      "sin-global"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100044-0000-4000-8000-000000000044",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "700.00",
+      "total": "812.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-18T12:15:00-06:00",
+      "timbrado_en": "2026-10-18T12:16:30-06:00",
+      "sello": "kIPhxJBuSp3iI1gSjzxL7U0hVl/alVMaoKICZQUHVp10lcgzGIMYFrYY0gD4WjQi5xGgzQsM/OjoDrI3ePJUPYzAowhYp5L/dt7NFZl2HQEvo36PUl6qw0MKs977cH8jDF5quW5Rbhlp0n9tDTGoaG5HcJyV9g72+BLidwDm66kQCeOMHSBquBtvWfxIvp16xxTylQ6xrxOlQG90ZaFfhbYDMEczMlhhtkGcK1b6nJdYyPGMBJZ6aTLXnGi6CnSWiSWriWV9wAeCedowgyCbonc6/rPyySxgMrBXsZv/9fbgSQQjQc8hPnUGsvojdeb7syhgmbbZyD70yH28pJByGQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Pizarrón de corcho",
+        "cantidad": "2",
+        "unidad": "H87",
+        "importe": "700.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "112.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "45-unidad-serie-folio.xml",
+    "caso": "Con serie, folio, condiciones de pago, número de identificación y unidad en texto",
+    "cubre": [
+      "unidad",
+      "serie-folio"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100045-0000-4000-8000-000000000045",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "960.00",
+      "total": "1113.60",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-19T13:15:00-06:00",
+      "timbrado_en": "2026-10-19T13:16:30-06:00",
+      "sello": "4VyR5JK7MOJcGbV/4VCdixKcNGV5W1vQ6fiGuxJKtfzQ88T44b/Zkw8wJDmDrxHqeYTFMHwSCLtvlN2JclpLqXM4jDT9XfxJxNEZfHHP1jNswlVJvUqihx4gVGjJdwsB7Rv4HqbYW/WIGDxNnIBajx3pwKllPbMhcS1pOFKrgx8TCPlIZ7vkhfUZd0J40GapskGJgJYxI8gL3tVR77cwsHYqwLyoscV/gJpgwRV/Rbc+xQr+NlLSMHIFE2FOTsBXGQPAVZVuyXdOzQziyhck5k3yuRdxo5i9dXXiS37AbHcOUv00WoM/l9NoPBzlMhbg6mkWesGUz2iHlRY/9AIYCg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "31162800",
+        "descripcion": "Tornillo hexagonal galvanizado",
+        "cantidad": "8",
+        "unidad": "Kilogramo",
+        "importe": "960.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "153.60"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "46-caracteres-especiales.xml",
+    "caso": "Nombres y descripciones con &, comillas, eñes y acentos",
+    "cubre": [
+      "caracteres-especiales"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100046-0000-4000-8000-000000000046",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "M&D970707QR6",
+      "nombre_emisor": "Muebles & Diseño \"El Ñandú\" S de RL",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "7200.00",
+      "total": "8352.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-20T14:15:00-06:00",
+      "timbrado_en": "2026-10-20T14:16:30-06:00",
+      "sello": "DUqh+hQIYbfTSfX5CimaEB4WKQYDHkF97kkalxmE19kYb3UIsaKxc8E+ObStSJ43sl/do8MYTqxxFOVFWcLxrirmolhEBYh3TIoY2GzBJrOHIvRtUiVw57PdAWa6zbAJw2eVXhvwfvQyMZNbbpyZwtUN/RhYWGpIt2isUJOV6W9ldJG+JBt12lluLOBLx/GyXrtOHxa/5JHOuG4087x/lTHUhq2Tuo/KUxIJP2tXSRi64ejjJefytmwYAUQct9cvNpcN5caD00WwTGM2n74JmMk4VW3l9hp78UmruhSfYhxll/ZW5c0SDSMF8W5zmiKX4sE1TDWp2aZD0Vf1Wl7wwQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "56101700",
+        "descripcion": "Escritorio \"Ejecutivo\" 1.60 m <línea Ñandú> & cajonera",
+        "cantidad": "2",
+        "unidad": "H87",
+        "importe": "7200.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "1152.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "47-uuid-en-minusculas.xml",
+    "caso": "UUID del timbre en minúsculas: se guarda en mayúsculas",
+    "cubre": [
+      "uuid"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB1000AA-1B2C-4D3E-8F9A-0123456789AB",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "100.00",
+      "total": "116.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-21T15:15:00-06:00",
+      "timbrado_en": "2026-10-21T15:16:30-06:00",
+      "sello": "+0gDDSkZmybHaNjOtChBaUYHlikCtSzJ4cmuhBwZ9O7AvASVg5q5WjCHDEHZ1o3tzEm68WqeXpETt22pRkyYpaYe3KqnR4vngBfcOMKYD284ZxfaXl89DQz2eAbcEUtiBoXWvwJ3RL1ZDqBG7CFmkaQK4scRKu+/k4XO6aIV1skT73I4Pq8h8n+LoUFBO6aDtkk8c46E54gtCuY5nDTX2guFduyvvkBBSKQynF0jXtxpLsdsR10OFi8lWGKWHPmq7YLCmvUWYRPc3SFHexmvOseU/UYaaftSHzoGQzXpUwJmnoxUd6MnvQ8030zXNQzeDZWS+nGte3B3kLt8Hh3FnQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121701",
+        "descripcion": "Lápiz del número 2",
+        "cantidad": "20",
+        "unidad": "H87",
+        "importe": "100.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "16.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "48-con-bom.xml",
+    "caso": "Archivo que empieza con la marca BOM de UTF-8",
+    "cubre": [
+      "bom"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100048-0000-4000-8000-000000000048",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "250.00",
+      "total": "290.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-22T16:15:00-06:00",
+      "timbrado_en": "2026-10-22T16:16:30-06:00",
+      "sello": "c4xDUz8rmoQRe379xFxYaw5ELWpB4+Ck5sYg/EDAnAc2rsD0YpdWcRhcjCaIvAO7yuQsCvx1yUhcgwbD1ztjIpuSWk22JaT3OSrHZ0bfZHZIp9VSiJLNdKy1bAdl6AJYIQYhrBJFIQ5eJ/fhetpvtyaIB+6wuKKlzYyuTs7zDlbbKOB3GFXyLCN24DDTcVP0oWbaV+oUs8jLbWq+Z3yjPloJUqyz5kTHIZKEg8roIVn7hIyjtqO4bmbKC8nh3AtyZROg1QeTe2EzLVc8DQEQyqBaC18EiK50nFUg7P7Hz0ik8d6yelxnvrl+hHczZpnIpXFK+CLqKfr2jH6NiMebJg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Guillotina para papel",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "250.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "40.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "49-seguro-pago-con-cheque.xml",
+    "caso": "Prima de seguro pagada con cheque",
+    "cubre": [
+      "gasto",
+      "iva16"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100049-0000-4000-8000-000000000049",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "02",
+      "metodo_pago": "PUE",
+      "subtotal": "9800.00",
+      "total": "11368.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-23T17:15:00-06:00",
+      "timbrado_en": "2026-10-23T17:16:30-06:00",
+      "sello": "dukUjKbRC9CYgP7D6wWlGM8YPSHalbcKNM9V3sMFu5a2pOx9GO/XiOr30KmuPn7UOPd7H0vFrLqZN9o4ITC5975N6Hz//q4rCms9hYVrGEo42Gvu9K4pGJiz9zlspixAiNlnH9Zz/rLvz023VoBAiRtT8ECe1548FsmMuR7gJv5xOXYWsHtCvutTQpLj3WWUUceSPG+Tg6ImWfk9wjpHt1OhQrVii+wJtGq4Gb3ev9y9Qy8o67v5dCSSkt4aBkBrS4IluneNtTVQkfRXkh2Yo/fuIm65NghY0zpaWkDl1Sm1biWf9s70VLUqxnVQ8HCbWLa3eTzL9gOfAcGS/XEOjQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84131500",
+        "descripcion": "Seguro de oficina, prima anual",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "9800.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "1568.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "50-mantenimiento-vehiculo.xml",
+    "caso": "Refacciones y mano de obra en dos conceptos con unidades distintas",
+    "cubre": [
+      "gasto",
+      "varios-conceptos",
+      "unidad"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100050-0000-4000-8000-000000000050",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "TNO101010AB9",
+      "nombre_emisor": "Transportes del Norte SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "5200.00",
+      "total": "6032.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-24T08:15:00-06:00",
+      "timbrado_en": "2026-10-24T08:16:30-06:00",
+      "sello": "ZZudHwS9HDs0TlLCRoWFNNj3ZyNt8n2zry3xMKC0EVyfBy0a7wrTwbaoDlv8ezc9nL4r7wtkM8gnM1ATSLfT3dSlBMJRrZ2zh6r27aL2mPaF40kuEYitKAs2QmIHwEnT0EEV5HRRE/HMkLMrkXHmFd/OV2MbMywCUHPjX5/K17COn6HTctUCUu2e9ftgSSGy7QTLSMAC1F7DxT5JiKNZQPFoKjVlHavzZ5OGYutYZPmIr7AZRxiit6SEmccqkTnVGZqHTdw5F6loWRfPt+fAZl3C5uWehA/R5an/m9LN/X8Wh3lPJfG5xI1VFjBw0LHp4GuLDjsmTNrndf4qbT+79g==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "25172504",
+        "descripcion": "Llanta 205/55 R16",
+        "cantidad": "4",
+        "unidad": "Pieza",
+        "importe": "4000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "640.00"
+          }
+        ]
+      },
+      {
+        "clave_prod_serv": "78181500",
+        "descripcion": "Mano de obra de alineación y balanceo",
+        "cantidad": "3",
+        "unidad": "Hora",
+        "importe": "1200.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "192.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "51-cancelada-emitida.xml",
+    "caso": "Factura emitida que después se canceló ante el SAT",
+    "cubre": [
+      "cancelado",
+      "ingreso"
+    ],
+    "estadoSat": "cancelada",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100051-0000-4000-8000-000000000051",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "6000.00",
+      "total": "6960.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-25T09:15:00-06:00",
+      "timbrado_en": "2026-10-25T09:16:30-06:00",
+      "sello": "lfDsFLIiSkIzcjZP/c5mS4YSRt6OvknjfcUFmF60F/w8mBpwXx8zipKts9oeRdBWfQBLeVZF1i/pfkO3jIv5rJbDF+zzwxqOrTWzfxFS/GuHdfFex1WV4F+7dm+RumxPtcPrFnPCh+m0x18HSTFDx9nUJByjfm0iWJZ3NgVCp5h+2Yylo9/nvLW8G4Y8KjiQwjmRb4VyKyFbCCk8Scg2ul6Xu2SYMzdP9OjgnAmzTJaR6rCUvRH7ChgtCWgWDNyA7QIYsPnKIno/p0uK/y/rQszpOstNUMpYbl1Su9rkRvlOfVufgFcZrspzEv2MaEPkc4jp6yT7017bY4lUxxG8wQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Taller de planeación (cancelado)",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "6000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "960.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "52-cancelada-recibida.xml",
+    "caso": "Gasto recibido que el proveedor canceló",
+    "cubre": [
+      "cancelado",
+      "gasto"
+    ],
+    "estadoSat": "cancelada",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100052-0000-4000-8000-000000000052",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "480.00",
+      "total": "556.80",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-26T10:15:00-06:00",
+      "timbrado_en": "2026-10-26T10:16:30-06:00",
+      "sello": "EuqCvfnimwHX6qMp4HlUDkVIePPQO2coKdPsa/TEPsdDwBkIePKwe0M8LQbquBJ/Sm0aIMwXAubbHqYnzz79XyDLsaosUqeID0N+mdyYEcwlhfluMOIjQ1vblnmTnvy+XEE4mcyoMFPS1NX9J+BtuSm30GnW8p/1rgKRvyQ568qYzEBE5JcW9wxE1RRlyTpUZqtoRF2sVDPhvlD78suDX9P34SB6MYP1dsbfqC62iCu/dnJzq6lXHucvSMhGDosyGZ4nigNwCm8OCKcveFUlqWsNtyIvzuTQGiPS1XLm1qr5MKBCmqLuyLcOaeSIkak/gNCwmqmUTWcpTX5VzKBIAg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "14111507",
+        "descripcion": "Papel bond oficio, caja",
+        "cantidad": "4",
+        "unidad": "XBX",
+        "importe": "480.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "76.80"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "53-cancelada-con-relacion.xml",
+    "caso": "Factura cancelada y sustituida: la sustituta la relaciona (ver sustitucion)",
+    "cubre": [
+      "cancelado",
+      "sustitucion"
+    ],
+    "estadoSat": "cancelada",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100099-0000-4000-8000-000000000099",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "15000.00",
+      "total": "17400.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-27T11:15:00-06:00",
+      "timbrado_en": "2026-10-27T11:16:30-06:00",
+      "sello": "Xg8wIVd9W2fb0Aun7yWqTf3tMitDi+4RF8L83kBFpfhmuzEYIQaeLDP1M25FjY2ZMhYfTn4R8c2QeAOriWTTFoiJgSOOoS+KCylJF25/3AyKG1hLLix2HXVsKHovIdf2+uIv+OYRxUbH1yuVNIob1PjMk5RZcdzPXBj0OPwBRftZTks4ly8XX89XlV8WvQMcFN4Qty4k4DQZfv1EKnTFrAhztDZCU0GwgFFW2fwMhOZVl4wNmDSscCkdKBvWcSo+TcpbeSMt1DZe/T0a6YI3HapvCVpDYzEl91RLmRI1bx5ibKZydXMgkQn050AirjStUYNmp26rif2IS9VEc5y3wQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Asesoría administrativa de septiembre",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "15000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "2400.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "54-donativo.xml",
+    "caso": "Recibo de donativo con complemento de donatarias",
+    "cubre": [
+      "complemento",
+      "donativo",
+      "sin-impuestos"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100054-0000-4000-8000-000000000054",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "FAY990909AB3",
+      "nombre_emisor": "Fundación Ayuda AC",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "5000.00",
+      "total": "5000.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-01T12:15:00-06:00",
+      "timbrado_en": "2026-10-01T12:16:30-06:00",
+      "sello": "rNKOK/dc0dxfAYCl5vPxH+uyLinVgf++aF4I8u7oQMxJxk9zQOkxM4p+nQOx86htSfIRC+cBiEex1XbmW19MWKv0yPibcFvM/1uQKvrDJw2sDu4gsOIIHrwi8cwhgN+J62/ZBvkoyy0JKwPMJ7bkAIq/wj77ooTzq5Mh3ZSq7fTN8c0kweWOvzGv+NPBAxhV0VfoRSMuhkt2yef4YyAc0FUzP6TyoTVTjt901ZVopKCZuLJ1CLvrj/txC/Uja/OE3V3P4f3PoSmkAQi5u4fJB280UpmpxmvH+rKCwHa9edXdoPA+RDV5nghW39aZR9g2489mGofMaPbkeGOhy5rYDQ==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "84101600",
+        "descripcion": "Donativo en efectivo",
+        "cantidad": "1",
+        "unidad": "ACT",
+        "importe": "5000.00",
+        "objeto_impuesto": "01",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "55-leyendas-fiscales.xml",
+    "caso": "Complemento de leyendas fiscales",
+    "cubre": [
+      "complemento"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100055-0000-4000-8000-000000000055",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "IEJ050505AB4",
+      "nombre_emisor": "Industrias Ejemplo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1000.00",
+      "total": "1160.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-02T13:15:00-06:00",
+      "timbrado_en": "2026-10-02T13:16:30-06:00",
+      "sello": "iEhWtwiZ6O4v2j3IvbR7bZdoKVxFAGi0yqgGt5zGvyxKRSDNbkBGqlZPJm36nqht8q20f3ciyr9B/WozUXvD7RzY3ZzyCNDJYBNnv30sqSlnpm2z/EVUOgi3iDOH4IRVwYKCUTJFuqee/u+l1CSgOfmH3lQfYsC1vEgIQ/PkxrCRKhGpbW3ZL5fq6/DvKf2FvHEJ4cNIY4xBRFq1sFCJumRqwfp9vxpWjJZD+d4Y++J+tEUJ9j1Lbpz2hVXO3BpXhpy8idJUZjX39Pl60vaj6VLBTzDVvl5E06vGaEEXGDQdrdap00HNhMWZw8H4XJ9uE9GNAa/rcElYd4T/ImFH/A==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "31162800",
+        "descripcion": "Clavo para concreto",
+        "cantidad": "10",
+        "unidad": "KGM",
+        "importe": "1000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "160.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "56-colegiatura-iedu.xml",
+    "caso": "Colegiatura exenta con complemento de concepto (instituciones educativas)",
+    "cubre": [
+      "complemento-concepto",
+      "exento"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100056-0000-4000-8000-000000000056",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CSA850101DE4",
+      "nombre_emisor": "Colegio San Ángel SC",
+      "rfc_receptor": "PELJ800101AB1",
+      "nombre_receptor": "Juan Pérez López",
+      "uso_cfdi": "D10",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "4500.00",
+      "total": "4500.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-03T14:15:00-06:00",
+      "timbrado_en": "2026-10-03T14:16:30-06:00",
+      "sello": "Otsln7097dGFv+wJEBr3NtZrQbYVDmk15ib3ze29CGn4qc5NzaF0GBaKd7RkaTuMDhhoYjmXHgyM1GycoJ91qB2nxgNYVCnWTNE/AkKOstPSJOTGejBl57fJQUNPEqrmY9QDl8bcPGlHBQZIkkERiIpX1F8fhwoC9MYSBnia+LlfqNOtO5tvjCILXg8tr1rhsk69oN5f5CamXvdmJ0qnmlInwKFIJZKUSOREXm/qar0PjHV7hVQO9w6wZjxnVCOHLCAkIATVaIqXxxqeLxWlw06dM1EWtwOcJJqnZe6XaBdYEdpuox3MgLsTPsOb5iX/d/zq75QXNUesdYQsJkkjLQ==",
+      "regimen_receptor": "612",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "86121500",
+        "descripcion": "Colegiatura de octubre, primaria",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "4500.00",
+        "objeto_impuesto": "02",
+        "impuestos": []
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "57-addenda.xml",
+    "caso": "Con addenda privada del receptor (no tiene esquema del SAT)",
+    "cubre": [
+      "addenda"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100057-0000-4000-8000-000000000057",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "2200.00",
+      "total": "2552.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-04T15:15:00-06:00",
+      "timbrado_en": "2026-10-04T15:16:30-06:00",
+      "sello": "vEHT8dZFOznV5qtWE6EkBuMqBUP6CyU7BRqsDH0NmhX+VuZ72BujKAzpMIqEZi4MHfd3KFHGQlbLZHtpAYiCXUKtBShfAUHxDop4hj8LL8oUSBBtno21Ee9uhF9QEkc+f4CkKvW/5V6wgY8cdadWWQygCid+7HKkvLlrfr792N0/mHprWNBS/JzpCgsb45q0o+c8ljeXfzxPye7BnkQIipLLnJ8+ngVC5twAipWBWg5LP5liwg3p0FcMPNzaRAxjOWoARkFe++0pxgULSKaNUPTohMAKC2FitWHgy612RlQ7coCFNLPBs8BblNVCcvU9BY64eRJTerds5U9b/BSB1A==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Capacitación en sitio",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "2200.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "352.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "58-complemento-sin-esquema.xml",
+    "caso": "Con un complemento que no está en esquemas/cfdi: se acepta sin revisarlo",
+    "cubre": [
+      "complemento"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100058-0000-4000-8000-000000000058",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "CEJ190312AB1",
+      "nombre_emisor": "Consultores Ejemplo SC",
+      "rfc_receptor": "IEJ050505AB4",
+      "nombre_receptor": "Industrias Ejemplo SA de CV",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1800.00",
+      "total": "2088.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-05T16:15:00-06:00",
+      "timbrado_en": "2026-10-05T16:16:30-06:00",
+      "sello": "5+DipsHunvPze6dopzUZsSosqkGbUIrTjbdoALAxGqWTD+FQIUb0M6Bmwrb621dtGC5LMvDbIqJ3nd+SbL5OCq/1ErNcf2cC2VzzR9MYtANvYqKMidcofMES9NjBRluh+mVMaeVulc2kSfVDixZ6KOylCoE/ceK/+wlkwIieXCAZHldt3tGe/Rq1U0MT8hw1L4ZTbzg+7dDSRcryHzvsKBoFyqXo6mUJhqkWDC3DP0RUAPVV15/eytt5a65DDR/DagP+0yZuZkMAmn8hNtQi2CE1V0y0n/YUXu+K9EkdLnDZ20xUwGq8MY5jUTzvLwd5XIqjbvhC0Hg8QOmIpT7AWg==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "80101500",
+        "descripcion": "Diagnóstico de procesos",
+        "cantidad": "1",
+        "unidad": "E48",
+        "importe": "1800.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "288.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": null
+  },
+  {
+    "archivo": "59-conceptos-no-suman.xml",
+    "caso": "Los conceptos no suman el subtotal",
+    "cubre": [
+      "descuadre"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100059-0000-4000-8000-000000000059",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1500.00",
+      "total": "1740.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-06T17:15:00-06:00",
+      "timbrado_en": "2026-10-06T17:16:30-06:00",
+      "sello": "C0TnxFT+F2su+RDdA/PR/+5rqudfjIX9ilqsUFeBy6sW2fYhC8THDhcCi5EL+z74DfjldkhjoaGnBYxYVuwssyu9Ja9I+ghEHLO886OLIBUcj8H20871Yr2GfbaOsG2pvwXgQfzlF7Fe8Tm9BPuGn1z5pPxV36a+M12LMGdvU2HFeuSNHIg+5+xfR8APsO6HbmF6+LfzbfTpzNJglwtpRmSHnJLyBNIpm3BIwS37NJbjsMpx1cfrz8ffEjQio0AF+NhXOLEeMvhL8mji48XfwJML9yLWbbiT/NZaZR1A9UNKXpeBsYFbPh1e6ZpGj9n/Se4RMkGOuCoxRjlflJs2Dw==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Silla de visita",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "1000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "160.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": "Los conceptos no suman el subtotal"
+  },
+  {
+    "archivo": "60-total-no-cuadra.xml",
+    "caso": "Subtotal más impuestos no da el total",
+    "cubre": [
+      "descuadre"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "factura": {
+      "uuid_fiscal": "AB100060-0000-4000-8000-000000000060",
+      "tipo_comprobante": "I",
+      "rfc_emisor": "PDE150101XY2",
+      "nombre_emisor": "Papelería Demo SA de CV",
+      "rfc_receptor": "CEJ190312AB1",
+      "nombre_receptor": "Consultores Ejemplo SC",
+      "uso_cfdi": "G03",
+      "forma_pago": "03",
+      "metodo_pago": "PUE",
+      "subtotal": "1000.00",
+      "total": "1260.00",
+      "moneda": "MXN",
+      "tipo_cambio": null,
+      "emitido_en": "2026-10-07T08:15:00-06:00",
+      "timbrado_en": "2026-10-07T08:16:30-06:00",
+      "sello": "Ia/eW89cVtVN0zpnlJhdmdfppPdx9B8Tymx7fKQsCQQt5co6OcSpWfrCrBJ06DIvsmCwAMzEvfv6XTroGfiqitKDsN4rnnYgyPSwlMfQKeRlZVBSBDeQ/rVGzsY3IaRCGle17aX4N86z0xJOWjf45ZqezZxPnZm9r+GaXHzBBJgzUOlVt3J3bENCvq+wDelOWPx9M5+VR8gVv9sciP0+qERr70h9gbzp3kqUDC1oPqbjRrYtTelWZe24JJZNQVd6MqATmPUew+Bm2SfspS6rzCk/EbrxJGxBv85I2CNdJClPPjV60x91A7+ObVHK8S4VNp80gNuDVMGHPcH/EVslVA==",
+      "regimen_receptor": "601",
+      "relacionados": []
+    },
+    "conceptos": [
+      {
+        "clave_prod_serv": "44121600",
+        "descripcion": "Silla de visita",
+        "cantidad": "1",
+        "unidad": "H87",
+        "importe": "1000.00",
+        "objeto_impuesto": "02",
+        "impuestos": [
+          {
+            "tipo": "trasladado",
+            "impuesto": "IVA",
+            "tasa": 0.16,
+            "importe": "160.00"
+          }
+        ]
+      }
+    ],
+    "exclusion": "Los importes y los impuestos no suman el total"
+  },
+  {
+    "archivo": "61-sin-timbre.xml",
+    "caso": "Sin timbre fiscal: cumple el esquema, pero no es una factura timbrada",
+    "cubre": [
+      "rechazado"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "error": "El CFDI no está timbrado (no tiene Timbre Fiscal Digital)"
+  },
+  {
+    "archivo": "62-moneda-fuera-de-catalogo.xml",
+    "caso": "INVÁLIDO A PROPÓSITO: moneda que no está en el catálogo",
+    "cubre": [
+      "rechazado",
+      "xsd-invalido"
+    ],
+    "estadoSat": "vigente",
+    "xsd": "El atributo Moneda del nodo Comprobante tiene el valor «PESOS», que no está en el catálogo del SAT",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Moneda del nodo Comprobante tiene el valor «PESOS», que no está en el catálogo del SAT"
+  },
+  {
+    "archivo": "63-falta-lugar-expedicion.xml",
+    "caso": "INVÁLIDO A PROPÓSITO: falta un atributo obligatorio",
+    "cubre": [
+      "rechazado",
+      "xsd-invalido"
+    ],
+    "estadoSat": "vigente",
+    "xsd": "Falta el atributo obligatorio LugarExpedicion en el nodo Comprobante",
+    "error": "No cumple el esquema oficial del CFDI 4.0: Falta el atributo obligatorio LugarExpedicion en el nodo Comprobante"
+  },
+  {
+    "archivo": "64-rfc-con-formato-invalido.xml",
+    "caso": "INVÁLIDO A PROPÓSITO: RFC del emisor con formato inválido",
+    "cubre": [
+      "rechazado",
+      "xsd-invalido"
+    ],
+    "estadoSat": "vigente",
+    "xsd": "El atributo Rfc del nodo Emisor tiene el valor «PDE-150101», que no tiene la longitud permitida",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Rfc del nodo Emisor tiene el valor «PDE-150101», que no tiene la longitud permitida"
+  },
+  {
+    "archivo": "65-clave-producto-inexistente.xml",
+    "caso": "INVÁLIDO A PROPÓSITO: clave de producto que no existe en el catálogo",
+    "cubre": [
+      "rechazado",
+      "xsd-invalido"
+    ],
+    "estadoSat": "vigente",
+    "xsd": "El atributo ClaveProdServ del nodo Concepto tiene el valor «99999999», que no está en el catálogo del SAT",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo ClaveProdServ del nodo Concepto tiene el valor «99999999», que no está en el catálogo del SAT"
+  },
+  {
+    "archivo": "66-cfdi-3-3.xml",
+    "caso": "CFDI versión 3.3 (ya no se acepta)",
+    "cubre": [
+      "rechazado"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "error": "Solo se aceptan CFDI 4.0 (este es versión 3.3)"
+  },
+  {
+    "archivo": "67-no-es-cfdi.xml",
+    "caso": "XML que no es un CFDI",
+    "cubre": [
+      "rechazado"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "error": "No es un CFDI: no tiene el nodo Comprobante"
+  },
+  {
+    "archivo": "68-xml-mal-formado.xml",
+    "caso": "XML cortado a la mitad (mal formado)",
+    "cubre": [
+      "rechazado"
+    ],
+    "estadoSat": "vigente",
+    "xsd": null,
+    "error": "El archivo no es un XML válido"
+  }
+]

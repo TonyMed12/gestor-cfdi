@@ -2,6 +2,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { NOMBRE_APP } from "@/lib/config";
 import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
+import { contarPorCliente } from "@/lib/faltantes";
+import { getFaltantes } from "@/lib/faltantes-datos";
 import { getPeriodoActual } from "@/lib/mock-data";
 import type { Cliente } from "@/lib/types";
 
@@ -9,6 +11,7 @@ export const metadata = { title: `Tablero · ${NOMBRE_APP}` };
 
 const armarResumen = (clientes: Cliente[], sinCliente: number) => {
   const conError = clientes.reduce((s, c) => s + c.conError, 0);
+  const faltantes = clientes.reduce((s, c) => s + c.faltantes, 0);
   return [
     {
       label: "Archivos sin leer",
@@ -33,12 +36,22 @@ const armarResumen = (clientes: Cliente[], sinCliente: number) => {
       href: "/entrada",
       destacado: sinCliente > 0,
     },
+    {
+      // I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento (docs/19-faltantes-avisos-y-anomalias.md).
+      label: "Faltantes",
+      valor: faltantes,
+      nota: faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento",
+      destacado: faltantes > 0,
+    },
   ];
 };
 
 export default async function DashboardPage() {
   const perfil = await getPerfil();
-  const [clientes, sinCliente] = await Promise.all([getClientes(), getArchivosSinCliente()]);
+  const [clientesBase, sinCliente, { faltantes, fallos }] = await Promise.all([getClientes(), getArchivosSinCliente(), getFaltantes()]);
+  // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
+  const faltantesPorCliente = contarPorCliente(faltantes);
+  const clientes = clientesBase.map((c) => ({ ...c, faltantes: faltantesPorCliente.get(c.id) ?? 0 }));
   const resumen = armarResumen(clientes, sinCliente.length);
 
   return (
@@ -84,6 +97,12 @@ export default async function DashboardPage() {
           );
         })}
       </section>
+
+      {fallos.length > 0 && (
+        <p role="status" className="m-0 rounded-lg border border-border bg-warn-soft px-4 py-2.5 text-sm text-warn-soft-text">
+          La cuenta de faltantes está incompleta: no se pudo consultar una parte ({fallos.join(", ")}).
+        </p>
+      )}
 
       <section className="flex flex-col rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4.5">
@@ -143,7 +162,13 @@ export default async function DashboardPage() {
                     </td>
                     <td className="px-3 py-3.5 text-right">{c.conError}</td>
                     <td className="px-3 py-3.5 text-right">
-                      {c.faltantes}
+                      {c.faltantes > 0 ? (
+                        <Link href={`/clientes/${c.id}/faltantes`} className="font-semibold" title="Ver la lista de faltantes y avisar al cliente">
+                          {c.faltantes}
+                        </Link>
+                      ) : (
+                        c.faltantes
+                      )}
                     </td>
                     <td className="px-5 py-2.5 text-right whitespace-nowrap">
                       {alDia ? (

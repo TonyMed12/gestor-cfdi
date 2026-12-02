@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Conjunto de prueba C7 (datos inventados). Laptop comprada en la región fronteriza con IVA al 8 %: se acredita (C4). -->
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-12T16:00:00" FormaPago="03" MetodoPago="PUE" SubTotal="12000.00" Moneda="MXN" Total="12960.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="22000">
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Sello="VYnRs7CxFJigS7aW4OmCSOrV25uciq7loH+DDjWuX+QN8ZLHZyvbOP7XEZYBrGP1n1wCpgaju0ZD2ynlKsXnvwWVG4q5i/GVsAQOjsWX7MFCGmGqRxZ5v7zZTfbm26YRJkMBiV72FHZzHK3p1paOSarBq90Oh6rqV/DHJ7zBabWfVvj1cuZoOGdEHbnKNnX8s/EfD/40EfqWLUFHNFyOmHXzy8c755bBglEg7rvoAQwUVDy4CqVOjyTQXPAkhVWeqm5SeZV+xwLM6VZCnjfHoz87SqhTzVGHcgul4PSh3wGV+NAPCOJhz13tia+7cHwRa3TzaSyDQJYhaTzsRgCysg==" NoCertificado="30001000000500003416" Certificado="JjsM0k1guZ7Mv4SBD7XtXMWxLSzdpBCrUPZN7ojgI8aUScfzqTzwxVpnXd8cg3Mth9ViVecLFQ2ebzz4Y7t/wc354JITnOeIBuL7q8cyvS0yLpZPqToQqOAVXmc6qWc3" Fecha="2026-10-12T16:00:00" FormaPago="03" MetodoPago="PUE" SubTotal="12000.00" Moneda="MXN" Total="12960.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="22000">
   <cfdi:Emisor Rfc="CFR111111AB3" Nombre="Cómputo Fronterizo SA de CV" RegimenFiscal="601"/>
   <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="I04"/>
   <cfdi:Conceptos>
@@ -14,6 +14,6 @@
   </cfdi:Conceptos>
   <cfdi:Impuestos TotalImpuestosTrasladados="960.00"/>
   <cfdi:Complemento>
-    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="C7000007-0000-4000-8000-000000000007" FechaTimbrado="2026-10-12T16:00:30"/>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" RfcProvCertif="SPR190613I52" SelloCFD="VYnRs7CxFJigS7aW4OmCSOrV25uciq7loH+DDjWuX+QN8ZLHZyvbOP7XEZYBrGP1n1wCpgaju0ZD2ynlKsXnvwWVG4q5i/GVsAQOjsWX7MFCGmGqRxZ5v7zZTfbm26YRJkMBiV72FHZzHK3p1paOSarBq90Oh6rqV/DHJ7zBabWfVvj1cuZoOGdEHbnKNnX8s/EfD/40EfqWLUFHNFyOmHXzy8c755bBglEg7rvoAQwUVDy4CqVOjyTQXPAkhVWeqm5SeZV+xwLM6VZCnjfHoz87SqhTzVGHcgul4PSh3wGV+NAPCOJhz13tia+7cHwRa3TzaSyDQJYhaTzsRgCysg==" NoCertificadoSAT="30001000000500003456" SelloSAT="S4d6KxsVUdjezCSSGxwzSYWcB6k0MdeByiMO2IMjL/7s2pRGMfSuvq0suzyWAE/C4VYiogEF14Spxt4zHLTXe/8wPcTRNwg+vAE35DeRng3OnkCoPZLuxoCF/TJqU+XIzsehsmoBVSwTXjiCFVy0r7t0DQAAJ28/JqYga9JrAPzblFG26qRCwL5R+emSaR1Asj6LFXSrmgbD9Y0QipfkgH5EAWJZk6wwQ5blmYd0tly/9oVMllKkaQjLgBl+SYmbSOCWE6hIfuLamTaNFDPjkpEWow701Twz7ADVYoR+vniNlezRQ/mpRNO5TsMnNskB/pt/mlTP0rQInfS+0B6DuA==" UUID="C7000007-0000-4000-8000-000000000007" FechaTimbrado="2026-10-12T16:00:30"/>
   </cfdi:Complemento>
 </cfdi:Comprobante>

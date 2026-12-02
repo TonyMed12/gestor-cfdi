@@ -1,0 +1,379 @@
+{
+  "conjunto": "sintetico",
+  "aviso": "Conjunto SINTÉTICO (PDF de prueba convertidos en imagen con defectos simulados). No sustituye la medición con escaneos reales.",
+  "fecha": "2026-12-02T05:46:39.447Z",
+  "equipo": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics · 12 núcleos · 15 GB · Node v22.23.0",
+  "umbral": 0.95,
+  "casos": 60,
+  "segundosPorCaso": 7.4,
+  "segundosCasoMasLento": 44.1,
+  "legibles": {
+    "uuid": {
+      "bien": 23,
+      "mal": 22,
+      "malSinMarcar": 0,
+      "precision": 0.511
+    },
+    "rfc": {
+      "bien": 38,
+      "mal": 7,
+      "malSinMarcar": 2,
+      "precision": 0.844
+    },
+    "total": {
+      "bien": 39,
+      "mal": 6,
+      "malSinMarcar": 0,
+      "precision": 0.867
+    }
+  },
+  "porGrupo": {
+    "limpio": {
+      "uuid": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "rfc": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      },
+      "total": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      }
+    },
+    "torcido-3": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      }
+    },
+    "torcido-menos-7": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      },
+      "total": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      }
+    },
+    "ruido": {
+      "uuid": {
+        "bien": 3,
+        "mal": 2,
+        "malSinMarcar": 0,
+        "precision": 0.6
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      }
+    },
+    "torcido-y-ruido": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 3,
+        "mal": 2,
+        "malSinMarcar": 1,
+        "precision": 0.6
+      },
+      "total": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      }
+    },
+    "sombra": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 3,
+        "mal": 2,
+        "malSinMarcar": 0,
+        "precision": 0.6
+      }
+    },
+    "oscuro": {
+      "uuid": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "rfc": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      },
+      "total": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      }
+    },
+    "desenfoque-leve": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      }
+    },
+    "baja-resolucion": {
+      "uuid": {
+        "bien": 2,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.4
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 1,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      }
+    }
+  },
+  "ilegibles": {
+    "casos": 15,
+    "conAviso": 14,
+    "leidosMalSinMarcar": 1
+  },
+  "bajoUmbral": [
+    "uuid",
+    "rfc",
+    "total"
+  ],
+  "fallos": [
+    {
+      "caso": "tabla-1-torcido-3",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-torcido-menos-7",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-ruido",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-torcido-y-ruido",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-sombra",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-oscuro",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-desenfoque-leve",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-1-baja-resolucion",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "otro-orden-1-torcido-y-ruido",
+      "campos": [
+        "rfc"
+      ]
+    },
+    {
+      "caso": "dos-columnas-1-torcido-y-ruido",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "ficha-1-limpio",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "ficha-1-torcido-3",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontró el folio fiscal (UUID)"
+    },
+    {
+      "caso": "ficha-1-torcido-menos-7",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "ficha-1-ruido",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontró el folio fiscal (UUID)"
+    },
+    {
+      "caso": "ficha-1-torcido-y-ruido",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontró el folio fiscal (UUID)"
+    },
+    {
+      "caso": "ficha-1-sombra",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "La calidad de la imagen no alcanza para leerla bien: resolución baja. No se encontró el total."
+    },
+    {
+      "caso": "ficha-1-desenfoque-leve",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontró el folio fiscal (UUID)"
+    },
+    {
+      "caso": "ficha-1-baja-resolucion",
+      "campos": [
+        "uuid",
+        "rfc"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-torcido-3",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-torcido-menos-7",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-sombra",
+      "campos": [
+        "uuid",
+        "total"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-desenfoque-leve",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-baja-resolucion",
+      "campos": [
+        "uuid"
+      ]
+    }
+  ]
+}

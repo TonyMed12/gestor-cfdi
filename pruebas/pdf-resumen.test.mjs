@@ -123,6 +123,29 @@ test("D3: periodo sin facturas aprobadas", async () => {
   assert.ok(texto.includes("Aún no hay facturas aprobadas en este periodo."));
 });
 
+test("L7: el PDF incluye la factura en dólares convertida y dice su moneda, tipo de cambio y total en pesos", async () => {
+  const lista = [
+    factura(),
+    // 100 USD + IVA 16 USD a 18.50: 1,850 y 296 pesos; total 116 USD = 2,146 pesos.
+    factura({ nombreEmisor: "Internet LLC", moneda: "USD", tipoCambio: 18.5, total: 116, conceptos: [{ descripcion: "Internet", importe: 100, categoria: "Servicios", deducible: true, impuestos: [iva(100)] }] }),
+    factura({ nombreEmisor: "Librería GmbH", moneda: "EUR", total: 50, conceptos: [{ descripcion: "Libro", importe: 50, categoria: "Servicios", deducible: true, impuestos: [] }] }),
+  ];
+  const d = datos(lista);
+  const { texto } = await leerPdf(await pdfResumen(d));
+  assert.equal(d.resumen.totales.gastos, 2850);
+  for (const esperado of [
+    "3 facturas en el periodo = 2 incluidas + 1 fuera del resumen", "$2,850.00",
+    "Facturas en otra moneda · 1", "Internet LLC", "116.00 USD", "18.5000", "$2,146.00",
+    // La que no tiene tipo de cambio sigue fuera, con su motivo y su total en su moneda (no como pesos).
+    "En EUR: falta el tipo de cambio · 1 factura", "Librería GmbH", "50.00 EUR",
+  ]) {
+    assert.ok(texto.includes(esperado), `falta «${esperado}» en: ${texto}`);
+  }
+  assert.ok(!texto.includes("$50.00"));
+  // Sin facturas en otra moneda no aparece la sección.
+  assert.ok(!(await leerPdf(await pdfResumen(datos(normales())))).texto.includes("Facturas en otra moneda"));
+});
+
 test("D3: nombre del archivo", () => {
   assert.equal(nombrePdf("MEZA6906197G4", "2026-10"), "resumen-MEZA6906197G4-2026-10.pdf");
   assert.equal(nombrePdf('A&Ñ"\r\n1', "2026-10"), "resumen-A1-2026-10.pdf");

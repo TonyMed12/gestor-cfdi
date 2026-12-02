@@ -26,11 +26,11 @@ Once facturas CFDI 4.0 **inventadas** de octubre de 2026 para el cliente de ejem
 | 8 | `08-cancelada.xml` | Papel 1,000 + IVA 160 | Aprobada, **cancelada** | Fuera del resumen (RN-01) |
 | 9 | `09-pendiente.xml` | Gasolina 700 + IVA 112 | **Por revisar** | Fuera del resumen (RN-05) |
 | 10 | `10-pago.xml` | Complemento de pago, total 0 | Aprobada | Fuera del resumen: tipo P |
-| 11 | `11-internet-dolares.xml` | Internet 100 USD + IVA 16 USD | Aprobada | Fuera del resumen: otra moneda |
+| 11 | `11-internet-dolares.xml` | Internet 100 USD + IVA 16 USD, tipo de cambio 18.50 | Aprobada | Otra moneda: entra convertida a pesos (L7) |
 
 ## Cálculo a mano
 
-**Incluidas:** 1 a 7 (siete). **Fuera del resumen:** 8, 9, 10 y 11 (cuatro). 7 + 4 = 11.
+**Incluidas:** 1 a 7 y 11 (ocho). **Fuera del resumen:** 8, 9 y 10 (tres). 8 + 3 = 11.
 
 **Ingresos** (emitidas 1 y 2, categoría «Servicios prestados» porque una emitida solo toma categorías de ingreso):
 - Importe: 20,000 − 2,000 = **18,000**
@@ -38,7 +38,7 @@ Once facturas CFDI 4.0 **inventadas** de octubre de 2026 para el cliente de ejem
 - ISR retenido: 2,000 − 200 = 1,800; IVA retenido: 2,133.33 − 213.33 = 1,920
 - Retenciones a favor: 1,800 + 1,920 = **3,720**
 
-**Gastos** (recibidas 3 a 7):
+**Gastos** (recibidas 3 a 7 y 11):
 
 | Factura | Categoría | Importe | Deducible | IVA trasladado | IVA acreditable | Por qué |
 |---|---|---|---|---|---|---|
@@ -46,8 +46,9 @@ Once facturas CFDI 4.0 **inventadas** de octubre de 2026 para el cliente de ejem
 | 4 Renta | Renta de local o equipo (asignada a mano) | 10,000 | 10,000 | 1,600 | 1,600 | |
 | 6 Maíz | Compras de mercancía o insumos (división 50) | 5,000 | 5,000 | 0 | 0 | Tasa 0 %: no genera IVA |
 | 3 Papelería | Gastos de oficina y papelería (regla base) | 4,000 | 4,000 | 640 | 640 | 240 + 400 |
+| 11 Internet (USD) | Servicios (luz, agua, internet, teléfono) (regla base) | 1,850 | 1,850 | 296 | 296 | 100 USD × 18.50 = 1,850; IVA 16 USD × 18.50 = 296 |
 | 5 Restaurante | Combustible, viáticos y transporte (división 90) | 800 | 0 | 128 | 0 | Marcada no deducible |
-| **Total** | | **31,800** | **31,000** | 3,328 | **3,200** | |
+| **Total** | | **33,650** | **32,850** | 3,624 | **3,496** | |
 
 - Retenciones por enterar (las hizo el cliente en la renta): 1,000 + 1,066.67 = **2,066.67**
 - Ajuste no desglosado: **0**. Todas las facturas cuadran con su total.
@@ -58,4 +59,8 @@ Once facturas CFDI 4.0 **inventadas** de octubre de 2026 para el cliente de ejem
 npm test
 ```
 
-La prueba también se puede leer como guía para probar en pantalla. Si subes estos XML a un cliente con el RFC `CEJ190312AB1`, apruebas las facturas 1 a 7, 8, 10 y 11, asignas a mano la clave `80131502` a «Renta de local o equipo» y marcas el restaurante como no deducible, el resumen de octubre de 2026 debe mostrar estas mismas cifras. La factura 8 solo queda fuera si el SAT la reporta cancelada; como es inventada, en pantalla el SAT la dará como no encontrada.
+La prueba también se puede leer como guía para probar en pantalla. Si subes estos XML a un cliente con el RFC `CEJ190312AB1`, apruebas las facturas 1 a 8, 10 y 11, asignas a mano la clave `80131502` a «Renta de local o equipo» y marcas el restaurante como no deducible, el resumen de octubre de 2026 debe mostrar estas mismas cifras. La factura 8 solo queda fuera si el SAT la reporta cancelada; como es inventada, en pantalla el SAT la dará como no encontrada.
+
+## Tipo de cambio (L7)
+
+La factura 11 está en dólares y trae `TipoCambio="18.50"`: cada importe se convierte a pesos con ese tipo de cambio (el de su fecha) y se redondea a centavos. Si una factura en otra moneda no trae tipo de cambio y el contador no lo ha capturado, queda fuera del resumen con el motivo «En USD: falta el tipo de cambio» (ese caso se prueba en `pruebas/resumen.test.mjs`).
