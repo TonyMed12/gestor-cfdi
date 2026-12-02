@@ -1,18 +1,18 @@
 {
   "conjunto": "sintetico",
   "aviso": "Conjunto SINTÉTICO (PDF de prueba convertidos en imagen con defectos simulados). No sustituye la medición con escaneos reales.",
-  "fecha": "2026-12-02T05:46:39.447Z",
+  "fecha": "2026-12-02T05:54:57.414Z",
   "equipo": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics · 12 núcleos · 15 GB · Node v22.23.0",
   "umbral": 0.95,
   "casos": 60,
-  "segundosPorCaso": 7.4,
-  "segundosCasoMasLento": 44.1,
+  "segundosPorCaso": 4.7,
+  "segundosCasoMasLento": 27,
   "legibles": {
     "uuid": {
-      "bien": 23,
-      "mal": 22,
-      "malSinMarcar": 0,
-      "precision": 0.511
+      "bien": 30,
+      "mal": 15,
+      "malSinMarcar": 2,
+      "precision": 0.667
     },
     "rfc": {
       "bien": 38,
@@ -21,19 +21,19 @@
       "precision": 0.844
     },
     "total": {
-      "bien": 39,
-      "mal": 6,
+      "bien": 38,
+      "mal": 7,
       "malSinMarcar": 0,
-      "precision": 0.867
+      "precision": 0.844
     }
   },
   "porGrupo": {
     "limpio": {
       "uuid": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 5,
+        "mal": 0,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 1
       },
       "rfc": {
         "bien": 5,
@@ -49,46 +49,6 @@
       }
     },
     "torcido-3": {
-      "uuid": {
-        "bien": 2,
-        "mal": 3,
-        "malSinMarcar": 0,
-        "precision": 0.4
-      },
-      "rfc": {
-        "bien": 4,
-        "mal": 1,
-        "malSinMarcar": 0,
-        "precision": 0.8
-      },
-      "total": {
-        "bien": 4,
-        "mal": 1,
-        "malSinMarcar": 0,
-        "precision": 0.8
-      }
-    },
-    "torcido-menos-7": {
-      "uuid": {
-        "bien": 2,
-        "mal": 3,
-        "malSinMarcar": 0,
-        "precision": 0.4
-      },
-      "rfc": {
-        "bien": 5,
-        "mal": 0,
-        "malSinMarcar": 0,
-        "precision": 1
-      },
-      "total": {
-        "bien": 5,
-        "mal": 0,
-        "malSinMarcar": 0,
-        "precision": 1
-      }
-    },
-    "ruido": {
       "uuid": {
         "bien": 3,
         "mal": 2,
@@ -108,12 +68,52 @@
         "precision": 0.8
       }
     },
+    "torcido-menos-7": {
+      "uuid": {
+        "bien": 3,
+        "mal": 2,
+        "malSinMarcar": 0,
+        "precision": 0.6
+      },
+      "rfc": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      },
+      "total": {
+        "bien": 5,
+        "mal": 0,
+        "malSinMarcar": 0,
+        "precision": 1
+      }
+    },
+    "ruido": {
+      "uuid": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "rfc": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      },
+      "total": {
+        "bien": 4,
+        "mal": 1,
+        "malSinMarcar": 0,
+        "precision": 0.8
+      }
+    },
     "torcido-y-ruido": {
       "uuid": {
-        "bien": 2,
-        "mal": 3,
+        "bien": 3,
+        "mal": 2,
         "malSinMarcar": 0,
-        "precision": 0.4
+        "precision": 0.6
       },
       "rfc": {
         "bien": 3,
@@ -150,10 +150,10 @@
     },
     "oscuro": {
       "uuid": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 5,
+        "mal": 0,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 1
       },
       "rfc": {
         "bien": 5,
@@ -172,7 +172,7 @@
       "uuid": {
         "bien": 2,
         "mal": 3,
-        "malSinMarcar": 0,
+        "malSinMarcar": 1,
         "precision": 0.4
       },
       "rfc": {
@@ -190,10 +190,10 @@
     },
     "baja-resolucion": {
       "uuid": {
-        "bien": 2,
-        "mal": 3,
-        "malSinMarcar": 0,
-        "precision": 0.4
+        "bien": 3,
+        "mal": 2,
+        "malSinMarcar": 1,
+        "precision": 0.6
       },
       "rfc": {
         "bien": 4,
@@ -202,10 +202,10 @@
         "precision": 0.8
       },
       "total": {
-        "bien": 5,
-        "mal": 0,
+        "bien": 4,
+        "mal": 1,
         "malSinMarcar": 0,
-        "precision": 1
+        "precision": 0.8
       }
     }
   },
@@ -221,37 +221,7 @@
   ],
   "fallos": [
     {
-      "caso": "tabla-1-torcido-3",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
-      "caso": "tabla-1-torcido-menos-7",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
-      "caso": "tabla-1-ruido",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
-      "caso": "tabla-1-torcido-y-ruido",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
       "caso": "tabla-1-sombra",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
-      "caso": "tabla-1-oscuro",
       "campos": [
         "uuid"
       ]
@@ -265,7 +235,7 @@
     {
       "caso": "tabla-1-baja-resolucion",
       "campos": [
-        "uuid"
+        "total"
       ]
     },
     {
@@ -275,13 +245,7 @@
       ]
     },
     {
-      "caso": "dos-columnas-1-torcido-y-ruido",
-      "campos": [
-        "uuid"
-      ]
-    },
-    {
-      "caso": "ficha-1-limpio",
+      "caso": "otro-orden-1-baja-resolucion",
       "campos": [
         "uuid"
       ]
@@ -340,7 +304,6 @@
     {
       "caso": "ficha-1-baja-resolucion",
       "campos": [
-        "uuid",
         "rfc"
       ]
     },
@@ -352,6 +315,12 @@
     },
     {
       "caso": "varias-paginas-1-torcido-menos-7",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "varias-paginas-1-torcido-y-ruido",
       "campos": [
         "uuid"
       ]
