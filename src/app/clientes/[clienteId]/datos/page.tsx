@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { IconoDescargar } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { Insignia } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { VERSION_AVISO } from "@/lib/aviso-privacidad";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCliente, getPerfil } from "@/lib/datos";
 import { DIAS_VIGENCIA_EXPORTACION, exportacionVigente } from "@/lib/eliminacion";
 import { fechaLarga, retencionPorAnio } from "@/lib/retencion";
 import { supabaseServidor } from "@/lib/supabase-servidor";
+import { PestanasCliente } from "../PestanasCliente";
 import { EliminarDatos } from "./EliminarDatos";
 
 export const metadata = { title: `Datos del cliente · ${NOMBRE_APP}` };
@@ -56,27 +64,61 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
     | undefined;
   const vigente = ultima ? exportacionVigente(ultima.ocurrido_en) : false;
 
+  const textoUltima = ultima
+    ? `Última exportación completa: ${fechaHora(ultima.ocurrido_en)}${ultima.usuario?.nombre ? `, por ${ultima.usuario.nombre}` : ""}.${
+        ultima.detalle?.archivos_faltantes
+          ? ` ${ultima.detalle.archivos_faltantes === 1 ? "1 archivo no se pudo" : `${ultima.detalle.archivos_faltantes} archivos no se pudieron`} leer del almacenamiento (están en la lista de LEEME.txt).`
+          : ""
+      }${vigente ? "" : ` Ya pasaron más de ${DIAS_VIGENCIA_EXPORTACION} días: para eliminar hay que exportar de nuevo.`}`
+    : "Aún no hay una exportación completa de este cliente.";
+  const avisoAlDia = aviso?.aviso_version === VERSION_AVISO;
+
   return (
     <AppShell active="/clientes">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">
-          <Link href="/clientes">Clientes</Link> / <Link href={`/clientes/${cliente.id}`}>{cliente.razonSocial}</Link> / Datos
-        </span>
-        <h1 className="m-0 text-[30px] font-bold">Datos de {cliente.razonSocial}</h1>
-        <span className="font-mono text-sm text-text-muted">{cliente.rfc}</span>
-      </header>
+      <EncabezadoPagina
+        migas={[
+          { etiqueta: "Clientes", href: "/clientes" },
+          { etiqueta: cliente.razonSocial, href: `/clientes/${cliente.id}` },
+          { etiqueta: "Datos" },
+        ]}
+        titulo={`Datos de ${cliente.razonSocial}`}
+        descripcion="Consulta su aviso de privacidad y cuánto tiempo hay que conservar sus facturas; exporta todo lo suyo o elimínalo al terminar la relación."
+      >
+        <span className="font-mono">{cliente.rfc}</span>
+      </EncabezadoPagina>
 
-      <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-6">
-        <h2 className="m-0 text-lg font-semibold">Aviso de privacidad</h2>
+      <PestanasCliente clienteId={cliente.id} activa="ajustes" conAjustes={puedeExportar} />
+
+      {!puedeExportar && (
+        <Aviso tono="info" titulo="Solo consulta">
+          La exportación la hacen el administrador o el contador, y solo el administrador puede eliminar los datos de un
+          cliente.
+        </Aviso>
+      )}
+
+      <Tarjeta
+        titulo="Aviso de privacidad"
+        acciones={
+          aviso?.aviso_version ? (
+            avisoAlDia ? (
+              <Insignia tono="exito">Aceptado</Insignia>
+            ) : (
+              <Insignia tono="aviso">Aceptó una versión anterior</Insignia>
+            )
+          ) : (
+            <Insignia tono="aviso">Sin aceptación registrada</Insignia>
+          )
+        }
+      >
         {aviso?.aviso_version ? (
-          <p className="m-0 text-[15px]">
+          <p className="m-0 text-body">
             Aceptó la versión <strong>{aviso.aviso_version}</strong>
             {aviso.aviso_aceptado_en ? ` el ${fechaHora(aviso.aviso_aceptado_en)}` : ""}
             {quienAcepto?.nombre ? `; lo registró ${quienAcepto.nombre}` : ""}.
             {aviso.aviso_version !== VERSION_AVISO && ` La versión vigente es ${VERSION_AVISO}: hay que pedir la aceptación de nuevo.`}
           </p>
         ) : (
-          <p className="m-0 text-[15px]">
+          <p className="m-0 text-body">
             No hay aceptación registrada del aviso de privacidad (el cliente se dio de alta antes de que se pidiera).
           </p>
         )}
@@ -84,97 +126,78 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           <Link href="/privacidad">Ver el aviso de privacidad</Link>
           {esAdmin && <> · <Link href="/arco">Solicitudes ARCO</Link></>}
         </p>
-      </section>
+      </Tarjeta>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-lg font-semibold">Retención de cinco años</h2>
-          <p className="m-0 text-sm text-text-muted">
-            Cada factura se conserva cinco años contados desde el 30 de abril del año siguiente al de su emisión (fecha
-            límite de la declaración anual). Antes de esa fecha no se puede borrar, salvo que el cliente lo pida al
-            terminar la relación.
-          </p>
-        </div>
+      <Tarjeta
+        titulo="Retención de cinco años"
+        descripcion="Cada factura se conserva cinco años contados desde el 30 de abril del año siguiente al de su emisión (fecha límite de la declaración anual). Antes de esa fecha no se puede borrar, salvo que el cliente lo pida al terminar la relación."
+        relleno={false}
+      >
         {retencion.length === 0 ? (
-          <p className="m-0 text-sm text-text-muted">Este cliente aún no tiene facturas.</p>
+          <EstadoVacio
+            compacto
+            titulo="Este cliente aún no tiene facturas"
+            descripcion="Cuando lleguen, aquí verás hasta cuándo hay que conservar las de cada año."
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-[15px]">
-              <thead>
-                <tr className="text-left text-[13px] text-text-muted">
-                  <th className="py-2 pr-3 font-semibold">Año de emisión</th>
-                  <th className="px-3 py-2 text-right font-semibold">Facturas</th>
-                  <th className="px-3 py-2 font-semibold">Conservar hasta</th>
-                  <th className="py-2 pl-3 font-semibold">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {retencion.map((r) => (
-                  <tr key={r.anio} className="border-t border-[#EEF1F4]">
-                    <td className="py-2 pr-3">{r.anio}</td>
-                    <td className="px-3 py-2 text-right">{r.facturas.toLocaleString("es-MX")}</td>
-                    <td className="px-3 py-2">{fechaLarga(r.vence)}</td>
-                    <td className="py-2 pl-3">{r.enRetencion ? "En retención" : "Retención vencida"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Tabla etiqueta="Retención de facturas por año de emisión" minAncho={520}>
+            <thead>
+              <tr>
+                <Th>Año de emisión</Th>
+                <Th alinear="derecha">Facturas</Th>
+                <Th>Conservar hasta</Th>
+                <Th>Estado</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {retencion.map((r) => (
+                <Fila key={r.anio}>
+                  <Td numero>{r.anio}</Td>
+                  <Td alinear="derecha" numero>{r.facturas.toLocaleString("es-MX")}</Td>
+                  <Td>{fechaLarga(r.vence)}</Td>
+                  <Td>
+                    {r.enRetencion ? <Insignia tono="info">En retención</Insignia> : <Insignia tono="neutro">Retención vencida</Insignia>}
+                  </Td>
+                </Fila>
+              ))}
+            </tbody>
+          </Tabla>
         )}
-      </section>
+      </Tarjeta>
 
       {puedeExportar && (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="m-0 text-lg font-semibold">Exportar todos los datos</h2>
-            <p className="m-0 text-sm text-text-muted">
-              Un archivo ZIP con las facturas y sus conceptos (CSV y Excel), el resumen de cada periodo, los archivos
-              originales{esAdmin ? " y la bitácora del cliente" : ""}. Puede tardar varios minutos si hay muchos archivos.
-              La exportación queda en la bitácora.
-            </p>
+        <Tarjeta
+          titulo="Exportar todos los datos"
+          descripcion={`Un archivo ZIP con las facturas y sus conceptos (CSV y Excel), el resumen de cada periodo, los archivos originales${esAdmin ? " y la bitácora del cliente" : ""}. Puede tardar varios minutos si hay muchos archivos. La exportación queda en la bitácora.`}
+        >
+          <div>
+            <BotonEnlace href={`/clientes/${cliente.id}/datos/exportar`} download icono={<IconoDescargar size={16} />}>
+              Descargar exportación completa (ZIP)
+            </BotonEnlace>
           </div>
-          <a
-            href={`/clientes/${cliente.id}/datos/exportar`}
-            download
-            className="inline-flex h-11 w-fit items-center rounded-lg bg-accent px-5 text-sm font-semibold text-white no-underline hover:bg-accent-hover"
-          >
-            Descargar exportación completa (ZIP)
-          </a>
-          {esAdmin && (
-            <p className="m-0 text-sm text-text-muted">
-              {ultima
-                ? `Última exportación completa: ${fechaHora(ultima.ocurrido_en)}${ultima.usuario?.nombre ? `, por ${ultima.usuario.nombre}` : ""}.${
-                    ultima.detalle?.archivos_faltantes
-                      ? ` ${ultima.detalle.archivos_faltantes} archivo(s) no se pudieron leer del almacenamiento (están listados en LEEME.txt).`
-                      : ""
-                  }${vigente ? "" : ` Ya pasaron más de ${DIAS_VIGENCIA_EXPORTACION} días: para eliminar hay que exportar de nuevo.`}`
-                : "Aún no hay una exportación completa de este cliente."}
-            </p>
-          )}
-        </section>
+          {esAdmin && <p className="m-0 text-sm text-text-muted">{textoUltima}</p>}
+        </Tarjeta>
       )}
 
       {esAdmin && (
-        <section className="flex flex-col gap-4 rounded-xl border border-[#B42318] bg-surface p-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="m-0 text-lg font-semibold">Eliminar los datos del cliente</h2>
-            <p className="m-0 text-sm text-text-muted">
-              Borra al cliente con sus archivos, facturas, periodos (también los cerrados), categorías propias y reglas.
-              No se puede deshacer. Requiere una exportación completa de los últimos {DIAS_VIGENCIA_EXPORTACION} días,
-              sin archivos ni cambios posteriores. En la bitácora queda quién lo hizo, cuándo, el motivo y cuánto se
-              borró.
-              {enRetencion > 0 &&
-                ` Hay ${enRetencion.toLocaleString("es-MX")} factura(s) en retención de cinco años: solo se borran si el cliente lo pidió al terminar la relación.`}
-            </p>
-          </div>
+        <>
+          <Aviso tono="aviso" titulo="Zona de cuidado: eliminar los datos del cliente">
+            Borra al cliente con sus archivos, facturas, periodos (también los cerrados), categorías propias y reglas. No se
+            puede deshacer. Requiere una exportación completa de los últimos {DIAS_VIGENCIA_EXPORTACION} días, sin archivos
+            ni cambios posteriores. En la bitácora queda quién lo hizo, cuándo, el motivo y cuánto se borró.
+            {enRetencion > 0 &&
+              ` Hay ${enRetencion === 1 ? "1 factura" : `${enRetencion.toLocaleString("es-MX")} facturas`} en retención de cinco años: solo se borran si el cliente lo pidió al terminar la relación.`}
+          </Aviso>
           <EliminarDatos
             clienteId={cliente.id}
             razonSocial={cliente.razonSocial}
             rfc={cliente.rfc}
             facturasEnRetencion={enRetencion}
             puedeEliminar={vigente}
+            diasVigencia={DIAS_VIGENCIA_EXPORTACION}
+            ultimaExportacion={textoUltima}
           />
-        </section>
+        </>
       )}
     </AppShell>
   );

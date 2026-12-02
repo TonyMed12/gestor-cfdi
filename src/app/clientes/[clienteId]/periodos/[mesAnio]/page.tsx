@@ -1,9 +1,15 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { Badge } from "@/components/Badge";
+import { IconoResumen } from "@/components/Iconos";
 import { Paginacion } from "@/components/Paginacion";
 import { TablaFacturas } from "@/components/TablaFacturas";
+import { Aviso } from "@/components/ui/Aviso";
+import { AyudaTermino } from "@/components/ui/Ayuda";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { InsigniaEstado } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
+import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCliente, getPerfil, getPeriodoCliente } from "@/lib/datos";
 import { describirCierre } from "@/lib/cierre";
@@ -18,6 +24,8 @@ export async function generateMetadata({ params }: Parametros) {
   const cliente = await getCliente(clienteId);
   return { title: `${nombreMes(mesAnio)} · ${cliente?.razonSocial ?? "Cliente"} · ${NOMBRE_APP}` };
 }
+
+const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 // Un periodo del cliente (C2): su estado, cuántas facturas tiene en cada estado de revisión y la lista de facturas.
 export default async function PeriodoClientePage({
@@ -36,74 +44,122 @@ export default async function PeriodoClientePage({
   // Solo administrador y contador actualizan facturas (RLS); el auxiliar no ve la consulta al SAT.
   const puedeEditar = perfil?.rol === "administrador" || perfil?.rol === "contador";
 
-  const tarjetas = [
-    { etiqueta: "Facturas", valor: periodo.facturas },
-    { etiqueta: "Por revisar", valor: periodo.conteo.porRevisar + periodo.conteo.porConfirmar },
-    { etiqueta: "Aprobadas", valor: periodo.conteo.aprobadas },
-    { etiqueta: "Excluidas", valor: periodo.conteo.excluidas },
-  ];
+  const mes = nombreMes(periodo.mesAnio);
+  const porRevisar = periodo.conteo.porRevisar + periodo.conteo.porConfirmar;
+  const abierto = periodo.estado === "abierto";
+  const hrefResumen = `/resumen?cliente=${cliente.id}&periodo=${periodo.mesAnio}`;
+  const hrefBandeja = `/bandeja?cliente=${cliente.id}&periodo=${periodo.mesAnio}`;
 
   return (
     <AppShell active="/clientes">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">
-          <Link href="/clientes">Clientes</Link> / <Link href={`/clientes/${cliente.id}`}>{cliente.razonSocial}</Link> /{" "}
-          <Link href={`/clientes/${cliente.id}/periodos`}>Periodos</Link> / {nombreMes(periodo.mesAnio)}
+      <EncabezadoPagina
+        migas={[
+          { etiqueta: "Clientes", href: "/clientes" },
+          { etiqueta: cliente.razonSocial, href: `/clientes/${cliente.id}` },
+          { etiqueta: "Periodos", href: `/clientes/${cliente.id}/periodos` },
+          { etiqueta: conMayuscula(mes) },
+        ]}
+        titulo={conMayuscula(mes)}
+        descripcion="Las facturas emitidas en este mes y en qué estado de revisión está cada una."
+        acciones={
+          <BotonEnlace href={hrefResumen} icono={<IconoResumen size={16} />}>
+            Ver resumen del periodo
+          </BotonEnlace>
+        }
+      >
+        <InsigniaEstado tipo="periodo" estado={periodo.estado} />
+        <span>
+          {cliente.razonSocial} · <span className="font-mono">{cliente.rfc}</span>
         </span>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="m-0 text-[30px] font-bold capitalize">{nombreMes(periodo.mesAnio)}</h1>
-          {periodo.estado === "abierto" ? <Badge variant="success">Abierto</Badge> : <Badge>Cerrado</Badge>}
-        </div>
-        <p className="m-0 text-[15px] text-text-muted">
-          {cliente.razonSocial} · <span className="font-mono text-sm">{cliente.rfc}</span>
-        </p>
-        {periodo.estado === "cerrado" && (
-          <p className="m-0 text-sm font-semibold">{describirCierre(periodo.cerradoEn, periodo.cerradoPor)}</p>
-        )}
-        <Link
-          href={`/resumen?cliente=${cliente.id}&periodo=${periodo.mesAnio}`}
-          className="mt-2 inline-flex h-10 w-fit items-center rounded-lg bg-accent px-4 text-sm font-semibold text-white no-underline hover:bg-accent-hover"
-        >
-          Ver resumen del periodo
-        </Link>
-      </header>
+        <AyudaTermino termino={abierto ? "periodo" : "periodoCerrado"} />
+      </EncabezadoPagina>
 
-      {puedeEditar && periodo.estado === "abierto" && (
-        <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5">
-          <h2 className="m-0 text-lg font-semibold">Consulta al SAT</h2>
-          <p className="m-0 text-sm text-text-muted">
-            Antes de cerrar el periodo, vuelve a consultar al SAT sus facturas para detectar cancelaciones. Las
-            canceladas salen del resumen con su motivo.
-          </p>
-          <ReconsultarPeriodo clienteId={cliente.id} mesAnio={periodo.mesAnio} />
-        </section>
+      <RecorridoProceso
+        actual="resumir"
+        enlaces={{ revisar: hrefBandeja, resumir: hrefResumen, cerrar: hrefResumen }}
+      />
+
+      {!abierto && (
+        <Aviso tono="info" titulo={describirCierre(periodo.cerradoEn, periodo.cerradoPor)}>
+          Cualquier cambio a sus facturas pide un motivo, que queda en la bitácora. Puedes consultarlas y descargar su resumen.
+        </Aviso>
       )}
 
-      <section aria-label="Facturas del periodo por estado" className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
-        {tarjetas.map((t) => (
-          <div key={t.etiqueta} className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-5">
-            <span className="text-sm text-text-muted">{t.etiqueta}</span>
-            <span className="text-[26px] font-bold">{t.valor}</span>
-          </div>
-        ))}
-      </section>
+      <RejillaCifras etiqueta="Facturas del periodo por estado">
+        <TarjetaCifra etiqueta="Facturas" valor={periodo.facturas} nota="Emitidas en este mes" />
+        <TarjetaCifra
+          etiqueta="Por revisar"
+          valor={porRevisar}
+          tono={porRevisar > 0 ? "aviso" : "neutro"}
+          nota={porRevisar > 0 ? "Esperan aprobación en la bandeja" : "Ninguna pendiente"}
+          href={porRevisar > 0 ? hrefBandeja : undefined}
+        />
+        <TarjetaCifra
+          etiqueta="Aprobadas"
+          valor={periodo.conteo.aprobadas}
+          tono={periodo.conteo.aprobadas > 0 ? "exito" : "neutro"}
+          nota="Cuentan para el resumen"
+        />
+        <TarjetaCifra etiqueta="Excluidas" valor={periodo.conteo.excluidas} nota="Fuera del resumen, con su motivo" />
+      </RejillaCifras>
 
-      <section className="flex flex-col rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-5 py-4.5">
-          <h2 className="m-0 text-lg font-semibold">Facturas del periodo</h2>
-          <p className="m-0 text-sm text-text-muted">
-            Todas las facturas emitidas en este mes, en cualquier estado de revisión.
-          </p>
-        </div>
+      {puedeEditar && abierto && (
+        <Tarjeta
+          titulo="Consulta al SAT"
+          descripcion="Antes de cerrar el periodo, vuelve a consultar al SAT sus facturas para detectar cancelaciones. Las canceladas salen del resumen con su motivo."
+          acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué es el estado ante el SAT?" alinear="derecha" />}
+        >
+          <ReconsultarPeriodo clienteId={cliente.id} mesAnio={periodo.mesAnio} />
+        </Tarjeta>
+      )}
+
+      <Tarjeta
+        titulo="Facturas del periodo"
+        descripcion="Todas las facturas emitidas en este mes, en cualquier estado de revisión."
+        relleno={false}
+      >
         {facturas.length > 0 ? (
           <>
             <TablaFacturas facturas={facturas} mostrarCliente={false} />
-            <Paginacion ruta={`/clientes/${cliente.id}/periodos/${periodo.mesAnio}`} pagina={pagina} />
+            <div className="border-t border-border">
+              <Paginacion ruta={`/clientes/${cliente.id}/periodos/${periodo.mesAnio}`} pagina={pagina} />
+            </div>
           </>
         ) : (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">Este periodo no tiene facturas.</p>
+          <EstadoVacio
+            icono={<IconoResumen size={22} />}
+            titulo={pagina.total > 0 ? "No hay facturas en esta página" : "Este periodo no tiene facturas"}
+            descripcion={
+              pagina.total > 0
+                ? undefined
+                : "Las facturas llegan aquí solas, según su fecha de emisión, cuando se suben a la ficha del cliente."
+            }
+            accion={
+              <BotonEnlace href={`/clientes/${cliente.id}/periodos${pagina.total > 0 ? `/${periodo.mesAnio}` : ""}`} variante="secundario">
+                {pagina.total > 0 ? "Volver a la primera página" : "Volver a los periodos"}
+              </BotonEnlace>
+            }
+          />
         )}
-      </section>
+      </Tarjeta>
+
+      {!abierto ? (
+        <SiguientePaso listo texto={`${conMayuscula(mes)} ya está cerrado`} detalle="Puedes consultar o descargar su resumen." href={hrefResumen} etiqueta="Ver el resumen" />
+      ) : porRevisar > 0 ? (
+        <SiguientePaso
+          texto={`Revisa ${porRevisar === 1 ? "la factura pendiente" : `las ${porRevisar} facturas pendientes`} de ${mes}`}
+          detalle="Un periodo no se puede cerrar con facturas por revisar."
+          href={hrefBandeja}
+          etiqueta="Ir a la bandeja de revisión"
+        />
+      ) : (
+        <SiguientePaso
+          texto={`Mira el resumen de ${mes}`}
+          detalle="Ahí ves los totales por categoría, exportas y cierras el periodo."
+          href={hrefResumen}
+          etiqueta="Ir al resumen del periodo"
+        />
+      )}
     </AppShell>
   );
 }

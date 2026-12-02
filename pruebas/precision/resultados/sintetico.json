@@ -1,48 +1,48 @@
 {
   "conjunto": "sintetico",
   "aviso": "Conjunto SINTÉTICO (PDF de prueba convertidos en imagen con defectos simulados). No sustituye la medición con escaneos reales.",
-  "fecha": "2026-12-02T05:54:57.414Z",
+  "fecha": "2026-12-02T15:31:21.748Z",
   "equipo": "AMD Ryzen 5 8645HS w/ Radeon 760M Graphics · 12 núcleos · 15 GB · Node v22.23.0",
   "umbral": 0.95,
-  "casos": 60,
-  "segundosPorCaso": 4.7,
-  "segundosCasoMasLento": 27,
+  "casos": 105,
+  "segundosPorCaso": 4.4,
+  "segundosCasoMasLento": 31.7,
   "legibles": {
     "uuid": {
-      "bien": 30,
-      "mal": 15,
-      "malSinMarcar": 2,
-      "precision": 0.667
+      "bien": 65,
+      "mal": 25,
+      "malSinMarcar": 1,
+      "precision": 0.722
     },
     "rfc": {
-      "bien": 38,
-      "mal": 7,
-      "malSinMarcar": 2,
-      "precision": 0.844
+      "bien": 75,
+      "mal": 15,
+      "malSinMarcar": 0,
+      "precision": 0.833
     },
     "total": {
-      "bien": 38,
-      "mal": 7,
+      "bien": 81,
+      "mal": 9,
       "malSinMarcar": 0,
-      "precision": 0.844
+      "precision": 0.9
     }
   },
   "porGrupo": {
     "limpio": {
       "uuid": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
       },
       "rfc": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
       },
       "total": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
@@ -50,39 +50,39 @@
     },
     "torcido-3": {
       "uuid": {
-        "bien": 3,
+        "bien": 8,
         "mal": 2,
         "malSinMarcar": 0,
-        "precision": 0.6
+        "precision": 0.8
       },
       "rfc": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 8,
+        "mal": 2,
         "malSinMarcar": 0,
         "precision": 0.8
       },
       "total": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       }
     },
     "torcido-menos-7": {
       "uuid": {
-        "bien": 3,
+        "bien": 8,
         "mal": 2,
         "malSinMarcar": 0,
-        "precision": 0.6
+        "precision": 0.8
       },
       "rfc": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
       },
       "total": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
@@ -90,79 +90,79 @@
     },
     "ruido": {
       "uuid": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       },
       "rfc": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       },
       "total": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       }
     },
     "torcido-y-ruido": {
       "uuid": {
-        "bien": 3,
-        "mal": 2,
+        "bien": 7,
+        "mal": 3,
         "malSinMarcar": 0,
-        "precision": 0.6
+        "precision": 0.7
       },
       "rfc": {
-        "bien": 3,
-        "mal": 2,
-        "malSinMarcar": 1,
-        "precision": 0.6
+        "bien": 7,
+        "mal": 3,
+        "malSinMarcar": 0,
+        "precision": 0.7
       },
       "total": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       }
     },
     "sombra": {
       "uuid": {
-        "bien": 2,
-        "mal": 3,
+        "bien": 4,
+        "mal": 6,
         "malSinMarcar": 0,
         "precision": 0.4
       },
       "rfc": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 7,
+        "mal": 3,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.7
       },
       "total": {
-        "bien": 3,
-        "mal": 2,
+        "bien": 7,
+        "mal": 3,
         "malSinMarcar": 0,
-        "precision": 0.6
+        "precision": 0.7
       }
     },
     "oscuro": {
       "uuid": {
-        "bien": 5,
-        "mal": 0,
+        "bien": 9,
+        "mal": 1,
         "malSinMarcar": 0,
-        "precision": 1
+        "precision": 0.9
       },
       "rfc": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
       },
       "total": {
-        "bien": 5,
+        "bien": 10,
         "mal": 0,
         "malSinMarcar": 0,
         "precision": 1
@@ -170,42 +170,42 @@
     },
     "desenfoque-leve": {
       "uuid": {
-        "bien": 2,
-        "mal": 3,
+        "bien": 4,
+        "mal": 6,
         "malSinMarcar": 1,
         "precision": 0.4
       },
       "rfc": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 8,
+        "mal": 2,
         "malSinMarcar": 0,
         "precision": 0.8
       },
       "total": {
-        "bien": 4,
-        "mal": 1,
+        "bien": 8,
+        "mal": 2,
         "malSinMarcar": 0,
         "precision": 0.8
       }
     },
     "baja-resolucion": {
       "uuid": {
-        "bien": 3,
-        "mal": 2,
-        "malSinMarcar": 1,
+        "bien": 6,
+        "mal": 4,
+        "malSinMarcar": 0,
         "precision": 0.6
       },
       "rfc": {
-        "bien": 4,
-        "mal": 1,
-        "malSinMarcar": 1,
-        "precision": 0.8
+        "bien": 6,
+        "mal": 4,
+        "malSinMarcar": 0,
+        "precision": 0.6
       },
       "total": {
-        "bien": 4,
+        "bien": 9,
         "mal": 1,
         "malSinMarcar": 0,
-        "precision": 0.8
+        "precision": 0.9
       }
     }
   },
@@ -239,6 +239,30 @@
       ]
     },
     {
+      "caso": "tabla-2-torcido-y-ruido",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-2-sombra",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-2-oscuro",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "tabla-2-desenfoque-leve",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
       "caso": "otro-orden-1-torcido-y-ruido",
       "campos": [
         "rfc"
@@ -248,6 +272,43 @@
       "caso": "otro-orden-1-baja-resolucion",
       "campos": [
         "uuid"
+      ]
+    },
+    {
+      "caso": "otro-orden-2-sombra",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "otro-orden-2-desenfoque-leve",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontró el folio fiscal (UUID)"
+    },
+    {
+      "caso": "otro-orden-2-baja-resolucion",
+      "campos": [
+        "uuid",
+        "rfc"
+      ]
+    },
+    {
+      "caso": "dos-columnas-2-sombra",
+      "campos": [
+        "uuid",
+        "rfc",
+        "total"
+      ],
+      "sinFactura": "No se encontraron los RFC del emisor y del receptor"
+    },
+    {
+      "caso": "dos-columnas-2-baja-resolucion",
+      "campos": [
+        "rfc"
       ]
     },
     {
@@ -308,6 +369,25 @@
       ]
     },
     {
+      "caso": "ficha-2-torcido-3",
+      "campos": [
+        "rfc"
+      ]
+    },
+    {
+      "caso": "ficha-2-torcido-y-ruido",
+      "campos": [
+        "rfc"
+      ]
+    },
+    {
+      "caso": "ficha-2-baja-resolucion",
+      "campos": [
+        "uuid",
+        "rfc"
+      ]
+    },
+    {
       "caso": "varias-paginas-1-torcido-3",
       "campos": [
         "uuid"
@@ -340,6 +420,18 @@
     },
     {
       "caso": "varias-paginas-1-baja-resolucion",
+      "campos": [
+        "uuid"
+      ]
+    },
+    {
+      "caso": "varias-paginas-2-sombra",
+      "campos": [
+        "rfc"
+      ]
+    },
+    {
+      "caso": "varias-paginas-2-desenfoque-leve",
       "campos": [
         "uuid"
       ]

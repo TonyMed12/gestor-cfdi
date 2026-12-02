@@ -1,5 +1,11 @@
-import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { IconoBasura } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { Insignia } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { describirConteos, type ConteosEliminacion } from "@/lib/eliminacion";
@@ -10,6 +16,8 @@ export const metadata = { title: `Clientes eliminados · ${NOMBRE_APP}` };
 
 const fechaHora = (iso: string) =>
   new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
+
+const MIGAS = [{ etiqueta: "Clientes", href: "/clientes" }, { etiqueta: "Eliminados" }];
 
 type Eliminacion = {
   id: string;
@@ -33,8 +41,22 @@ export default async function ClientesEliminadosPage() {
   if (perfil?.rol !== "administrador") {
     return (
       <AppShell active="/clientes">
-        <h1 className="m-0 text-[30px] font-bold">Clientes eliminados</h1>
-        <p className="m-0 text-[15px] text-text-muted">Solo el administrador puede consultar este registro.</p>
+        <EncabezadoPagina
+          migas={MIGAS}
+          titulo="Clientes eliminados"
+          descripcion="El registro de los clientes cuyos datos se borraron."
+        />
+        <Aviso
+          tono="info"
+          titulo="Solo el administrador puede consultar este registro"
+          accion={
+            <BotonEnlace href="/clientes" variante="secundario" tamano="sm">
+              Volver a clientes
+            </BotonEnlace>
+          }
+        >
+          Si necesitas un dato de un cliente eliminado, pídeselo al administrador del despacho.
+        </Aviso>
       </AppShell>
     );
   }
@@ -45,76 +67,102 @@ export default async function ClientesEliminadosPage() {
     .order("iniciada_en", { ascending: false })
     .limit(200);
   const eliminaciones = (data ?? []) as unknown as Eliminacion[];
+  const aMedias = eliminaciones.filter((e) => e.estado !== "terminada").length;
 
   return (
     <AppShell active="/clientes">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">
-          <Link href="/clientes">Clientes</Link> / Eliminados
-        </span>
-        <h1 className="m-0 text-[30px] font-bold">Clientes eliminados</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Clientes cuyos datos se borraron al terminar la relación. De ellos solo queda este registro y la bitácora.
-        </p>
-      </header>
+      <EncabezadoPagina
+        migas={MIGAS}
+        titulo="Clientes eliminados"
+        descripcion="Consulta qué clientes se borraron al terminar la relación, quién lo hizo y por qué. De ellos solo queda este registro y la bitácora."
+      />
 
       {error ? (
-        <p role="alert" className="m-0 rounded-xl border border-border bg-surface p-6 text-[15px]">
-          No se pudo leer el registro. Si es la primera vez, falta ejecutar supabase/39-eliminar-datos-y-retencion.sql.
-        </p>
+        <Aviso tono="error" titulo="No se pudo leer el registro">
+          Vuelve a cargar la página. Si es la primera vez que se usa, falta ejecutar en la base el script
+          supabase/39-eliminar-datos-y-retencion.sql.
+        </Aviso>
       ) : (
-        <section className="flex flex-col rounded-xl border border-border bg-surface">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-[15px]">
-              <thead>
-                <tr className="text-left text-[13px] text-text-muted">
-                  <th className="px-5 py-3.5 font-semibold">Cliente</th>
-                  <th className="px-3 py-3.5 font-semibold">Cuándo y quién</th>
-                  <th className="px-3 py-3.5 font-semibold">Motivo</th>
-                  <th className="px-3 py-3.5 font-semibold">Qué se borró</th>
-                  <th className="px-5 py-3.5 font-semibold">Archivos originales</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eliminaciones.map((e) => (
-                  <tr key={e.id} className="border-t border-[#EEF1F4] align-top">
-                    <td className="px-5 py-3">
-                      <span className="block font-semibold">{e.razon_social}</span>
-                      <span className="font-mono text-[13px] text-text-muted">{e.rfc}</span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <span className="block whitespace-nowrap">{fechaHora(e.iniciada_en)}</span>
-                      <span className="text-[13px] text-text-muted">{e.usuario?.nombre ?? "—"}</span>
-                    </td>
-                    <td className="px-3 py-3 text-[14px]">
-                      {e.a_solicitud_del_cliente ? "A solicitud del cliente. " : ""}
-                      {e.motivo ?? (e.a_solicitud_del_cliente ? "" : "—")}
-                      {e.facturas_en_retencion > 0 && (
-                        <span className="block text-[13px] text-text-muted">
-                          {e.facturas_en_retencion.toLocaleString("es-MX")} factura(s) estaban en retención de cinco años.
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 text-[14px]">{describirConteos(e.conteos)}</td>
-                    <td className="px-5 py-3 text-[14px]">
-                      {e.estado === "terminada" ? (
-                        `${(e.archivos_borrados ?? 0).toLocaleString("es-MX")} borrados del almacenamiento`
-                      ) : (
-                        <span className="flex flex-col gap-2">
-                          <span>Faltan {(e.rutas_pendientes?.length ?? 0).toLocaleString("es-MX")} por borrar del almacenamiento.</span>
-                          <ReintentarArchivos eliminacionId={e.id} />
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {eliminaciones.length === 0 && (
-            <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">No se han eliminado clientes.</p>
+        <>
+          {aMedias > 0 && (
+            <Aviso
+              tono="aviso"
+              titulo={
+                aMedias === 1
+                  ? "Una eliminación quedó a medias: faltan archivos por borrar"
+                  : `${aMedias} eliminaciones quedaron a medias: faltan archivos por borrar`
+              }
+            >
+              Los datos ya no están en la base, pero algunos archivos originales siguen en el almacenamiento. Usa «Borrar
+              los archivos pendientes» en su fila.
+            </Aviso>
           )}
-        </section>
+          <Tarjeta titulo={`Registro de eliminaciones (${eliminaciones.length})`} relleno={false}>
+            {eliminaciones.length === 0 ? (
+              <EstadoVacio
+                icono={<IconoBasura size={22} />}
+                titulo="No se ha eliminado ningún cliente"
+                descripcion="Cuando se borren los datos de un cliente (desde su ficha, en «Ajustes y datos»), aquí quedará la constancia."
+              />
+            ) : (
+              <Tabla etiqueta="Clientes eliminados" minAncho={880}>
+                <thead>
+                  <tr>
+                    <Th>Cliente</Th>
+                    <Th>Cuándo y quién</Th>
+                    <Th>Motivo</Th>
+                    <Th>Qué se borró</Th>
+                    <Th>Archivos originales</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eliminaciones.map((e) => (
+                    <Fila key={e.id} className="align-top">
+                      <Td className="align-top">
+                        <span className="block font-semibold">{e.razon_social}</span>
+                        <span className="font-mono text-small text-text-muted">{e.rfc}</span>
+                      </Td>
+                      <Td className="align-top">
+                        <span className="block whitespace-nowrap">{fechaHora(e.iniciada_en)}</span>
+                        <span className="text-small text-text-muted">{e.usuario?.nombre ?? "—"}</span>
+                      </Td>
+                      <Td className="align-top text-sm">
+                        {e.a_solicitud_del_cliente ? "A solicitud del cliente. " : ""}
+                        {e.motivo ?? (e.a_solicitud_del_cliente ? "" : "—")}
+                        {e.facturas_en_retencion > 0 && (
+                          <span className="block text-small text-text-muted">
+                            {e.facturas_en_retencion === 1
+                              ? "1 factura estaba"
+                              : `${e.facturas_en_retencion.toLocaleString("es-MX")} facturas estaban`}{" "}
+                            en retención de cinco años.
+                          </span>
+                        )}
+                      </Td>
+                      <Td className="align-top text-sm">{describirConteos(e.conteos)}</Td>
+                      <Td className="align-top text-sm">
+                        {e.estado === "terminada" ? (
+                          <span className="flex flex-col items-start gap-1.5">
+                            <Insignia tono="exito">Borrados</Insignia>
+                            <span className="text-small text-text-muted">
+                              {(e.archivos_borrados ?? 0).toLocaleString("es-MX")} del almacenamiento
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="flex flex-col items-start gap-2">
+                            <Insignia tono="aviso">
+                              Faltan {(e.rutas_pendientes?.length ?? 0).toLocaleString("es-MX")} por borrar
+                            </Insignia>
+                            <ReintentarArchivos eliminacionId={e.id} cliente={e.razon_social} />
+                          </span>
+                        )}
+                      </Td>
+                    </Fila>
+                  ))}
+                </tbody>
+              </Tabla>
+            )}
+          </Tarjeta>
+        </>
       )}
     </AppShell>
   );

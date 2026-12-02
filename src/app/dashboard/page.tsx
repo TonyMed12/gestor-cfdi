@@ -1,208 +1,340 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { IconoBuscar, IconoCarpeta, IconoFlechaDerecha } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { CampoTexto } from "@/components/ui/Campo";
+import { Insignia } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { SiguientePaso } from "@/components/ui/Recorrido";
+import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
+import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
 import { contarPorCliente } from "@/lib/faltantes";
 import { getFaltantes } from "@/lib/faltantes-datos";
-import { getPeriodoActual } from "@/lib/mock-data";
 import type { Cliente } from "@/lib/types";
 
 export const metadata = { title: `Tablero · ${NOMBRE_APP}` };
 
-const armarResumen = (clientes: Cliente[], sinCliente: number) => {
-  const conError = clientes.reduce((s, c) => s + c.conError, 0);
-  const faltantes = clientes.reduce((s, c) => s + c.faltantes, 0);
-  return [
-    {
-      label: "Archivos sin leer",
-      valor: clientes.reduce((s, c) => s + c.sinLeer, 0),
-      nota: "Recibidos o en lectura",
-    },
-    {
-      label: "Por revisar",
-      valor: clientes.reduce((s, c) => s + c.porRevisar, 0),
-      nota: "Esperan tu aprobación",
-      destacado: true,
-    },
-    {
-      label: "Con error",
-      valor: conError,
-      nota: conError > 0 ? "Revisa el motivo en cada cliente" : "Todo se pudo leer",
-    },
-    {
-      label: "Sin cliente",
-      valor: sinCliente,
-      nota: sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente",
-      href: "/entrada",
-      destacado: sinCliente > 0,
-    },
-    {
-      // I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento (docs/19-faltantes-avisos-y-anomalias.md).
-      label: "Faltantes",
-      valor: faltantes,
-      nota: faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento",
-      destacado: faltantes > 0,
-    },
-  ];
+// Mes en curso en hora del centro de México, por ejemplo «diciembre 2026».
+const mesEnCurso = () =>
+  new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "America/Mexico_City" })
+    .format(new Date())
+    .replace(" de ", " ");
+
+const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n.toLocaleString("es-MX")} ${varios}`);
+
+const sinAcentos = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+type Tarea = { clave: string; texto: string; detalle: string; href: string; etiqueta: string };
+
+// Destino de un pendiente: si es de un solo cliente, su ficha; si son varios, la tabla de clientes de esta página.
+const destino = (clientes: Cliente[], campo: "sinLeer" | "conError" | "faltantes", ruta: (c: Cliente) => string) => {
+  const con = clientes.filter((c) => c[campo] > 0);
+  return { href: con.length === 1 ? ruta(con[0]) : "#clientes", unico: con.length === 1 ? con[0] : undefined, cuantos: con.length };
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
   const perfil = await getPerfil();
   const [clientesBase, sinCliente, { faltantes, fallos }] = await Promise.all([getClientes(), getArchivosSinCliente(), getFaltantes()]);
   // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
   const faltantesPorCliente = contarPorCliente(faltantes);
   const clientes = clientesBase.map((c) => ({ ...c, faltantes: faltantesPorCliente.get(c.id) ?? 0 }));
-  const resumen = armarResumen(clientes, sinCliente.length);
+
+  const total = {
+    sinLeer: clientes.reduce((s, c) => s + c.sinLeer, 0),
+    porRevisar: clientes.reduce((s, c) => s + c.porRevisar, 0),
+    conError: clientes.reduce((s, c) => s + c.conError, 0),
+    faltantes: clientes.reduce((s, c) => s + c.faltantes, 0),
+    sinCliente: sinCliente.length,
+  };
+  const aSinLeer = destino(clientes, "sinLeer", (c) => `/clientes/${c.id}#archivos`);
+  const aConError = destino(clientes, "conError", (c) => `/clientes/${c.id}?estado=error#archivos`);
+  const aFaltantes = destino(clientes, "faltantes", (c) => `/clientes/${c.id}/faltantes`);
+  const donde = (d: { unico?: Cliente; cuantos: number }) =>
+    d.unico ? `De ${d.unico.razonSocial}.` : `De ${cuantos(d.cuantos, "cliente", "clientes")}: están marcados en la tabla de abajo.`;
+
+  // Qué hacer hoy, en el orden del proceso: primero lo que no se pudo recibir o leer, luego revisar, luego pedir lo que falta.
+  const tareas: Tarea[] = [];
+  if (total.conError > 0) {
+    tareas.push({
+      clave: "error",
+      texto: `Resuelve ${cuantos(total.conError, "archivo con error", "archivos con error")}`,
+      detalle: `No se pudieron leer. ${donde(aConError)} Junto a cada archivo está el motivo.`,
+      href: aConError.href,
+      etiqueta: aConError.unico ? "Ver los archivos con error" : "Ver en qué clientes",
+    });
+  }
+  if (total.sinCliente > 0) {
+    tareas.push({
+      clave: "sin-cliente",
+      texto: `Ubica ${cuantos(total.sinCliente, "factura sin cliente", "facturas sin cliente")}`,
+      detalle: "Su RFC no coincide con ningún cliente dado de alta. Revisa el motivo en la bandeja de entrada.",
+      href: "/entrada",
+      etiqueta: "Ir a la bandeja de entrada",
+    });
+  }
+  if (total.porRevisar > 0) {
+    tareas.push({
+      clave: "revisar",
+      texto: `Revisa ${cuantos(total.porRevisar, "factura pendiente", "facturas pendientes")}`,
+      detalle: "Ya se leyeron y esperan tu aprobación. Nada entra al resumen sin aprobarse.",
+      href: "/bandeja",
+      etiqueta: "Ir a la bandeja de revisión",
+    });
+  }
+  if (total.sinLeer > 0) {
+    tareas.push({
+      clave: "sin-leer",
+      texto: `Da seguimiento a ${cuantos(total.sinLeer, "archivo sin leer", "archivos sin leer")}`,
+      detalle: `Están recibidos o en lectura. ${donde(aSinLeer)} Si alguno se quedó atorado, usa «Reintentar» en su fila.`,
+      href: aSinLeer.href,
+      etiqueta: aSinLeer.unico ? "Ver sus archivos" : "Ver en qué clientes",
+    });
+  }
+  if (total.faltantes > 0) {
+    tareas.push({
+      clave: "faltantes",
+      texto: `Pide ${cuantos(total.faltantes, "documento faltante", "documentos faltantes")}`,
+      detalle: `${donde(aFaltantes)} En la lista de faltantes de cada cliente está el aviso listo para mandárselo.`,
+      href: aFaltantes.href,
+      etiqueta: aFaltantes.unico ? "Ver sus faltantes" : "Ver en qué clientes",
+    });
+  }
+
+  // Buscador de la tabla: por nombre o RFC, sin distinguir mayúsculas ni acentos.
+  const busqueda = (q ?? "").trim();
+  const visibles = busqueda
+    ? clientes.filter((c) => sinAcentos(`${c.razonSocial} ${c.rfc}`).includes(sinAcentos(busqueda)))
+    : clientes;
+  const puedeCrear = perfil?.rol === "administrador" || perfil?.rol === "contador";
 
   return (
     <AppShell active="/dashboard">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">
-            {perfil?.despacho || "Sin despacho"} · Periodo abierto: {getPeriodoActual()}
-          </span>
-          <h1 className="m-0 text-[30px] font-bold">
-            Pendientes por cliente
-          </h1>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#DCE3EA] font-semibold">
-            {(perfil?.nombre ?? "").slice(0, 2).toUpperCase()}
-          </span>
-          <div className="flex flex-col">
-            <span className="font-semibold">{perfil?.nombre}</span>
-            <span className="text-text-muted capitalize">{perfil?.rol}</span>
-          </div>
-        </div>
-      </header>
-
-      <section
-        aria-label="Resumen de pendientes"
-        className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4"
-      >
-        {resumen.map((r) => {
-          const tarjeta = (
-            <div className="flex h-full flex-col gap-1.5 rounded-xl border border-border bg-surface p-5">
-              <span className="text-sm text-text-muted">{r.label}</span>
-              <span className={`text-[32px] font-bold ${r.destacado ? "text-warn-soft-text" : ""}`}>
-                {r.valor}
-              </span>
-              <span className="text-[13px] text-text-muted">{r.nota}</span>
-            </div>
-          );
-          return r.href ? (
-            <Link key={r.label} href={r.href} className="no-underline">{tarjeta}</Link>
-          ) : (
-            <div key={r.label}>{tarjeta}</div>
-          );
-        })}
-      </section>
+      <EncabezadoPagina
+        contexto={`${perfil?.despacho || "Sin despacho"} · Mes en curso: ${mesEnCurso()}`}
+        titulo="Tablero"
+        descripcion="Mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy."
+      />
 
       {fallos.length > 0 && (
-        <p role="status" className="m-0 rounded-lg border border-border bg-warn-soft px-4 py-2.5 text-sm text-warn-soft-text">
-          La cuenta de faltantes está incompleta: no se pudo consultar una parte ({fallos.join(", ")}).
-        </p>
+        <Aviso tono="aviso" titulo="La cuenta de faltantes está incompleta">
+          No se pudo consultar una parte ({fallos.join(", ")}). Vuelve a cargar la página en unos minutos; si sigue igual,
+          avisa al administrador.
+        </Aviso>
       )}
 
-      <section className="flex flex-col rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4.5">
-          <h2 className="m-0 text-lg font-semibold">Clientes asignados</h2>
-          <label className="flex items-center gap-2 text-sm text-text-muted">
-            Buscar
-            <input
-              type="search"
-              placeholder="Nombre o RFC"
-              className="h-10 w-55 rounded-lg border border-[#C9D1DA] px-3"
-            />
-          </label>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-[15px]">
-            <thead>
-              <tr className="text-left text-[13px] text-text-muted">
-                <th className="px-5 py-3 font-semibold">Cliente</th>
-                <th className="px-3 py-3 font-semibold">RFC</th>
-                <th className="px-3 py-3 text-right font-semibold">
-                  Sin leer
-                </th>
-                <th className="px-3 py-3 text-right font-semibold">
-                  Por revisar
-                </th>
-                <th className="px-3 py-3 text-right font-semibold">
-                  Con error
-                </th>
-                <th className="px-3 py-3 text-right font-semibold">
-                  Faltantes
-                </th>
-                <th className="px-5 py-3">
-                  <span className="sr-only">Acción</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {clientes.map((c, i) => {
-                const alDia =
-                  c.sinLeer + c.porRevisar + c.conError + c.faltantes === 0;
-                return (
-                  <tr
-                    key={c.id}
-                    className={`border-t border-[#EEF1F4] ${
-                      i === 0 ? "bg-[#F3FAF8]" : ""
-                    }`}
-                  >
-                    <td className="px-5 py-3.5 font-semibold">
-                      {c.razonSocial}
-                    </td>
-                    <td className="px-3 py-3.5 font-mono text-sm">
-                      {c.rfc}
-                    </td>
-                    <td className="px-3 py-3.5 text-right">{c.sinLeer}</td>
-                    <td className="px-3 py-3.5 text-right">
-                      {c.porRevisar}
-                    </td>
-                    <td className="px-3 py-3.5 text-right">{c.conError}</td>
-                    <td className="px-3 py-3.5 text-right">
-                      {c.faltantes > 0 ? (
-                        <Link href={`/clientes/${c.id}/faltantes`} className="font-semibold" title="Ver la lista de faltantes y avisar al cliente">
-                          {c.faltantes}
-                        </Link>
-                      ) : (
-                        c.faltantes
-                      )}
-                    </td>
-                    <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                      {alDia ? (
-                        <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-soft-text">
-                          Al día
-                        </span>
-                      ) : i === 0 ? (
-                        <Link
-                          href={`/clientes/${c.id}`}
-                          className="inline-flex h-10 items-center rounded-lg bg-accent px-3.5 text-sm font-semibold text-white no-underline hover:bg-accent-hover"
-                        >
-                          Abrir repositorio
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/clientes/${c.id}`}
-                          className="text-sm font-semibold"
-                        >
-                          Abrir
-                        </Link>
-                      )}
-                    </td>
+      <RejillaCifras etiqueta="Resumen de pendientes">
+        <TarjetaCifra
+          etiqueta="Archivos sin leer"
+          valor={total.sinLeer}
+          tono={total.sinLeer > 0 ? "aviso" : "neutro"}
+          nota={total.sinLeer > 0 ? "Recibidos o en lectura" : "Todo lo recibido ya se leyó"}
+          href={total.sinLeer > 0 ? aSinLeer.href : undefined}
+        />
+        <TarjetaCifra
+          etiqueta="Por revisar"
+          valor={total.porRevisar}
+          tono={total.porRevisar > 0 ? "aviso" : "neutro"}
+          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas por revisar"}
+          href="/bandeja"
+        />
+        <TarjetaCifra
+          etiqueta="Con error"
+          valor={total.conError}
+          tono={total.conError > 0 ? "error" : "neutro"}
+          nota={total.conError > 0 ? "Revisa el motivo en cada cliente" : "Todo se pudo leer"}
+          href={total.conError > 0 ? aConError.href : undefined}
+        />
+        <TarjetaCifra
+          etiqueta="Sin cliente"
+          valor={total.sinCliente}
+          tono={total.sinCliente > 0 ? "aviso" : "neutro"}
+          nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
+          href="/entrada"
+        />
+        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento (docs/19-faltantes-avisos-y-anomalias.md). */}
+        <TarjetaCifra
+          etiqueta="Faltantes"
+          valor={total.faltantes}
+          tono={total.faltantes > 0 ? "aviso" : "neutro"}
+          nota={total.faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento"}
+          href={total.faltantes > 0 ? aFaltantes.href : undefined}
+        />
+      </RejillaCifras>
+
+      {tareas.length > 0 && (
+        <Tarjeta titulo="Qué hacer hoy" descripcion="En el orden en que conviene hacerlo." relleno={false}>
+          <ol className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
+            {tareas.map((t, i) => (
+              <li key={t.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-small font-semibold text-text-muted"
+                >
+                  {i + 1}
+                </span>
+                <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
+                  <span className="text-body font-semibold">{t.texto}</span>
+                  <span className="text-sm text-text-muted">{t.detalle}</span>
+                </div>
+                <BotonEnlace href={t.href} variante="secundario" tamano="sm" iconoFinal={<IconoFlechaDerecha size={16} />}>
+                  {t.etiqueta}
+                </BotonEnlace>
+              </li>
+            ))}
+          </ol>
+        </Tarjeta>
+      )}
+
+      <Tarjeta
+        id="clientes"
+        titulo="Pendientes por cliente"
+        descripcion="Abre un cliente para ver sus archivos. El número de faltantes lleva a la lista para avisarle."
+        relleno={false}
+      >
+        {clientes.length === 0 ? (
+          <EstadoVacio
+            icono={<IconoCarpeta size={22} />}
+            titulo="Aún no hay clientes"
+            descripcion={
+              puedeCrear
+                ? "Da de alta al primer cliente para empezar a recibir sus facturas."
+                : "Cuando el administrador o el contador den de alta clientes y te los asignen, aparecerán aquí."
+            }
+            accion={puedeCrear ? <BotonEnlace href="/clientes">Agregar el primer cliente</BotonEnlace> : undefined}
+          />
+        ) : (
+          <>
+            <form action="/dashboard#clientes" method="get" role="search" className="flex flex-wrap items-end gap-2 border-b border-border px-5 py-4">
+              <CampoTexto
+                id="buscar-cliente"
+                name="q"
+                type="search"
+                etiqueta="Buscar cliente"
+                placeholder="Nombre o RFC"
+                defaultValue={busqueda}
+                claseCampo="w-full sm:w-[280px]"
+              />
+              <Boton type="submit" variante="secundario" icono={<IconoBuscar size={16} />}>
+                Buscar
+              </Boton>
+              {busqueda && (
+                <BotonEnlace href="/dashboard#clientes" variante="sutil">
+                  Quitar búsqueda
+                </BotonEnlace>
+              )}
+            </form>
+            {visibles.length === 0 ? (
+              <EstadoVacio
+                compacto
+                icono={<IconoBuscar size={22} />}
+                titulo={`Ningún cliente coincide con «${busqueda}»`}
+                descripcion="Revisa que el nombre o el RFC estén bien escritos."
+                accion={
+                  <BotonEnlace href="/dashboard#clientes" variante="secundario">
+                    Quitar búsqueda
+                  </BotonEnlace>
+                }
+              />
+            ) : (
+              <Tabla etiqueta="Pendientes por cliente" minAncho={780}>
+                <thead>
+                  <tr>
+                    <Th>Cliente</Th>
+                    <Th>RFC</Th>
+                    <Th alinear="derecha">Sin leer</Th>
+                    <Th alinear="derecha">Por revisar</Th>
+                    <Th alinear="derecha">Con error</Th>
+                    <Th alinear="derecha">Faltantes</Th>
+                    <Th>Situación</Th>
+                    <ThAcciones />
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {clientes.length === 0 && (
-            <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">
-              Aún no hay clientes.
-            </p>
-          )}
-        </div>
-      </section>
+                </thead>
+                <tbody>
+                  {visibles.map((c) => {
+                    const pendientes = c.sinLeer + c.porRevisar + c.conError + c.faltantes;
+                    return (
+                      <Fila key={c.id}>
+                        <Td>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <Link href={`/clientes/${c.id}`} className="font-semibold text-text hover:text-accent-hover">
+                              {c.razonSocial}
+                            </Link>
+                            {c.activo === false && <Insignia tono="neutro">Inactivo</Insignia>}
+                          </span>
+                        </Td>
+                        <Td mono>{c.rfc}</Td>
+                        <Td alinear="derecha" numero atenuada={c.sinLeer === 0}>{c.sinLeer}</Td>
+                        <Td alinear="derecha" numero atenuada={c.porRevisar === 0}>{c.porRevisar}</Td>
+                        <Td alinear="derecha" numero atenuada={c.conError === 0}>
+                          {c.conError > 0 ? (
+                            <Link
+                              href={`/clientes/${c.id}?estado=error#archivos`}
+                              className="inline-flex min-h-10 items-center font-semibold"
+                              aria-label={`${cuantos(c.conError, "archivo con error", "archivos con error")} de ${c.razonSocial}: ver cuáles`}
+                            >
+                              {c.conError}
+                            </Link>
+                          ) : (
+                            c.conError
+                          )}
+                        </Td>
+                        <Td alinear="derecha" numero atenuada={c.faltantes === 0}>
+                          {c.faltantes > 0 ? (
+                            <Link
+                              href={`/clientes/${c.id}/faltantes`}
+                              className="inline-flex min-h-10 items-center font-semibold"
+                              aria-label={`${cuantos(c.faltantes, "faltante", "faltantes")} de ${c.razonSocial}: ver la lista y avisar al cliente`}
+                            >
+                              {c.faltantes}
+                            </Link>
+                          ) : (
+                            c.faltantes
+                          )}
+                        </Td>
+                        <Td>
+                          {pendientes === 0 ? (
+                            <Insignia tono="exito">Al día</Insignia>
+                          ) : (
+                            <Insignia tono={c.conError > 0 ? "error" : "aviso"}>
+                              {cuantos(pendientes, "pendiente", "pendientes")}
+                            </Insignia>
+                          )}
+                        </Td>
+                        <Td alinear="derecha">
+                          <BotonEnlace
+                            href={`/clientes/${c.id}`}
+                            variante="secundario"
+                            tamano="sm"
+                            aria-label={`Abrir la ficha de ${c.razonSocial}`}
+                          >
+                            Abrir
+                          </BotonEnlace>
+                        </Td>
+                      </Fila>
+                    );
+                  })}
+                </tbody>
+              </Tabla>
+            )}
+          </>
+        )}
+      </Tarjeta>
+
+      {tareas.length > 0 ? (
+        <SiguientePaso texto={tareas[0].texto} detalle={tareas[0].detalle} href={tareas[0].href} etiqueta={tareas[0].etiqueta} />
+      ) : clientes.length > 0 ? (
+        <SiguientePaso
+          listo
+          texto="No hay pendientes con las facturas de tus clientes"
+          detalle="Cuando lleguen facturas nuevas aparecerán aquí. Mientras tanto puedes ver el resumen de cada periodo."
+          href="/resumen"
+          etiqueta="Ir al resumen"
+        />
+      ) : null}
     </AppShell>
   );
 }

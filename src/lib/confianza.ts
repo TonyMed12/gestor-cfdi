@@ -97,8 +97,14 @@ export function evaluarCampos(lectura: LecturaFactura, origen: "texto" | "ocr", 
         c.confianza = Math.min(c.confianza, 60);
         c.motivo = "se corrigieron letras que el OCR confunde con números";
       } else if (rfcConDigitoValido(c.valor!)) {
-        if (c.confianza < 90) c.confianza = 90;
-        delete c.motivo;
+        // El dígito verificador descarta nueve de cada diez errores, no todos: solo respalda una lectura que el OCR
+        // ya daba por razonable. Una lectura dudosa (o releída) con dígito válido sigue marcada.
+        if (c.confianza >= 70) {
+          if (c.confianza < 90) c.confianza = 90;
+          delete c.motivo;
+        } else {
+          c.motivo = MOTIVO_BAJA;
+        }
       } else if (c.confianza >= CONFIANZA_MINIMA) {
         c.confianza = 70;
         c.motivo = "el dígito verificador del RFC no coincide";

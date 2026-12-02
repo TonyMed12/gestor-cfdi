@@ -94,6 +94,10 @@ export const GLOSARIO = {
     titulo: "Alertas de una factura",
     texto: "Avisos automáticos para mirar con más cuidado: un monto muy distinto al habitual de ese proveedor, una factura parecida a otra con distinto folio o un pago en efectivo sobre el límite. No bloquean ni aprueban nada.",
   },
+  faltante: {
+    titulo: "Faltante",
+    texto: "Un documento que debería estar en el repositorio del cliente y aún no llega: el XML de una factura que solo se recibió en PDF, el comprobante original al que se refiere una nota de crédito u otro relacionado, o el complemento de pago de una factura PPD.",
+  },
 } as const;
 
 export type Termino = keyof typeof GLOSARIO;

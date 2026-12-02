@@ -28,11 +28,15 @@ export function SubidorXml({
   etiqueta = "Seleccionar archivos XML",
   aceptar = ".xml,application/xml,text/xml",
   pista = "Hasta 20 archivos.",
+  pasosPrevios = [],
 }: {
   enviar: (datos: FormData) => Promise<Respuesta>;
   etiqueta?: string; // texto del botón que abre el selector de archivos
   aceptar?: string; // atributo accept del selector; sus extensiones también filtran lo que se arrastra
   pista?: string; // límite o consejo, bajo el botón
+  // Pasos que la persona ya hizo antes de llegar aquí (por ejemplo, escribir la contraseña del enlace):
+  // se dibujan como hechos en el indicador y cuentan en «Paso 2 de 4».
+  pasosPrevios?: { id: string; titulo: string }[];
 }) {
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
@@ -97,6 +101,9 @@ export function SubidorXml({
     irA(2);
   }
 
+  const previos = pasosPrevios.length;
+  const total = previos + PASOS.length;
+
   const bien = resultados.filter((r) => r.bien).length;
   const mal = resultados.length - bien;
 
@@ -106,7 +113,7 @@ export function SubidorXml({
       className="flex flex-col rounded-card border border-border bg-surface shadow-card"
     >
       <div className="border-b border-border px-5 py-4">
-        <IndicadorPasos pasos={PASOS} actual={paso} terminado={paso === 2} etiqueta="Pasos para subir facturas" />
+        <IndicadorPasos pasos={previos ? [...pasosPrevios, ...PASOS] : PASOS} actual={previos + paso} terminado={paso === 2} etiqueta="Pasos para subir facturas" />
       </div>
 
       {/* El selector vive fuera de los pasos para no perderse al cambiar de uno a otro. */}
@@ -129,7 +136,7 @@ export function SubidorXml({
         {paso === 0 && (
           <>
             <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-              Paso 1 de 3: elige los archivos
+              Paso {previos + 1} de {total}: elige los archivos
             </h2>
             <div
               onDragOver={(e) => {
@@ -160,7 +167,7 @@ export function SubidorXml({
           <>
             <div className="flex flex-col gap-1">
               <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-                Paso 2 de 3: revisa la lista
+                Paso {previos + 2} de {total}: revisa la lista
               </h2>
               <p className="m-0 text-sm text-text-muted">
                 Vas a enviar {cuantos(archivos.length)}. Quita los que no correspondan antes de enviar.
@@ -207,7 +214,7 @@ export function SubidorXml({
           <>
             <div className="flex flex-col gap-1">
               <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-                Paso 3 de 3: resultado
+                Paso {previos + 3} de {total}: resultado
               </h2>
               <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
             </div>

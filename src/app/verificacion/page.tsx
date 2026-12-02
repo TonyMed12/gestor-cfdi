@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/Logo";
+import { MarcoPublico } from "@/components/ui/MarcoPublico";
 import { NOMBRE_APP } from "@/lib/config";
 import { getExigeDosPasos } from "@/lib/datos-usuarios";
 import { supabaseServidor } from "@/lib/supabase-servidor";
@@ -16,14 +16,13 @@ export default async function VerificacionPage() {
   const obligatorio = await getExigeDosPasos();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-5 py-12">
-      <div className="flex w-full max-w-[520px] flex-col gap-6 rounded-2xl border border-border bg-surface p-8 md:p-10">
-        <div className="flex items-center gap-3">
-          <Logo size={32} />
-          <span className="text-lg font-bold tracking-tight">{NOMBRE_APP}</span>
-        </div>
-        <VerificacionForm obligatorio={obligatorio} correo={user.email ?? ""} />
-      </div>
-    </div>
+    <MarcoPublico
+      titulo="Verificación en dos pasos"
+      descripcion={user.email ? <>Cuenta: <span className="break-all text-text">{user.email}</span></> : undefined}
+      ancho="medio"
+      centrado
+    >
+      <VerificacionForm obligatorio={obligatorio} />
+    </MarcoPublico>
   );
 }

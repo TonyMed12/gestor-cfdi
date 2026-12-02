@@ -171,14 +171,15 @@ const RELECTURA_UUID: Relectura = {
 const RELECTURAS: Relectura[] = [
   RELECTURA_UUID,
   {
-    // RFC: 12 o 13 caracteres; se da por bueno si el dígito verificador coincide (por eso su confianza es alta).
+    // RFC: 12 o 13 caracteres; la relectura solo cuenta si el dígito verificador coincide. Aun así queda marcada
+    // para revisión (confianza 65): el dígito deja pasar uno de cada once errores (medido en pruebas/precision).
     es: (t) => /^[A-ZÑ&0-9?€$¢£§()[\]{}|!.,:;'"*-]{11,16}$/i.test(t) && (t.match(/\d/g)?.length ?? 0) >= 5
       && (t.match(/[A-Za-zÑñ&]/g)?.length ?? 0) >= 3 && !/^[\d.,$-]+$/.test(t),
     bueno: (t) => /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(t) && rfcConDigitoValido(t),
     arreglar: (t) => repararRfc(t) ?? t,
     caracteres: "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ&0123456789",
     recortes: RECORTES_BASICOS,
-    confianza: 90,
+    confianza: 65,
   },
   {
     // Importes: 1,234.56. Se comprueban después con la suma de subtotal e impuestos (src/lib/confianza.ts).
@@ -204,10 +205,11 @@ export function votar(lecturas: string[]): { texto: string; iguales: number } {
   return { texto, iguales: lecturas.filter((l) => l === texto).length };
 }
 
-// Confianza del UUID según la votación: alta solo si al menos tres lecturas coinciden por completo.
+// Confianza del UUID según la votación: alta solo si al menos cuatro lecturas coinciden por completo y ninguna
+// discrepa (con tres iguales, o con una discrepante, el conjunto sintético dio UUID mal leídos).
 export function confianzaDeVoto(lecturas: number, iguales: number): number {
-  if (lecturas >= 3 && iguales === lecturas) return 93;
-  if (lecturas >= 4 && iguales >= lecturas - 1) return 86;
+  if (lecturas >= 4 && iguales === lecturas) return 93;
+  if (lecturas >= 3 && iguales >= lecturas - 1) return 78;
   if (iguales >= 2) return 70;
   return 55;
 }

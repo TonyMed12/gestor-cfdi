@@ -55,10 +55,11 @@ test("E6: con OCR, la confianza de un campo es la de sus palabras (la menor)", (
 
 test("E6: las comprobaciones del CFDI corrigen la confianza del OCR (suma del total, dígito del RFC)", () => {
   // El total se leyó con poca confianza, pero cuadra con subtotal + IVA: sube. El RFC con dígito verificador válido también.
-  const dudoso = palabras(TEXTO, { "116.00": 60, EKU9003173C9: 62 });
+  const dudoso = palabras(TEXTO, { "116.00": 60, EKU9003173C9: 72, XAXX010101000: 50 });
   const campos = evaluarCampos(leerFacturaTexto(TEXTO, { tolerante: true }), "ocr", dudoso);
   assert.equal(campos.total.confianza, 92);
   assert.equal(campos.rfc_emisor.confianza, 90);
+  assert.equal(campos.rfc_receptor.confianza, 50); // muy dudoso: el dígito verificador no basta para darlo por bueno
   assert.equal(campos.total.motivo, undefined);
 
   // Total que no cuadra: baja, aunque el OCR esté muy seguro.

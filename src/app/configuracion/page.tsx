@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { Aviso } from "@/components/ui/Aviso";
+import { Ayuda, AyudaTermino } from "@/components/ui/Ayuda";
+import { EncabezadoPagina } from "@/components/ui/Pagina";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getLimiteEfectivo, getResumenLista69b } from "@/lib/configuracion-datos";
 import { getPerfil } from "@/lib/datos";
@@ -18,49 +22,57 @@ export default async function ConfiguracionPage() {
 
   return (
     <AppShell active="/configuracion">
-      <header className="flex flex-col gap-1">
-        <h1 className="m-0 text-[30px] font-bold">Configuración del despacho</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Ajustes de las alertas que ve el contador al revisar facturas. Los cambios quedan en la bitácora.
+      <EncabezadoPagina
+        contexto={perfil.despacho}
+        titulo="Configuración del despacho"
+        descripcion="Ajusta las alertas que ve el contador al revisar facturas. Las alertas solo avisan: no bloquean ni aprueban nada. Cada cambio queda en la bitácora."
+      />
+
+      <Tarjeta
+        titulo="Alerta de pagos en efectivo"
+        descripcion="Avisa cuando una factura recibida se pagó en efectivo por más de cierta cantidad."
+        acciones={
+          <Ayuda titulo="Alerta de pagos en efectivo" etiqueta="¿Cómo funciona?" alinear="derecha">
+            Una factura recibida pagada en efectivo (forma de pago 01) por más del límite aparece con una alerta en la
+            bandeja y en la revisión, para que el contador la mire con cuidado.
+          </Ayuda>
+        }
+      >
+        <p className="m-0 flex flex-wrap items-baseline gap-x-2 text-sm text-text-muted">
+          Límite actual
+          <strong className="font-mono text-title font-medium text-text tabular-nums">
+            ${limite.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
+          </strong>
         </p>
-      </header>
-
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-lg font-semibold">Alerta de pagos en efectivo</h2>
-          <p className="m-0 text-[15px] text-text-muted">
-            Límite actual: <strong>${limite.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</strong>
-          </p>
-        </div>
         <FormLimiteEfectivo limite={limite} />
-      </section>
+      </Tarjeta>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-lg font-semibold">Lista 69-B del SAT</h2>
-          <p className="m-0 text-[15px] text-text-muted">
-            Contribuyentes con operaciones presuntamente inexistentes (artículo 69-B del CFF). Si el emisor de una
-            factura aparece en la lista, la factura muestra un aviso para revisarla, con su situación y la fecha de la
-            lista. El aviso no es una acusación ni bloquea nada.
-          </p>
-          <p className="m-0 text-[15px]">
-            {lista ? (
-              <>
-                Lista cargada: <strong>corte al {fechaEnPalabras(lista.fechaLista)}</strong> ·{" "}
-                {lista.contribuyentes.toLocaleString("es-MX")} contribuyentes · importada el{" "}
-                {new Date(lista.importadaEn).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })}
-              </>
-            ) : (
-              <strong>Aún no hay ninguna lista cargada: las facturas no muestran este aviso.</strong>
-            )}
-          </p>
-          <p className="m-0 text-[13px] text-text-muted">
-            El SAT publica el archivo en <span className="break-all font-mono">{URL_LISTA_69B}</span> y lo actualiza
-            cada cierto tiempo: conviene importarlo de nuevo cada mes. Al importar, la lista anterior se reemplaza.
-          </p>
-        </div>
-        <FormLista69b />
-      </section>
+      <Tarjeta
+        titulo="Lista 69-B del SAT"
+        descripcion="Avisa cuando el emisor de una factura aparece en la lista de operaciones presuntamente inexistentes."
+        acciones={<AyudaTermino termino="lista69b" etiqueta="¿Qué es la lista 69-B?" alinear="derecha" />}
+      >
+        {lista ? (
+          <Aviso tono="exito" titulo={`Lista cargada: corte al ${fechaEnPalabras(lista.fechaLista)}`}>
+            <span>
+              {lista.contribuyentes.toLocaleString("es-MX")} contribuyentes · importada el{" "}
+              {new Date(lista.importadaEn).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })}
+            </span>
+          </Aviso>
+        ) : (
+          <Aviso tono="aviso" titulo="Aún no hay ninguna lista cargada">
+            Mientras no importes la lista, las facturas no muestran este aviso. Impórtala con una de las dos opciones de
+            abajo.
+          </Aviso>
+        )}
+        <p className="m-0 text-sm text-text-muted">
+          Si el emisor de una factura aparece en la lista (artículo 69-B del CFF), la factura muestra un aviso para
+          revisarla, con su situación y la fecha de la lista. El aviso no es una acusación ni bloquea nada. El SAT
+          actualiza la lista cada cierto tiempo: conviene importarla de nuevo cada mes. Al importar, la lista anterior
+          se reemplaza.
+        </p>
+        <FormLista69b urlOficial={URL_LISTA_69B} />
+      </Tarjeta>
     </AppShell>
   );
 }

@@ -75,6 +75,10 @@ async function aprobar(
 
   const factura = await getFacturaPorId(facturaId);
   if (!factura) return { error: "No se encontró la factura." };
+  // RN-06: una lectura de PDF o foto sin confirmar no se aprueba; primero se confirma en el detalle del archivo.
+  if (factura.estadoRevision === "por_confirmar") {
+    return { error: "Esta factura se leyó de un PDF o una foto y falta confirmar su lectura. Confírmala en el detalle del archivo y después apruébala." };
+  }
   // Categorías del despacho y las propias del cliente (RLS de la sesión).
   const categorias = await getCategorias(factura.clienteId);
   const idPorNombre = new Map(categorias.map((c) => [c.nombre, c.id]));

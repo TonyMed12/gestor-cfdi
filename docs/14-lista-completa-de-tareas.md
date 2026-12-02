@@ -41,20 +41,22 @@ El despacho lleva las cuentas de varios clientes. Cada cliente tiene un reposito
 |---|---|---|---|
 | A. Clasificación y catálogo | A1 a A8 | 8 | 0 |
 | B. Búsqueda y filtros | B1 a B4 | 4 | 0 |
-| C. Periodos y resumen | C1 a C10 | 9 | 1 |
-| D. Exportación y cierre | D1 a D7 | 6 | 1 |
-| E. Lectura y validación | E1 a E9 | 4 | 5 |
-| F. Consulta al SAT | F1 a F3 | 2 | 1 |
-| G. Seguridad y accesos | G1 a G9 | 6 | 3 |
-| H. Clientes, usuarios y roles | H1 a H3 | 2 | 1 |
-| I. Tablero, bandeja y anomalías | I1 a I3 | 0 | 3 |
-| J. Enlace del cliente y correo | J1 a J2 | 1 | 1 |
-| K. Inteligencia artificial (opcional) | K1 a K4 | 0 | 4 |
-| L. Despliegue y operación | L1 a L7 | 0 | 7 |
-| M. Calidad y pruebas | M1 a M6 | 0 | 6 |
-| N. Documentación | N1 a N3 | 0 | 3 |
+| C. Periodos y resumen | C1 a C10 | 10 | 0 |
+| D. Exportación y cierre | D1 a D7 | 7 | 0 |
+| E. Lectura y validación | E1 a E9 | 9 | 0 |
+| F. Consulta al SAT | F1 a F3 | 3 | 0 |
+| G. Seguridad y accesos | G1 a G9 | 9 | 0 |
+| H. Clientes, usuarios y roles | H1 a H3 | 3 | 0 |
+| I. Tablero, bandeja y anomalías | I1 a I3 | 3 | 0 |
+| J. Enlace del cliente y correo | J1 a J2 | 2 | 0 |
+| K. Inteligencia artificial (opcional) | K1 a K4 | 0 | 0 (descartado: no se usará IA) |
+| L. Despliegue y operación | L1 a L7 | 6 | 0 (L6 descartada con el paquete K) |
+| M. Calidad y pruebas | M1 a M6 | 5 | 1 (M5) |
+| N. Documentación | N1 a N3 | 3 | 0 |
 
 Actualizado el 25 de noviembre de 2026: 35 tareas listas y probadas en pantalla en la rama `avance-tareas` (A1 a A8, B1 a B4, C1 a C8, C10, D1 a D4, D6, D7, G1, G4, G5, G6, G7, G9, H2 y H3). Cada una está marcada con ✅ **Listo** y su commit en la sección 2. F2 es la misma tarea que C8.
+
+Actualizado el 2 de diciembre de 2026 (rama `pendientes-y-diseno`): quedaron **por probar** (construidas, con pruebas automáticas, sin prueba en pantalla ni contra Supabase real) estas 36 tareas: C9, D5, E1 a E9, F1, F3, G2, G3, G8, H1, I1 a I3, J1, J2, L1 a L5, L7, M1 a M4, M6 y N1 a N3. Ninguna pasa a **Listo** hasta ejecutar los scripts SQL 27 al 43 y probarla en pantalla. Se descartaron K1 a K4 y L6 (el dueño decidió no usar IA). Sigue pendiente M5, que hace el equipo. El detalle de lo que falta, las decisiones abiertas y los defectos conocidos está en [50-pendientes.md](50-pendientes.md). En la sección 2, los bloques de estas tareas conservan su texto original y no llevan marca.
 
 ---
 

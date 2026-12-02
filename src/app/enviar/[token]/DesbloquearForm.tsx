@@ -2,13 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { IconoFlechaDerecha } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { CampoContrasena } from "@/components/ui/CampoContrasena";
+import { IndicadorPasos } from "@/components/ui/Pasos";
 import { desbloquearEnlace } from "./acciones";
+import { PASOS_ENVIO } from "./pasos";
 
 export function DesbloquearForm({ token }: { token: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [mostrar, setMostrar] = useState(false);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,41 +27,41 @@ export function DesbloquearForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        Contraseña
-        <div className="flex gap-2">
-          <input
-            name="contrasena"
-            type={mostrar ? "text" : "password"}
-            required
-            maxLength={20}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            className="h-12 min-w-0 flex-1 rounded-lg border border-[#8A96A3] bg-surface px-3.5 font-mono text-[17px] tracking-widest uppercase"
-          />
-          <button
-            type="button"
-            onClick={() => setMostrar((v) => !v)}
-            className="h-12 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-          >
-            {mostrar ? "Ocultar" : "Mostrar"}
-          </button>
+    <section aria-label="Escribir la contraseña" className="flex flex-col rounded-card border border-border bg-surface shadow-card">
+      <div className="border-b border-border px-5 py-4">
+        <IndicadorPasos pasos={PASOS_ENVIO} actual={0} etiqueta="Pasos para enviar tus facturas" />
+      </div>
+      <form onSubmit={enviar} className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-subtitle font-semibold">Paso 1 de {PASOS_ENVIO.length}: escribe la contraseña</h2>
+          <p className="m-0 text-sm text-text-muted">
+            Es la contraseña que te dio tu contador junto con este enlace. Después podrás elegir tus archivos.
+          </p>
         </div>
-      </label>
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-12 rounded-lg bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-      >
-        {enviando ? "Verificando…" : "Continuar"}
-      </button>
-      {error && (
-        <p role="alert" className="m-0 rounded-lg border border-[#F3C2BD] bg-[#FDF0EE] px-3.5 py-2.5 text-sm text-[#B42318]">
-          {error}
+        <CampoContrasena
+          id="contrasena"
+          name="contrasena"
+          etiqueta="Contraseña"
+          ayuda="Escríbela tal como te la dieron. No importa si usas mayúsculas o minúsculas."
+          required
+          maxLength={20}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="font-mono text-subtitle tracking-widest uppercase"
+        />
+        {error && (
+          <Aviso tono="error" compacto>
+            {error}
+          </Aviso>
+        )}
+        <Boton type="submit" tamano="lg" completo cargando={enviando} textoCargando="Verificando…" iconoFinal={<IconoFlechaDerecha size={16} />}>
+          Continuar
+        </Boton>
+        <p className="m-0 text-small text-text-muted">
+          ¿No tienes la contraseña o no funciona? Pídesela de nuevo a tu contador.
         </p>
-      )}
-    </form>
+      </form>
+    </section>
   );
 }

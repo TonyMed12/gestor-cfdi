@@ -1,14 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { IconoMas } from "@/components/Iconos";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { CampoSeleccion, CampoTexto, Casilla } from "@/components/ui/Campo";
+import { CampoContrasena } from "@/components/ui/CampoContrasena";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { crearUsuario } from "./acciones";
 
-const campo = "h-[46px] rounded-lg border border-[#8A96A3] bg-surface px-3.5 text-[15px]";
+// Qué puede hacer cada rol, en una frase, para elegirlo sin dudas.
+const AYUDA_ROL: Record<string, string> = {
+  contador: "Clasifica, aprueba facturas y cierra periodos de los clientes que le asignes.",
+  auxiliar: "Sube archivos y consulta los clientes que le asignes. No aprueba facturas, no cierra periodos ni ve la bitácora.",
+  administrador: "Ve a todos los clientes y además crea usuarios, asigna clientes, cambia la configuración y ve la bitácora.",
+  cliente: "Entra solo al portal del cliente: sube archivos y ve el estado de los suyos. No ve clasificaciones, notas internas, la bitácora ni a otros clientes.",
+};
 
 export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; razonSocial: string }[] }) {
   const [error, setError] = useState("");
+  const [creado, setCreado] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [verContrasena, setVerContrasena] = useState(false);
+  const [vuelta, setVuelta] = useState(0); // cambia al crear: el campo de contraseña vuelve a ocultarse
   const [rol, setRol] = useState("");
   // G2: se propone exigir los dos pasos a administradores y contadores; el administrador puede cambiarlo.
   const [dosPasos, setDosPasos] = useState(false);
@@ -21,104 +34,99 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
+    const datos = new FormData(form);
     setError("");
+    setCreado("");
     setEnviando(true);
-    const resultado = await crearUsuario(new FormData(form));
+    const resultado = await crearUsuario(datos);
     setEnviando(false);
     if (resultado.error) {
       setError(resultado.error);
       return;
     }
+    const nombre = String(datos.get("nombre") ?? "").trim();
+    const rolCreado = String(datos.get("rol") ?? "");
+    setCreado(
+      `Se creó la cuenta de ${nombre}. Dale su correo y su contraseña temporal para que entre.` +
+        (rolCreado === "contador" || rolCreado === "auxiliar"
+          ? " Ahora asígnale sus clientes en la columna «Clientes» de la lista: sin clientes no verá facturas."
+          : ""),
+    );
     form.reset();
     setRol("");
     setDosPasos(false);
-    setVerContrasena(false);
+    setVuelta((v) => v + 1);
   }
 
   return (
-    <form
-      onSubmit={enviar}
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-5"
+    <Tarjeta
+      titulo="Agregar un usuario"
+      descripcion="Crea la cuenta con una contraseña temporal y entrégasela a la persona."
     >
-      <div className="flex min-w-[200px] flex-1 flex-col gap-2">
-        <label htmlFor="nombre" className="text-sm font-semibold">Nombre</label>
-        <input id="nombre" name="nombre" required placeholder="Nombre completo" className={campo} />
-      </div>
-      <div className="flex min-w-[220px] flex-1 flex-col gap-2">
-        <label htmlFor="correo" className="text-sm font-semibold">Correo</label>
-        <input id="correo" name="correo" type="email" required placeholder="correo@despacho.mx" className={campo} />
-      </div>
-      <div className="flex min-w-[160px] flex-col gap-2">
-        <label htmlFor="rol" className="text-sm font-semibold">Rol</label>
-        <select id="rol" name="rol" required value={rol} onChange={(e) => elegirRol(e.target.value)} className={campo}>
-          <option value="" disabled>Elige un rol</option>
-          <option value="contador">Contador</option>
-          <option value="auxiliar">Auxiliar</option>
-          <option value="administrador">Administrador</option>
-          <option value="cliente">Cliente (portal)</option>
-        </select>
-      </div>
-      {rol === "cliente" && (
-        <div className="flex min-w-[220px] flex-1 flex-col gap-2">
-          <label htmlFor="cliente" className="text-sm font-semibold">Cliente al que pertenece</label>
-          <select id="cliente" name="cliente" required defaultValue="" className={campo}>
-            <option value="" disabled>Elige un cliente</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
-          </select>
-        </div>
-      )}
-      <div className="flex min-w-[200px] flex-col gap-2">
-        <label htmlFor="contrasena" className="text-sm font-semibold">Contraseña temporal</label>
-        <div className="flex gap-2">
-          <input
+      <form onSubmit={enviar} className="flex flex-col gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4">
+          <CampoTexto id="nombre" name="nombre" etiqueta="Nombre" required placeholder="Nombre completo" autoComplete="off" />
+          <CampoTexto
+            id="correo"
+            name="correo"
+            type="email"
+            etiqueta="Correo"
+            ayuda="Con este correo iniciará sesión."
+            required
+            placeholder="correo@despacho.mx"
+            autoComplete="off"
+          />
+          <CampoSeleccion
+            id="rol"
+            name="rol"
+            etiqueta="Rol"
+            ayuda={rol ? AYUDA_ROL[rol] : "El rol decide qué puede ver y hacer."}
+            required
+            value={rol}
+            onChange={(e) => elegirRol(e.target.value)}
+          >
+            <option value="" disabled>Elige un rol</option>
+            <option value="contador">Contador</option>
+            <option value="auxiliar">Auxiliar</option>
+            <option value="administrador">Administrador</option>
+            <option value="cliente">Cliente (portal)</option>
+          </CampoSeleccion>
+          {rol === "cliente" && (
+            <CampoSeleccion
+              id="cliente"
+              name="cliente"
+              etiqueta="Cliente al que pertenece"
+              ayuda="La cuenta solo verá los archivos de este cliente."
+              required
+              defaultValue=""
+            >
+              <option value="" disabled>Elige un cliente</option>
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
+            </CampoSeleccion>
+          )}
+          <CampoContrasena
+            key={vuelta}
             id="contrasena"
             name="contrasena"
-            type={verContrasena ? "text" : "password"}
+            etiqueta="Contraseña temporal"
+            ayuda="Mínimo 8 caracteres. Anótala: no se vuelve a mostrar."
             required
             minLength={8}
             autoComplete="new-password"
-            placeholder="Mínimo 8 caracteres"
-            className={`${campo} min-w-0 flex-1`}
           />
-          <button
-            type="button"
-            onClick={() => setVerContrasena((v) => !v)}
-            aria-pressed={verContrasena}
-            aria-controls="contrasena"
-            className="h-[46px] rounded-lg border border-[#8A96A3] px-3 text-sm font-semibold enabled:hover:bg-bg"
-          >
-            {verContrasena ? "Ocultar" : "Mostrar"}
-          </button>
         </div>
-      </div>
-      <label className="flex min-h-[46px] items-center gap-2 text-sm font-semibold">
-        <input
-          type="checkbox"
+        <Casilla
           name="dos_pasos"
           checked={dosPasos}
           onChange={(e) => setDosPasos(e.target.checked)}
-          className="h-5 w-5"
+          etiqueta="Exigir verificación en dos pasos"
+          ayuda="Al entrar por primera vez tendrá que configurar una app de códigos en su teléfono. Recomendado para administradores y contadores."
         />
-        Exigir verificación en dos pasos
-      </label>
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-[46px] rounded-lg bg-accent px-5 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-60"
-      >
-        {enviando ? "Creando…" : "Crear usuario"}
-      </button>
-      {rol === "cliente" && (
-        <p className="m-0 basis-full text-sm text-text-muted">
-          Esta cuenta entra solo al portal del cliente: sube archivos y ve el estado de los suyos. No ve
-          clasificaciones, notas internas, la bitácora ni a otros clientes.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="m-0 basis-full text-sm font-semibold text-warn-soft-text">
-          {error}
-        </p>
-      )}
-    </form>
+        <BandaResultado ok={creado} error={error} />
+        <Boton type="submit" cargando={enviando} textoCargando="Creando…" icono={<IconoMas size={16} />}>
+          Crear usuario
+        </Boton>
+      </form>
+    </Tarjeta>
   );
 }

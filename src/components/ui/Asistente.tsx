@@ -36,6 +36,7 @@ export function Asistente({
   resumen,
   alCancelar,
   textoCancelar = "Cancelar",
+  peligro = false,
 }: {
   titulo: string; // nombre de la tarea: «Cerrar el periodo de octubre 2026»
   pasos: PasoAsistente[];
@@ -46,6 +47,7 @@ export function Asistente({
   resumen?: ReactNode; // se muestra al terminar: qué se hizo y qué sigue
   alCancelar?: () => void;
   textoCancelar?: string;
+  peligro?: boolean; // true: terminar borra o no se puede deshacer (el botón del último paso va en rojo)
 }) {
   const [interno, setInterno] = useState(0);
   const [terminado, setTerminado] = useState(false);
@@ -142,6 +144,7 @@ export function Asistente({
                 </span>
               )}
               <Boton
+                variante={ultimo && peligro ? "peligro" : "primario"}
                 onClick={seguir}
                 disabled={actual.puedeSeguir === false}
                 cargando={ocupado}

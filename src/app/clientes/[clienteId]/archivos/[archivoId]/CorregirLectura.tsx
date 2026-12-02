@@ -2,6 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { IconoCheck, IconoFlechaDerecha, IconoLapiz } from "@/components/Iconos";
+import { Aviso, BandaResultado } from "@/components/ui/Aviso";
+import { AyudaTermino } from "@/components/ui/Ayuda";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { CampoArea, CampoTexto } from "@/components/ui/Campo";
+import { Insignia } from "@/components/ui/Insignia";
+import { IndicadorPasos } from "@/components/ui/Pasos";
+import { avisar } from "@/components/ui/Toast";
+import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
+import { fechaHoraMx } from "@/lib/formato";
 import { confirmarLecturaArchivo, corregirCampoLectura } from "./acciones";
 
 export type CampoEnPantalla = {
@@ -9,6 +19,8 @@ export type CampoEnPantalla = {
   etiqueta: string;
   ayuda: string;
   mono: boolean;
+  // El campo puede quedar vacío si el documento no lo trae.
+  opcional: boolean;
   valor: string;
   // null: no hay confianza guardada para este campo.
   confianza: number | null;
@@ -18,13 +30,35 @@ export type CampoEnPantalla = {
   corregido: { nombre: string; en: string; anterior: string | null } | null;
 };
 
-const fecha = (iso: string) =>
-  new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
+// Los campos se muestran en grupos, en el orden en que se buscan en un documento impreso.
+const GRUPOS: { titulo: string; campos: string[] }[] = [
+  { titulo: "Identificación de la factura", campos: ["uuid_fiscal", "tipo_comprobante", "emitido_en", "timbrado_en"] },
+  { titulo: "Quién factura y a quién", campos: ["rfc_emisor", "nombre_emisor", "rfc_receptor", "nombre_receptor", "uso_cfdi"] },
+  { titulo: "Importes y pago", campos: ["subtotal", "total", "moneda", "forma_pago", "metodo_pago"] },
+];
+
+const PASOS = [
+  { id: "comparar", titulo: "Comparar con el original" },
+  { id: "confirmar", titulo: "Confirmar la lectura" },
+  { id: "revisar", titulo: "Revisar la factura" },
+];
+
+// «12 o 13 caracteres» → «12 o 13 caracteres.» (sin duplicar el punto de las que terminan en «...»).
+const frase = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1) + (/[.…]$/.test(texto) ? "" : ".");
+
+// Qué tan segura quedó la lectura de un campo. Solo resaltan los que piden atención.
+function InsigniaConfianza({ c }: { c: CampoEnPantalla }) {
+  if (c.corregido) return <Insignia tono="exito">Corregido a mano</Insignia>;
+  if (c.pendiente) return <Insignia tono="error">Sin leer</Insignia>;
+  if (c.confianza === null) return <Insignia tono="neutro" icono={false}>Sin medida de confianza</Insignia>;
+  if (c.baja) return <Insignia tono="aviso">Confianza baja: {c.confianza} %</Insignia>;
+  return <Insignia tono="neutro" icono={false}>Confianza {c.confianza} %</Insignia>;
+}
 
 // E6: campos leídos con su confianza. Los de confianza baja van marcados; quien tiene permiso los corrige aquí,
 // con el documento original al lado. Cada corrección queda con autor y fecha.
 export function CorregirLectura({
-  archivoId, campos, puedeCorregir, periodoCerrado, porConfirmar,
+  archivoId, campos, puedeCorregir, periodoCerrado, porConfirmar, facturaId,
 }: {
   archivoId: string;
   campos: CampoEnPantalla[];
@@ -33,165 +67,291 @@ export function CorregirLectura({
   periodoCerrado: boolean;
   // Motivo por el que la factura está "por confirmar"; null si no lo está.
   porConfirmar: string | null;
+  // Para llevar a la revisión de la factura después de confirmar.
+  facturaId: string;
 }) {
   const router = useRouter();
   const [editando, setEditando] = useState<string | null>(null);
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState("");
-  const [aviso, setAviso] = useState("");
+  // Error de la corrección abierta, y si es del motivo (periodo cerrado) o del valor.
+  const [errorCampo, setErrorCampo] = useState<{ texto: string; enMotivo: boolean } | null>(null);
+  const [errorConfirmar, setErrorConfirmar] = useState("");
+  const [confirmada, setConfirmada] = useState(false);
 
   function abrir(c: CampoEnPantalla) {
     setEditando(c.campo);
     setValor(c.valor);
-    setError("");
-    setAviso("");
+    setErrorCampo(null);
+    setErrorConfirmar("");
+  }
+
+  function cerrar(campo: string) {
+    setEditando(null);
+    setErrorCampo(null);
+    // El foco vuelve al botón «Corregir» de ese campo (se vuelve a dibujar al cerrar el formulario).
+    requestAnimationFrame(() => document.getElementById(`boton-corregir-${campo}`)?.focus());
   }
 
   async function guardar(c: CampoEnPantalla) {
     setEnviando(true);
-    setError("");
+    setErrorCampo(null);
     const r = await corregirCampoLectura(archivoId, c.campo, valor, periodoCerrado ? motivo : undefined);
     setEnviando(false);
     if (r.error) {
-      setError(r.error);
+      setErrorCampo({ texto: r.error, enMotivo: Boolean(r.requiereMotivo) && periodoCerrado });
       return;
     }
-    setEditando(null);
-    setAviso(`${c.etiqueta}: corrección guardada.`);
+    cerrar(c.campo);
+    avisar(`Se corrigió «${c.etiqueta}». Quedó en la bitácora con tu nombre.`);
     router.refresh();
   }
 
   async function confirmar() {
     setEnviando(true);
-    setError("");
+    setErrorConfirmar("");
     const r = await confirmarLecturaArchivo(archivoId);
     setEnviando(false);
     if (r.error) {
-      setError(r.error);
+      setErrorConfirmar(r.error);
       return;
     }
-    setAviso("Lectura confirmada: la factura ya se puede revisar y aprobar.");
+    setConfirmada(true);
+    avisar("Se confirmó la lectura. La factura ya se puede revisar y aprobar.");
     router.refresh();
   }
 
   const bajos = campos.filter((c) => c.baja).length;
+  const sinMedida = campos.length > 0 && campos.every((c) => c.confianza === null && !c.corregido);
+  const agrupados = new Set(GRUPOS.flatMap((g) => g.campos));
+  const grupos = [
+    ...GRUPOS.map((g) => ({ titulo: g.titulo, campos: campos.filter((c) => g.campos.includes(c.campo)) })),
+    { titulo: "Otros datos", campos: campos.filter((c) => !agrupados.has(c.campo)) },
+  ].filter((g) => g.campos.length > 0);
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="m-0 text-[14px] text-text-muted">
-        {bajos > 0
-          ? `${bajos} ${bajos === 1 ? "campo necesita" : "campos necesitan"} revisión (confianza baja o sin leer). Compáralos con el documento.`
-          : "Todos los campos se leyeron con confianza alta."}
-      </p>
-
-      {periodoCerrado && puedeCorregir && (
-        <label className="flex flex-col gap-1 rounded-xl border border-border bg-warn-soft px-4 py-3 text-[14px] text-warn-soft-text">
-          <strong>El periodo de esta factura está cerrado.</strong>
-          <span>Para corregir un dato escribe el motivo del cambio (queda en la bitácora):</span>
-          <input
-            type="text" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300}
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-[14px] text-text"
-            aria-label="Motivo del cambio en periodo cerrado"
-          />
-        </label>
+    <div className="flex flex-col gap-4">
+      {porConfirmar && (
+        <IndicadorPasos etiqueta="Pasos para confirmar la lectura" pasos={PASOS} actual={bajos > 0 ? 0 : 1} />
       )}
 
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {campos.map((c) => (
-          <li
-            key={c.campo}
-            className={`flex flex-col gap-1.5 rounded-xl border px-4 py-3 ${c.baja ? "border-warn-soft-text bg-warn-soft" : "border-border bg-bg"}`}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-[13px] font-semibold text-text-muted">{c.etiqueta}</span>
-              <span className={`text-[13px] font-semibold ${c.baja ? "text-warn-soft-text" : "text-text-muted"}`}>
-                {c.corregido
-                  ? "Corregido"
-                  : c.pendiente
-                    ? "PENDIENTE: no se leyó"
-                    : c.confianza === null
-                      ? "Sin medida de confianza"
-                      : `Confianza ${c.confianza} %${c.baja ? " · baja" : ""}`}
-              </span>
-            </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {bajos > 0 ? (
+          <>
+            <Insignia tono="aviso">{bajos === 1 ? "1 campo por revisar" : `${bajos} campos por revisar`}</Insignia>
+            <span className="text-sm text-text-muted">
+              {bajos === 1 ? "Se leyó con poca seguridad o no se pudo leer." : "Se leyeron con poca seguridad o no se pudieron leer."}{" "}
+              {bajos === 1 ? "Compáralo" : "Compáralos"} con el documento original.
+            </span>
+          </>
+        ) : sinMedida ? (
+          <span className="text-sm text-text-muted">
+            No hay medida de confianza guardada para esta lectura: compara los datos con el documento original.
+          </span>
+        ) : (
+          <>
+            <Insignia tono="exito">Ningún campo marcado</Insignia>
+            <span className="text-sm text-text-muted">Todos los campos se leyeron con confianza alta.</span>
+          </>
+        )}
+      </div>
 
-            {editando === c.campo ? (
-              <form
-                className="flex flex-col gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void guardar(c);
-                }}
+      {!puedeCorregir && (
+        <Aviso tono="info" titulo="Solo consulta" compacto>
+          <p className="m-0">Corregir un dato o confirmar la lectura lo hacen el administrador o el contador.</p>
+        </Aviso>
+      )}
+
+      {periodoCerrado && puedeCorregir && (
+        <Aviso
+          tono="aviso"
+          compacto
+          titulo={
+            <span className="inline-flex flex-wrap items-center gap-x-1">
+              El periodo de esta factura está cerrado
+              <AyudaTermino termino="periodoCerrado" />
+            </span>
+          }
+        >
+          <p className="m-0">
+            Para corregir un dato tendrás que escribir el motivo del cambio. Queda en la bitácora con tu nombre.
+          </p>
+        </Aviso>
+      )}
+
+      {grupos.map((g) => (
+        <section key={g.titulo} className="flex flex-col gap-2" aria-label={g.titulo}>
+          <h3 className="m-0 text-micro font-semibold tracking-wider text-text-muted uppercase">{g.titulo}</h3>
+          <ul className="m-0 flex list-none flex-col rounded-card border border-border p-0">
+            {g.campos.map((c) => (
+              <li
+                key={c.campo}
+                className={`flex flex-col gap-2 border-t border-border-row px-4 py-3 first:rounded-t-card first:border-t-0 last:rounded-b-card ${
+                  c.baja ? "bg-warn-tint" : ""
+                }`}
               >
-                <input
-                  type="text" value={valor} onChange={(e) => setValor(e.target.value)} autoFocus
-                  aria-label={c.etiqueta} aria-describedby={`ayuda-${c.campo}`}
-                  className={`h-10 rounded-lg border border-border bg-surface px-3 text-[14px] ${c.mono ? "font-mono" : ""}`}
-                />
-                <span id={`ayuda-${c.campo}`} className="text-[13px] text-text-muted">{c.ayuda}</span>
-                <div className="flex gap-2">
-                  <button
-                    type="submit" disabled={enviando}
-                    className="h-9 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-                  >
-                    {enviando ? "Guardando…" : "Guardar corrección"}
-                  </button>
-                  <button
-                    type="button" onClick={() => setEditando(null)} disabled={enviando}
-                    className="h-9 rounded-lg border border-border px-4 text-sm font-semibold"
-                  >
-                    Cancelar
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-small text-text-muted">{c.etiqueta}</span>
+                    <span className={`break-all ${c.mono ? "font-mono text-sm" : "text-body"}`}>
+                      {c.valor || <span className="font-sans text-text-muted">Sin dato</span>}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <InsigniaConfianza c={c} />
+                    {puedeCorregir && editando !== c.campo && (
+                      <Boton
+                        id={`boton-corregir-${c.campo}`}
+                        variante="sutil"
+                        tamano="sm"
+                        icono={<IconoLapiz size={16} />}
+                        onClick={() => abrir(c)}
+                        disabled={enviando}
+                        aria-label={`Corregir ${c.etiqueta}`}
+                      >
+                        Corregir
+                      </Boton>
+                    )}
+                  </div>
                 </div>
-              </form>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={`break-all text-[15px] ${c.mono ? "font-mono text-[14px]" : ""}`}>{c.valor || "—"}</span>
-                {puedeCorregir && (
-                  <button
-                    type="button" onClick={() => abrir(c)}
-                    className="text-sm font-semibold text-accent hover:underline"
-                    aria-label={`Corregir ${c.etiqueta}`}
-                  >
-                    Corregir
-                  </button>
+
+                {c.pendiente && (
+                  <span className="text-small text-text-muted">
+                    No se pudo leer del documento: el valor que aparece es provisional.
+                  </span>
                 )}
-              </div>
-            )}
+                {c.motivo && !c.corregido && (
+                  <span className="text-small font-medium text-warn-text">Por qué está marcado: {c.motivo}.</span>
+                )}
+                {c.corregido && (
+                  <span className="text-small text-text-muted">
+                    Lo corrigió {c.corregido.nombre} el {fechaHoraMx(c.corregido.en)}
+                    {c.corregido.anterior !== null ? ` · antes decía: ${c.corregido.anterior}` : ""}
+                  </span>
+                )}
 
-            {c.motivo && !c.corregido && <span className="text-[13px] text-warn-soft-text">Motivo: {c.motivo}.</span>}
-            {c.corregido && (
-              <span className="text-[13px] text-text-muted">
-                Corregido por {c.corregido.nombre} el {fecha(c.corregido.en)}
-                {c.corregido.anterior !== null ? ` · antes: ${c.corregido.anterior}` : ""}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {error && <p role="alert" className="m-0 text-[14px] font-semibold text-warn-soft-text">{error}</p>}
-      {aviso && <p role="status" className="m-0 text-[14px]">{aviso}</p>}
+                {editando === c.campo && (
+                  <form
+                    className="flex flex-col gap-3 rounded-control border border-border-strong bg-surface p-3.5"
+                    aria-label={`Corregir ${c.etiqueta}`}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void guardar(c);
+                    }}
+                  >
+                    <p className="m-0 text-sm text-text-muted">
+                      Busca «{c.etiqueta}» en el documento original y escribe el valor tal como aparece ahí.
+                    </p>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-small text-text-muted">{c.corregido ? "Valor actual (ya corregido)" : "Valor leído"}</span>
+                      <span className={`break-all ${c.mono ? "font-mono text-sm" : "text-body"}`}>
+                        {c.valor || <span className="font-sans text-text-muted">Sin dato</span>}
+                      </span>
+                    </div>
+                    <CampoTexto
+                      id={`corregir-${c.campo}`}
+                      etiqueta="Valor correcto"
+                      opcional={c.opcional}
+                      value={valor}
+                      onChange={(e) => setValor(e.target.value)}
+                      autoFocus
+                      autoComplete="off"
+                      spellCheck={false}
+                      className={c.mono ? "font-mono" : ""}
+                      ayuda={`${frase(c.ayuda)}${c.opcional ? " Déjalo vacío si el documento no lo trae." : ""}`}
+                      error={errorCampo && !errorCampo.enMotivo ? errorCampo.texto : undefined}
+                    />
+                    {periodoCerrado && (
+                      <CampoArea
+                        id={`motivo-${c.campo}`}
+                        etiqueta="Motivo del cambio"
+                        value={motivo}
+                        onChange={(e) => setMotivo(e.target.value)}
+                        maxLength={MOTIVO_MAXIMO}
+                        rows={2}
+                        placeholder="Por ejemplo: el total se leyó mal del escaneo"
+                        ayuda={`El periodo está cerrado: di por qué cambia el dato (al menos ${MOTIVO_MINIMO} letras). Queda en la bitácora.`}
+                        error={errorCampo?.enMotivo ? errorCampo.texto : undefined}
+                      />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Boton type="submit" tamano="sm" cargando={enviando} textoCargando="Guardando…">
+                        Guardar la corrección
+                      </Boton>
+                      <Boton variante="secundario" tamano="sm" onClick={() => cerrar(c.campo)} disabled={enviando}>
+                        Cancelar
+                      </Boton>
+                      {/* En pantallas angostas el original queda arriba: un atajo para volver a verlo. */}
+                      <a href="#documento" className="inline-flex min-h-10 items-center px-1.5 text-sm font-semibold xl:hidden">
+                        Ver el documento original
+                      </a>
+                    </div>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {porConfirmar && (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-warn-soft px-4 py-3 text-[14px] text-warn-soft-text">
-          <strong>Factura por confirmar: todavía no entra a ningún resumen.</strong>
-          <span>{porConfirmar}.</span>
+        <Aviso
+          tono="aviso"
+          titulo={
+            <span className="inline-flex flex-wrap items-center gap-x-1">
+              Por confirmar: todavía no entra a ningún resumen
+              <AyudaTermino termino="porConfirmar" />
+            </span>
+          }
+        >
+          <p className="m-0">{porConfirmar}.</p>
           {puedeCorregir ? (
-            <div>
-              <button
-                type="button" onClick={confirmar} disabled={enviando}
-                className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-              >
-                Ya revisé los datos: confirmar lectura
-              </button>
-            </div>
+            <>
+              {bajos > 0 && (
+                <p className="m-0">
+                  {bajos === 1 ? "Queda 1 campo marcado" : `Quedan ${bajos} campos marcados`}: compáralos con el
+                  documento antes de confirmar.
+                </p>
+              )}
+              <p className="m-0">Si ya comparaste los datos con el documento original, confírmala:</p>
+              <div className="mt-1 flex flex-col gap-2">
+                <Boton
+                  icono={<IconoCheck size={16} />}
+                  onClick={confirmar}
+                  disabled={enviando || editando !== null}
+                  aria-describedby={editando !== null ? "motivo-no-confirmar" : undefined}
+                >
+                  Confirmar la lectura
+                </Boton>
+                {editando !== null && (
+                  <span id="motivo-no-confirmar" className="text-small text-text-muted">
+                    Guarda o cancela la corrección abierta para poder confirmar.
+                  </span>
+                )}
+              </div>
+            </>
           ) : (
-            <span>La confirma el administrador o el contador.</span>
+            <p className="m-0">La confirma el administrador o el contador.</p>
           )}
-        </div>
+        </Aviso>
+      )}
+
+      <BandaResultado error={errorConfirmar ? `${errorConfirmar} La lectura sigue sin confirmar.` : undefined} />
+
+      {confirmada && !porConfirmar && (
+        <Aviso
+          tono="exito"
+          resultado
+          titulo="Lectura confirmada"
+          accion={
+            <BotonEnlace href={`/revision/${facturaId}`} tamano="sm" iconoFinal={<IconoFlechaDerecha size={16} />}>
+              Revisar la factura
+            </BotonEnlace>
+          }
+        >
+          <p className="m-0">La factura pasó a «Por revisar»: ya se puede revisar y aprobar.</p>
+        </Aviso>
       )}
     </div>
   );
