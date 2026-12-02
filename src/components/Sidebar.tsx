@@ -1,71 +1,148 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BotonSalir } from "./BotonSalir";
-import { EnlaceUsuarios } from "./EnlaceUsuarios";
+import { useDatosMenu } from "./datos-menu";
+import { IconoCerrar, IconoEscudo, IconoMenu } from "./Iconos";
 import { Logo } from "./Logo";
+import { enlaceActivo, inicioDe, menuPara, PIE_MENU } from "./menu";
 import { NOMBRE_APP } from "@/lib/config";
-import { getTotalPorRevisar } from "@/lib/mock-data";
 
-const links = [
-  { href: "/dashboard", label: "Tablero" },
-  { href: "/entrada", label: "Bandeja de entrada" },
-  { href: "/clientes", label: "Clientes y archivos" },
-  { href: "/bandeja", label: "Bandeja de revisión", badge: true },
-  { href: "/categorias", label: "Categorías" },
-  { href: "/claves", label: "Claves del SAT" },
-  { href: "/reglas", label: "Reglas por emisor" },
-  { href: "/resumen", label: "Resúmenes por periodo" },
-  { href: "/bitacora", label: "Bitácora" },
-];
+const NOMBRE_ROL: Record<string, string> = {
+  administrador: "Administrador",
+  contador: "Contador",
+  auxiliar: "Auxiliar",
+  cliente: "Cliente",
+};
 
-// Secciones del menú que todavía no existen: se muestran deshabilitadas en lugar de un enlace a "#".
-const proximamente: string[] = [];
+const iniciales = (nombre: string) =>
+  nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "·";
 
+// Menú principal. En escritorio es una columna fija a la izquierda; en móvil, una barra superior con un botón
+// que lo despliega. Los enlaces salen de la lista de menu.tsx según el rol; el contador de pendientes es real.
 export function Sidebar({ active }: { active: string }) {
-  const pendientes = getTotalPorRevisar();
+  const datos = useDatosMenu();
+  const [abierto, setAbierto] = useState(false);
+  // Sin rol conocido (persona sin fila en usuario, o sin red) se muestra el menú del auxiliar, el más corto.
+  const grupos = datos ? menuPara(datos.rol || "auxiliar") : [];
+  const pendientes = datos?.pendientes ?? 0;
+  const ruta = usePathname();
+  const marcado = enlaceActivo(grupos, ruta, active);
+  const claseEnlace = (activo: boolean) =>
+    `flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-body no-underline ${
+      activo ? "bg-accent-soft font-semibold text-accent-soft-text" : "text-text-soft hover:bg-surface-hover hover:text-text"
+    }`;
 
   return (
-    <nav
-      aria-label="Menú principal"
-      className="flex w-full flex-col gap-1.5 border-b border-border bg-surface p-4 md:w-60 md:shrink-0 md:border-b-0 md:border-r md:p-4"
-    >
-      <div className="flex items-center gap-2.5 px-2.5 pb-4.5">
-        <Logo />
-        <span className="text-[17px] font-bold">{NOMBRE_APP}</span>
-      </div>
-      {links.map((link) => {
-        const isActive = link.href === active;
-        return (
-          <Link
-            key={link.label}
-            href={link.href}
-            aria-current={isActive ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-[15px] no-underline ${
-              isActive
-                ? "bg-accent-soft font-semibold text-accent-soft-text"
-                : "text-[#374151] hover:bg-bg focus-visible:bg-bg"
-            }`}
-          >
-            <span>{link.label}</span>
-            {link.badge && pendientes > 0 && (
-              <span className="rounded-full bg-warn-soft px-2 py-0.5 text-[13px] font-semibold text-warn-soft-text">
-                {pendientes}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-      {proximamente.map((nombre) => (
-        <span
-          key={nombre}
-          aria-disabled="true"
-          title="Disponible próximamente"
-          className="flex min-h-11 items-center rounded-lg px-3 text-[15px] text-[#6B7280]"
+    <div className="flex w-full flex-col border-b border-border bg-surface md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:pt-5 md:pb-3">
+        <Link href={inicioDe(datos?.rol)} className="flex min-h-10 items-center gap-2.5 text-text no-underline hover:text-text">
+          <Logo />
+          <span className="text-subtitle font-bold">{NOMBRE_APP}</span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          aria-controls="menu-principal"
+          className="flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-3 text-sm font-semibold md:hidden"
         >
-          {nombre}
-        </span>
-      ))}
-      <EnlaceUsuarios active={active} />
-      <BotonSalir />
-    </nav>
+          {abierto ? <IconoCerrar size={18} /> : <IconoMenu size={18} />}
+          {abierto ? "Cerrar" : "Menú"}
+          {!abierto && pendientes > 0 && (
+            <span className="rounded-full bg-warn-soft px-2 py-0.5 text-micro font-semibold text-warn-text">
+              {pendientes}
+              <span className="sr-only"> por revisar</span>
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div
+        id="menu-principal"
+        className={`${abierto ? "flex" : "hidden"} min-h-0 flex-1 flex-col md:flex`}
+      >
+        <nav aria-label="Menú principal" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pt-1 pb-4">
+          {!datos && (
+            <div role="status" className="flex flex-col gap-2 px-2 pt-2">
+              <span className="sr-only">Cargando el menú…</span>
+              {Array.from({ length: 7 }, (_, i) => (
+                <span key={i} aria-hidden="true" className="block h-9 animate-pulse rounded-control bg-neutral-soft" />
+              ))}
+            </div>
+          )}
+          {grupos.map((g) => (
+            <div key={g.titulo} className="flex flex-col gap-0.5">
+              <span className="px-2.5 pb-1 text-micro font-semibold tracking-wider text-text-muted uppercase">
+                {g.titulo}
+              </span>
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {g.enlaces.map((e) => {
+                  const activo = e.href === marcado;
+                  const Icono = e.icono;
+                  const cuenta = e.contador === "pendientes" ? pendientes : 0;
+                  return (
+                    <li key={e.href}>
+                      <Link
+                        href={e.href}
+                        aria-current={activo ? "page" : undefined}
+                        className={claseEnlace(activo)}
+                      >
+                        <Icono size={18} />
+                        <span className="flex-1">{e.etiqueta}</span>
+                        {cuenta > 0 && (
+                          <span className="rounded-full bg-warn-soft px-2 py-0.5 text-small font-semibold text-warn-text">
+                            {cuenta}
+                            <span className="sr-only"> por revisar</span>
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex flex-col gap-1 border-t border-border px-3 py-3">
+          {datos && (datos.nombre || datos.rol) && (
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-small font-semibold text-accent-soft-text"
+              >
+                {iniciales(datos.nombre)}
+              </span>
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate text-sm font-semibold">{datos.nombre || "Sin nombre"}</span>
+                <span className="truncate text-small text-text-muted">
+                  <span className="sr-only">Rol: </span>
+                  {NOMBRE_ROL[datos.rol] ?? "Sin rol asignado"}
+                  {datos.despacho && ` · ${datos.despacho}`}
+                </span>
+              </span>
+            </div>
+          )}
+          <Link
+            href={PIE_MENU.verificacion.href}
+            aria-current={ruta === PIE_MENU.verificacion.href ? "page" : undefined}
+            className={claseEnlace(ruta === PIE_MENU.verificacion.href)}
+          >
+            <IconoEscudo size={18} />
+            {PIE_MENU.verificacion.etiqueta}
+          </Link>
+          <BotonSalir />
+          <Link
+            href={PIE_MENU.privacidad.href}
+            className="inline-flex min-h-10 items-center px-2.5 text-small text-text-muted hover:text-text"
+          >
+            {PIE_MENU.privacidad.etiqueta}
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

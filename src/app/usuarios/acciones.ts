@@ -4,9 +4,13 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
-const ROLES = ["administrador", "contador", "auxiliar"];
+// "cliente" (G8): cuenta del portal, ligada a un solo cliente del despacho.
+const ROLES = ["administrador", "contador", "auxiliar", "cliente"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // El permiso se comprueba en el servidor; el navegador no es de fiar.
+// Si al administrador se le exige la verificación en dos pasos y su sesión no la pasó, la base no le reconoce el rol
+// (script 34) y las escrituras de abajo fallan por RLS.
 async function administradorActual() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
@@ -27,6 +31,8 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
   const correo = String(datos.get("correo") ?? "").trim().toLowerCase();
   const rol = String(datos.get("rol") ?? "");
   const contrasena = String(datos.get("contrasena") ?? "");
+  const clienteId = String(datos.get("cliente") ?? "");
+  const exigirDosPasos = datos.get("dos_pasos") === "on"; // G2
 
   if (!nombre || !/^\S+@\S+\.\S+$/.test(correo)) {
     return { error: "Escribe un nombre y un correo válido." };
@@ -35,9 +41,18 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
   if (contrasena.length < 8) {
     return { error: "La contraseña temporal debe tener al menos 8 caracteres." };
   }
+  if (rol === "cliente" && !UUID.test(clienteId)) {
+    return { error: "Elige a qué cliente pertenece esta cuenta del portal." };
+  }
 
   const sesion = await administradorActual();
   if ("error" in sesion) return { error: sesion.error };
+
+  if (rol === "cliente") {
+    // RLS: solo si el cliente es de este despacho (la base lo vuelve a revisar, script 35).
+    const { data: cliente } = await sesion.supabase.from("clientes").select("id").eq("id", clienteId).maybeSingle();
+    if (!cliente) return { error: "No se encontró el cliente." };
+  }
 
   const admin = supabaseAdmin();
   const { data: creado, error: errorCuenta } = await admin.auth.admin.createUser({
@@ -61,6 +76,8 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
     nombre,
     correo,
     rol,
+    exigir_dos_pasos: exigirDosPasos,
+    ...(rol === "cliente" ? { cliente_id: clienteId } : {}),
   });
   if (errorFila) {
     await admin.auth.admin.deleteUser(creado.user.id); // no deja cuentas sin fila en usuario
@@ -99,5 +116,79 @@ export async function cambiarEstadoUsuario(
   }
 
   revalidatePath("/usuarios");
+  return {};
+}
+
+// G2: el administrador exige (o deja de exigir) la verificación en dos pasos a una persona. Si se le exige y aún no
+// tiene su app de códigos, en su siguiente pantalla se le pide darla de alta.
+export async function exigirDosPasos(id: string, exigir: boolean): Promise<{ error?: string }> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { error: sesion.error };
+  if (!UUID.test(id)) return { error: "No se encontró el usuario." };
+  // RLS: solo usuarios de su despacho.
+  const { data, error } = await sesion.supabase
+    .from("usuario").update({ exigir_dos_pasos: exigir === true }).eq("id", id).select("id");
+  if (error || data.length === 0) return { error: "No se pudo actualizar el usuario." };
+  revalidatePath("/usuarios");
+  return {};
+}
+
+// G2: quita el segundo factor de una persona (perdió o cambió su teléfono). Si se le exige, al entrar tendrá que dar
+// de alta uno nuevo. No cambia su contraseña.
+export async function restablecerDosPasos(id: string): Promise<{ error?: string }> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { error: sesion.error };
+  if (!UUID.test(id)) return { error: "No se encontró el usuario." };
+  // Con la sesión (RLS): la persona debe ser de este despacho antes de tocar su cuenta con la clave de servicio.
+  const { data: persona } = await sesion.supabase
+    .from("usuario").select("id").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
+  if (!persona) return { error: "No se encontró el usuario." };
+
+  const admin = supabaseAdmin();
+  const { data: factores, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+  if (error) return { error: "No se pudo consultar la verificación en dos pasos de la cuenta." };
+  for (const factor of factores?.factors ?? []) {
+    const { error: errorBorrar } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId: id });
+    if (errorBorrar) return { error: "No se pudo restablecer la verificación en dos pasos." };
+  }
+  revalidatePath("/usuarios");
+  return {};
+}
+
+// H1: deja a la persona (contador o auxiliar) exactamente con estos clientes. Todo con la sesión del administrador:
+// RLS solo le deja asignar personas y clientes de su despacho, y la base rechaza otros roles (script 33).
+export async function guardarClientesDeUsuario(usuarioId: string, clienteIds: string[]): Promise<{ error?: string }> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { error: sesion.error };
+  if (!UUID.test(usuarioId) || !Array.isArray(clienteIds) || clienteIds.some((c) => !UUID.test(c))) {
+    return { error: "La lista de clientes no es válida." };
+  }
+  const { data: persona } = await sesion.supabase.from("usuario").select("rol").eq("id", usuarioId).maybeSingle();
+  if (!persona) return { error: "No se encontró el usuario." };
+  if (persona.rol !== "contador" && persona.rol !== "auxiliar") {
+    return { error: "Solo se asignan clientes a contadores y auxiliares. El administrador ya ve a todos." };
+  }
+
+  const pedidos = [...new Set(clienteIds)];
+  const { data: actuales, error } = await sesion.supabase
+    .from("usuario_cliente").select("cliente_id").eq("usuario_id", usuarioId);
+  if (error) return { error: "No se pudieron leer las asignaciones." };
+  const tenia = new Set(actuales.map((a) => a.cliente_id as string));
+  const agregar = pedidos.filter((c) => !tenia.has(c));
+  const quitar = [...tenia].filter((c) => !pedidos.includes(c));
+
+  if (agregar.length > 0) {
+    const { error: errorAgregar } = await sesion.supabase
+      .from("usuario_cliente").insert(agregar.map((cliente_id) => ({ usuario_id: usuarioId, cliente_id })));
+    if (errorAgregar) return { error: "No se pudieron asignar los clientes." };
+  }
+  if (quitar.length > 0) {
+    const { error: errorQuitar } = await sesion.supabase
+      .from("usuario_cliente").delete().eq("usuario_id", usuarioId).in("cliente_id", quitar);
+    if (errorQuitar) return { error: "No se pudieron quitar los clientes." };
+  }
+
+  revalidatePath("/usuarios");
+  revalidatePath(`/usuarios/${usuarioId}/clientes`);
   return {};
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Conjunto de prueba C7 (datos inventados). Gasto deducible con dos conceptos clasificados por regla base (A2). -->
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-07T09:30:00" FormaPago="03" MetodoPago="PUE" SubTotal="4000.00" Moneda="MXN" Total="4640.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="64000">
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Sello="78sRebVjtTyeoXiz/ZAZb+Lt3BOGgkyvuxH9YEuD9sWaG6D1erUMrnPKzfI7mL09dfsTW38/MClExJf73r7llfsIPe/t6KoSO4OSQtJCMLOX1u9dpD92rkF3t0c9ZPyqXaG9aBaQZOMYNMDV6lS9G76tczYFDe1RV8mu5+bWSErx0H2TMzfZWGsJtWzoWUwGvC3RM/FjZuboqU0BwJOwDv4wdw4cSAkiCRaqkRHHbgQspvYdAz+UYaQO08E8SOw6uOnorpQGMv6un8VwRcRfT217fmix/PcILTqQ/wWDORZmDxZPswlG68njRrLBLOPAWLTrI/NwE3zSjEs1J3CPyQ==" NoCertificado="30001000000500003416" Certificado="JjsM0k1guZ7Mv4SBD7XtXMWxLSzdpBCrUPZN7ojgI8aUScfzqTzwxVpnXd8cg3Mth9ViVecLFQ2ebzz4Y7t/wc354JITnOeIBuL7q8cyvS0yLpZPqToQqOAVXmc6qWc3" Fecha="2026-10-07T09:30:00" FormaPago="03" MetodoPago="PUE" SubTotal="4000.00" Moneda="MXN" Total="4640.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="64000">
   <cfdi:Emisor Rfc="PDE150101XY2" Nombre="Papelería Demo SA de CV" RegimenFiscal="601"/>
   <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
   <cfdi:Conceptos>
@@ -21,6 +21,6 @@
   </cfdi:Conceptos>
   <cfdi:Impuestos TotalImpuestosTrasladados="640.00"/>
   <cfdi:Complemento>
-    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="C7000003-0000-4000-8000-000000000003" FechaTimbrado="2026-10-07T09:30:30"/>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" RfcProvCertif="SPR190613I52" SelloCFD="78sRebVjtTyeoXiz/ZAZb+Lt3BOGgkyvuxH9YEuD9sWaG6D1erUMrnPKzfI7mL09dfsTW38/MClExJf73r7llfsIPe/t6KoSO4OSQtJCMLOX1u9dpD92rkF3t0c9ZPyqXaG9aBaQZOMYNMDV6lS9G76tczYFDe1RV8mu5+bWSErx0H2TMzfZWGsJtWzoWUwGvC3RM/FjZuboqU0BwJOwDv4wdw4cSAkiCRaqkRHHbgQspvYdAz+UYaQO08E8SOw6uOnorpQGMv6un8VwRcRfT217fmix/PcILTqQ/wWDORZmDxZPswlG68njRrLBLOPAWLTrI/NwE3zSjEs1J3CPyQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="v5MwL0PPpMjzGx0c5n7efIkP66sAZq2+8C02OXjIBHRdtwNylXadNM8TV5WJ85qxD1Cbgz0vS/gaQBEtByG2GlEYUF2sbXhmK7p3msVpV+u3mzW/RvSdW/FjuxNl9kCHqIq0y8D3efb2rTVo+SzRoKRuqtPoczhY7Tpfy5Z1Q2Ou3TA4C3FZ7OXqVkjPdLntx5poXN5TL1A+r/EU1sBGIkP3NXXCU3O9iuG//vkOR0dRP12I3txOX6Fc648G5O+5PjfpqQxg8vemr0ipg2kMvTQ+eBtMDPgkNHO1JI8UW02M61RBCKRkaupXMJLkfKIqQoUb7IiOki+aNQ5yESuUbg==" UUID="C7000003-0000-4000-8000-000000000003" FechaTimbrado="2026-10-07T09:30:30"/>
   </cfdi:Complemento>
 </cfdi:Comprobante>

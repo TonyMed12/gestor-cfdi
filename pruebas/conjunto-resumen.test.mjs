@@ -31,6 +31,7 @@ function facturasDelConjunto() {
       tipoComprobante: f.tipo_comprobante,
       relacion,
       moneda: f.moneda,
+      tipoCambio: f.tipo_cambio ? Number(f.tipo_cambio) : null, // L7: como lo guarda la lectura
       estadoRevision: m.estadoRevision,
       estadoSat: m.estadoSat,
       motivoExclusion: null,

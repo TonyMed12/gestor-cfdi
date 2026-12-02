@@ -9,6 +9,7 @@ import {
   type ResumenPeriodo,
 } from "./resumen.ts";
 import { columna, libroXlsx, type Celda as CeldaXlsx, type Hoja } from "./xlsx.ts";
+import { aPesos, factorAPesos } from "./tipo-cambio.ts";
 
 // Una factura del periodo con los datos que se ven en el detalle.
 export type FacturaExportable = FacturaResumen & {
@@ -71,7 +72,10 @@ export type FilaDetalle = {
   rfcReceptor: string;
   receptor: string;
   moneda: string;
-  total: number;
+  // L7: en pesos, 1. En otra moneda, el tipo de cambio de la factura, o null si falta (entonces queda fuera).
+  tipoCambio: number | null;
+  total: number; // en la moneda de la factura
+  totalPesos: number | null; // el total convertido a pesos; null si falta el tipo de cambio
   categorias: string;
   conceptos: string;
   aporte?: Aporte;
@@ -92,10 +96,13 @@ export function filasDetalle(facturas: FacturaExportable[]): FilaDetalle[] {
       rfcReceptor: f.rfcReceptor,
       receptor: f.nombreReceptor ?? "",
       moneda: f.moneda,
+      tipoCambio: factorAPesos(f.moneda, f.tipoCambio),
       total: f.total,
+      totalPesos: aPesos(f.total, f.moneda, f.tipoCambio),
       categorias: [...new Set(f.conceptos.map((c) => c.categoria ?? "Sin categoría"))].join("; "),
+      // Los importes de los conceptos van en la moneda de la factura; si no es en pesos, se dice cuál.
       conceptos: f.conceptos
-        .map((c) => `${c.descripcion ?? "Concepto"} [${c.categoria ?? "Sin categoría"}] ${c.importe.toFixed(2)}`)
+        .map((c) => `${c.descripcion ?? "Concepto"} [${c.categoria ?? "Sin categoría"}] ${c.importe.toFixed(2)}${f.moneda === "MXN" ? "" : ` ${f.moneda}`}`)
         .join(" | "),
       aporte: motivo ? undefined : aporteDe(f),
     };
@@ -110,11 +117,17 @@ export function sumaIncluidas(filas: FilaDetalle[]): Aporte {
 }
 
 // Columnas del detalle, en el mismo orden en el CSV y en la hoja Detalle.
+// L7: «Total de la factura» va en su moneda; «Tipo de cambio» y «Total en pesos» dicen cómo se convirtió.
+// Las cifras del resumen (de «Importe» en adelante) están siempre en pesos.
 export const ENCABEZADO_DETALLE = [
   "En el resumen", "Motivo", "Ingreso o gasto", "Tipo de comprobante", "Fecha de emisión", "Folio fiscal",
-  "RFC emisor", "Emisor", "RFC receptor", "Receptor", "Moneda", "Total de la factura", "Categorías", "Conceptos",
+  "RFC emisor", "Emisor", "RFC receptor", "Receptor", "Moneda", "Tipo de cambio", "Total de la factura",
+  "Total en pesos", "Categorías", "Conceptos",
   ...CAMPOS.map((c) => TITULO_CAMPO[c]),
 ];
+const COLUMNAS_A_LA_DERECHA = ["Tipo de cambio", "Total de la factura", "Total en pesos"];
+// El tipo de cambio como texto con sus decimales (el CSV redondea los números a 2); vacío si falta.
+const tipoCambioCsv = (tc: number | null) => (tc === null ? "" : String(tc));
 const PRIMERA_CIFRA = ENCABEZADO_DETALLE.indexOf("Importe");
 
 // ---------- CSV (D1) ----------
@@ -146,7 +159,8 @@ export function filasCsv(d: DatosExportacion): CeldaCsv[][] {
     ENCABEZADO_DETALLE,
     ...detalle.map((f): CeldaCsv[] => [
       f.incluida ? "Sí" : "No", f.motivo, f.tipo, f.comprobante, f.fecha, f.uuid, f.rfcEmisor, f.emisor,
-      f.rfcReceptor, f.receptor, f.moneda, f.total, f.categorias, f.conceptos, ...CAMPOS.map((c) => f.aporte?.[c]),
+      f.rfcReceptor, f.receptor, f.moneda, tipoCambioCsv(f.tipoCambio), f.total, f.totalPesos, f.categorias, f.conceptos,
+      ...CAMPOS.map((c) => f.aporte?.[c]),
     ]),
     ["Total de las incluidas", ...Array<CeldaCsv>(PRIMERA_CIFRA - 1).fill(""), ...CAMPOS.map((c) => suma[c])],
   ];
@@ -184,6 +198,12 @@ function hojaResumen(d: DatosExportacion): Hoja {
     [texto("Retenciones a favor"), pesos(t.retencionesAFavor)],
     [texto("Retenciones por enterar"), pesos(t.retencionesPorEnterar)],
   ];
+  if (resumen.convertidas > 0) {
+    filas.push([texto(
+      `Incluye ${resumen.convertidas} factura(s) en otra moneda, convertidas a pesos con el tipo de cambio de su fecha. La moneda original y el tipo de cambio de cada una están en la hoja «Detalle».`,
+      "tenue",
+    )]);
+  }
   if (resumen.ajusteNoDesglosado.facturas > 0) {
     filas.push([
       texto("Diferencia no desglosada", "tenue"),
@@ -234,7 +254,7 @@ function hojaDetalle(d: DatosExportacion): Hoja {
   const detalle = filasDetalle(d.facturas);
   const suma = sumaIncluidas(detalle);
   const filas: CeldaXlsx[][] = [
-    ENCABEZADO_DETALLE.map((t, i) => texto(t, i >= PRIMERA_CIFRA || t === "Total de la factura" ? "encabezadoDerecha" : "encabezado")),
+    ENCABEZADO_DETALLE.map((t, i) => texto(t, i >= PRIMERA_CIFRA || COLUMNAS_A_LA_DERECHA.includes(t) ? "encabezadoDerecha" : "encabezado")),
   ];
   for (const f of detalle) {
     // Las de fuera del resumen van en gris: se ven, pero no suman.
@@ -244,7 +264,10 @@ function hojaDetalle(d: DatosExportacion): Hoja {
       t(f.incluida ? "Sí" : "No"), t(f.motivo), t(f.tipo), t(f.comprobante),
       { v: { fecha: f.fecha }, estilo: f.incluida ? "fecha" : "fechaTenue" },
       t(f.uuid), t(f.rfcEmisor), t(f.emisor), t(f.rfcReceptor), t(f.receptor), t(f.moneda),
+      // El tipo de cambio va como número, con todos sus decimales (formato general de Excel).
+      { v: f.tipoCambio },
       pesos(f.total, `moneda${g}` as CeldaXlsx["estilo"]),
+      f.totalPesos === null ? { v: null } : pesos(f.totalPesos, `moneda${g}` as CeldaXlsx["estilo"]),
       t(f.categorias), t(f.conceptos),
       ...CAMPOS.map((c) => (f.aporte ? pesos(f.aporte[c]) : { v: null })),
     ]);
@@ -263,7 +286,7 @@ function hojaDetalle(d: DatosExportacion): Hoja {
 
   return {
     nombre: "Detalle",
-    anchos: [13, 30, 15, 24, 15, 40, 16, 36, 16, 36, 9, 18, 34, 70, ...CAMPOS.map(() => 16)],
+    anchos: [13, 30, 15, 24, 15, 40, 16, 36, 16, 36, 9, 14, 18, 18, 34, 70, ...CAMPOS.map(() => 16)],
     filas,
     congelarFilas: 1,
     filtro: { columnas: ENCABEZADO_DETALLE.length, filas: detalle.length + 1 },

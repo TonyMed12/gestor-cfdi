@@ -8,6 +8,9 @@ export const ACCIONES: Record<string, string> = {
   corrigio: "Corrigió o rechazó",
   exporto: "Exportó",
   cerro_periodo: "Cerró un periodo",
+  aviso_cliente: "Generó un aviso al cliente", // I2
+  configuro: "Cambió la configuración", // I3, F3
+  elimino_cliente: "Eliminó los datos de un cliente", // D5
 };
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
@@ -36,6 +39,51 @@ export function describirDetalle(
   if (accion === "exporto" && detalle.tipo === "bitacora") {
     const n = typeof detalle.registros === "number" ? detalle.registros : null;
     return `Bitácora en CSV${n === null ? "" : n === 1 ? " (1 registro)" : ` (${n} registros)`}`;
+  }
+  // I2: aviso de faltantes e ilegibles. "Generó" no es "envió": sin servicio de correo no se sabe si se mandó.
+  if (accion === "aviso_cliente") {
+    const medios: Record<string, string> = { copiar: "texto copiado", correo: "abierto en el correo", whatsapp: "abierto en WhatsApp", proveedor: "enviado por correo" };
+    const n = (v: unknown, uno: string, varios: string) => (typeof v === "number" && v > 0 ? `${v} ${v === 1 ? uno : varios}` : null);
+    const cuenta = [n(detalle.faltantes, "faltante", "faltantes"), n(detalle.ilegibles, "ilegible", "ilegibles")].filter(Boolean).join(" y ");
+    const medio = typeof detalle.medio === "string" ? (medios[detalle.medio] ?? detalle.medio) : null;
+    return `Aviso${cliente ? ` para ${cliente}` : ""}${cuenta ? `: ${cuenta}` : ""}${medio ? ` (${medio})` : ""}`;
+  }
+  // I3 y F3: cambios en /configuracion.
+  if (accion === "configuro" && detalle.tipo === "limite_efectivo") {
+    const pesos = (v: unknown) => (typeof v === "number" ? `$${v.toLocaleString("es-MX", { minimumFractionDigits: 2 })}` : null);
+    const anterior = pesos(detalle.anterior);
+    return `Límite de efectivo: ${pesos(detalle.limite) ?? "sin dato"}${anterior ? ` (antes ${anterior})` : ""}`;
+  }
+  if (accion === "configuro" && detalle.tipo === "lista_69b") {
+    const n = typeof detalle.contribuyentes === "number" ? `${detalle.contribuyentes.toLocaleString("es-MX")} contribuyentes` : null;
+    const origen = detalle.origen === "descarga" ? "descargada del SAT" : "archivo subido";
+    return `Lista 69-B${typeof detalle.fecha_lista === "string" ? ` con corte al ${detalle.fecha_lista}` : ""}${n ? `: ${n}` : ""} (${origen})`;
+  }
+  // D5: exportación de todos los datos de un cliente (se registra al empezar y al terminar la descarga).
+  if (accion === "exporto" && detalle.tipo === "datos_cliente") {
+    if (detalle.completa !== true) return `Datos completos${de}: inició la exportación`;
+    const cuantas = facturas(detalle.facturas);
+    const archivos = typeof detalle.archivos === "number" ? `${detalle.archivos} archivo(s)` : null;
+    const faltan = typeof detalle.archivos_faltantes === "number" && detalle.archivos_faltantes > 0
+      ? `${detalle.archivos_faltantes} sin poder leerse` : null;
+    const partes = [cuantas, archivos, faltan].filter(Boolean).join(", ");
+    return `Datos completos${de}: exportación terminada${partes ? ` (${partes})` : ""}`;
+  }
+  // D5 y L5: constancia de la eliminación. El cliente ya no existe: su nombre y RFC van en el detalle.
+  if (accion === "elimino_cliente" && detalle.tipo === "eliminacion_cliente") {
+    const conteos = (detalle.conteos ?? {}) as Record<string, unknown>;
+    const cuantas = facturas(conteos.facturas);
+    const retencion = typeof detalle.facturas_en_retencion === "number" && detalle.facturas_en_retencion > 0
+      ? ` · ${detalle.facturas_en_retencion} en retención de cinco años, borradas a solicitud del cliente` : "";
+    const motivo = typeof detalle.motivo === "string" && detalle.motivo ? ` · Motivo: ${detalle.motivo}` : "";
+    return `${String(detalle.razon_social ?? "Cliente")} (RFC ${String(detalle.rfc ?? "")})${cuantas ? ` · ${cuantas}` : ""}${retencion}${motivo}`;
+  }
+  if (accion === "elimino_cliente" && detalle.tipo === "factura_periodo_cerrado") {
+    return `Factura ${String(detalle.uuid_fiscal ?? "")} de un periodo cerrado (${mes(detalle.periodo_cerrado)}) · ${String(detalle.motivo_periodo_cerrado ?? "")}`;
+  }
+  // M6: archivo que el cliente subió por su enlace (sin cuenta).
+  if (accion === "subio" && detalle.origen === "enlace") {
+    return `Por el enlace del cliente${cliente ? ` ${cliente}` : ""}: ${String(detalle.archivo ?? "archivo")}${typeof detalle.resultado === "string" ? ` · ${detalle.resultado}` : ""}`;
   }
   if (accion === "exporto" && typeof detalle.formato === "string") {
     const formato = FORMATOS[detalle.formato] ?? detalle.formato;

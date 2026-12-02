@@ -1,0 +1,208 @@
+# L2. Respaldo diario de la base (pg_dump) y de los archivos del almacenamiento de Supabase.
+# El respaldo se cifra con una clave antes de salir de la máquina y se guarda como artefacto de GitHub.
+# Procedimiento completo, secretos y restauración: docs/45-respaldos-y-restauracion.md
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: "30 8 * * *" # 08:30 UTC = 02:30 del centro de México, fuera del horario de trabajo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # para avisar con un issue si el respaldo falla
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+      RCLONE_CONFIG_CONTENIDO: ${{ secrets.RCLONE_CONFIG }}
+      RESPALDO_DESTINO: ${{ vars.RESPALDO_DESTINO }}
+      BUCKET: facturas
+    steps:
+      - name: Comprobar que están los secretos
+        run: |
+          faltan=""
+          for nombre in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY RESPALDO_CLAVE; do
+            [ -n "${!nombre}" ] || faltan="$faltan $nombre"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos del repositorio:$faltan (ver docs/45-respaldos-y-restauracion.md)"
+            exit 1
+          fi
+          if [ "${#RESPALDO_CLAVE}" -lt 20 ]; then
+            echo "::error::RESPALDO_CLAVE debe tener al menos 20 caracteres"
+            exit 1
+          fi
+          echo "FECHA=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          echo "DIA=$(date -u +%d)" >> "$GITHUB_ENV"
+          echo "MES=$(date -u +%Y-%m)" >> "$GITHUB_ENV"
+
+      # pg_dump debe ser de la misma versión mayor que la base o más nuevo. Supabase usa Postgres 15 o 17.
+      - name: Instalar el cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Respaldar la base
+        run: |
+          set -euo pipefail
+          mkdir -p respaldo/base
+          psql "$SUPABASE_DB_URL" -At -c "select version()" | tee respaldo/base/version.txt
+
+          # 1) Todo el esquema public: tablas, datos, funciones, disparadores, políticas y permisos.
+          pg_dump "$SUPABASE_DB_URL" --schema=public --format=custom --no-owner --file=respaldo/base/public.dump
+
+          # 2) Las cuentas (auth): public.usuario depende de ellas. Solo datos; las tablas las crea Supabase.
+          pg_dump "$SUPABASE_DB_URL" --data-only --column-inserts --on-conflict-do-nothing \
+            --table=auth.users --table=auth.identities --table=auth.mfa_factors --file=respaldo/base/auth-datos.sql
+
+          # 3) El bucket y las políticas de los archivos (viven en el esquema storage, fuera de public).
+          pg_dump "$SUPABASE_DB_URL" --data-only --column-inserts --on-conflict-do-nothing \
+            --table=storage.buckets --file=respaldo/base/storage-buckets.sql
+          psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 > respaldo/base/storage-politicas.sql <<'SQL'
+          select format('drop policy if exists %I on %I.%I;', policyname, schemaname, tablename) || E'\n' ||
+                 format('create policy %I on %I.%I as %s for %s to %s%s%s;', policyname, schemaname, tablename, permissive, cmd,
+                        array_to_string(array(select quote_ident(r) from unnest(roles) r), ', '),
+                        coalesce(' using (' || qual || ')', ''), coalesce(' with check (' || with_check || ')', ''))
+          from pg_policies where schemaname = 'storage' order by tablename, policyname;
+          SQL
+
+          # 4) Para comprobar la restauración: filas por tabla, permisos y políticas tal como están hoy.
+          psql "$SUPABASE_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > respaldo/base/conteos.tsv <<'SQL'
+          select format('%I.%I', schemaname, tablename),
+                 (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', schemaname, tablename), false, true, '')))[1]::text
+          from pg_tables where schemaname = 'public'
+          union all select 'auth.users', count(*)::text from auth.users
+          order by 1;
+          SQL
+          psql "$SUPABASE_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > respaldo/base/permisos.tsv <<'SQL'
+          select 'tabla', table_name, grantee, privilege_type from information_schema.role_table_grants
+          where table_schema = 'public' and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')
+          union all
+          select 'funcion', p.oid::regprocedure::text, r.rol, 'EXECUTE'
+          from pg_proc p cross join (values ('anon'), ('authenticated'), ('service_role')) r(rol)
+          where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.rol, p.oid, 'execute')
+          order by 1, 2, 3, 4;
+          SQL
+          psql "$SUPABASE_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 > respaldo/base/politicas.tsv <<'SQL'
+          select schemaname, tablename, policyname, permissive, cmd, roles::text, coalesce(qual, ''), coalesce(with_check, '')
+          from pg_policies where schemaname in ('public', 'storage') order by 1, 2, 3;
+          SQL
+          echo "Filas por tabla:"; cat respaldo/base/conteos.tsv
+          ls -l respaldo/base
+
+      - name: Respaldar los archivos del almacenamiento
+        run: |
+          set -euo pipefail
+          mkdir -p respaldo/archivos
+          # Lista de archivos con su tipo (se necesita para volver a subirlos). Ruta, tipo y ruta codificada para la URL.
+          psql "$SUPABASE_DB_URL" -At -F $'\t' -v ON_ERROR_STOP=1 -v bucket="$BUCKET" > respaldo/archivos.tsv <<'SQL'
+          select name, coalesce(metadata->>'mimetype', 'application/octet-stream')
+          from storage.objects where bucket_id = :'bucket' order by name;
+          SQL
+          total=$(wc -l < respaldo/archivos.tsv)
+          echo "Archivos por respaldar: $total"
+          cut -f1 respaldo/archivos.tsv | jq -Rr 'split("/") | map(@uri) | join("/")' > rutas-url.txt
+          fallas=0
+          while IFS=$'\t' read -r nombre ruta_url; do
+            destino="respaldo/archivos/$nombre"
+            mkdir -p "$(dirname "$destino")"
+            if ! curl -fsS --retry 3 --retry-delay 2 --max-time 120 \
+                 -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+                 -o "$destino" "$SUPABASE_URL/storage/v1/object/$BUCKET/$ruta_url"; then
+              echo "::warning::No se pudo bajar: $nombre"
+              fallas=$((fallas + 1))
+            fi
+          done < <(paste -d $'\t' <(cut -f1 respaldo/archivos.tsv) rutas-url.txt)
+          bajados=$(find respaldo/archivos -type f | wc -l)
+          echo "Archivos bajados: $bajados de $total"
+          echo "ARCHIVOS_TOTAL=$total" >> "$GITHUB_ENV"
+          if [ "$fallas" -gt 0 ] || [ "$bajados" -ne "$total" ]; then
+            echo "::error::Respaldo de archivos incompleto: $bajados de $total"
+            exit 1
+          fi
+
+      - name: Empaquetar y cifrar
+        run: |
+          set -euo pipefail
+          tar -cf - respaldo | gpg --batch --yes --pinentry-mode loopback --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") \
+            --symmetric --cipher-algo AES256 -o "respaldo-$FECHA.tar.gpg"
+          sha256sum "respaldo-$FECHA.tar.gpg" | tee "respaldo-$FECHA.tar.gpg.sha256"
+          # Prueba inmediata: el archivo cifrado se puede abrir y trae la base.
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file <(printf '%s' "$RESPALDO_CLAVE") -d "respaldo-$FECHA.tar.gpg" \
+            | tar -tf - | grep -q '^respaldo/base/public.dump$'
+          rm -rf respaldo
+          {
+            echo "### Respaldo $FECHA"
+            echo "- Tamaño cifrado: $(du -h "respaldo-$FECHA.tar.gpg" | cut -f1)"
+            echo "- Archivos del almacenamiento: $ARCHIVOS_TOTAL"
+            echo "- SHA-256: \`$(cut -d' ' -f1 "respaldo-$FECHA.tar.gpg.sha256")\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Retención: 30 respaldos diarios. El del día 1 de cada mes se guarda además 90 días (el máximo de GitHub).
+      - name: Guardar el respaldo diario (30 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ env.FECHA }}
+          path: |
+            respaldo-${{ env.FECHA }}.tar.gpg
+            respaldo-${{ env.FECHA }}.tar.gpg.sha256
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Guardar el respaldo mensual (90 días)
+        if: env.DIA == '01'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-mensual-${{ env.MES }}
+          path: |
+            respaldo-${{ env.FECHA }}.tar.gpg
+            respaldo-${{ env.FECHA }}.tar.gpg.sha256
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
+      # Opcional: segunda copia fuera de GitHub (Backblaze B2, Cloudflare R2, S3, Google Drive...) con rclone.
+      # Solo corre si existen el secreto RCLONE_CONFIG y la variable RESPALDO_DESTINO (por ejemplo "copia:respaldos-cfdi").
+      - name: Copia fuera de GitHub (opcional)
+        run: |
+          set -euo pipefail
+          if [ -z "$RCLONE_CONFIG_CONTENIDO" ] || [ -z "$RESPALDO_DESTINO" ]; then
+            echo "Sin copia externa configurada (RCLONE_CONFIG y RESPALDO_DESTINO). Se omite."
+            exit 0
+          fi
+          sudo apt-get install -y -qq rclone
+          printf '%s' "$RCLONE_CONFIG_CONTENIDO" > rclone.conf
+          rclone --config rclone.conf copy "respaldo-$FECHA.tar.gpg" "$RESPALDO_DESTINO/diario/"
+          rclone --config rclone.conf copy "respaldo-$FECHA.tar.gpg.sha256" "$RESPALDO_DESTINO/diario/"
+          if [ "$DIA" = "01" ]; then rclone --config rclone.conf copy "respaldo-$FECHA.tar.gpg" "$RESPALDO_DESTINO/mensual/"; fi
+          # Retención en la copia externa: 35 días los diarios, 13 meses los mensuales.
+          rclone --config rclone.conf delete --min-age 35d "$RESPALDO_DESTINO/diario/"
+          rclone --config rclone.conf delete --min-age 400d "$RESPALDO_DESTINO/mensual/"
+          rm -f rclone.conf
+
+      - name: Avisar si el respaldo falló
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create respaldo --color B60205 --description "Falla del respaldo diario" 2>/dev/null || true
+          gh issue create --label respaldo --title "Falló el respaldo diario del $(date -u +%Y-%m-%d)" \
+            --body "El respaldo diario no terminó. Revisa la corrida: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Mientras no haya un respaldo de hoy, el último respaldo bueno es el del día anterior. Procedimiento: docs/45-respaldos-y-restauracion.md"

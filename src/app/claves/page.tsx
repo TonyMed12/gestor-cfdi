@@ -1,5 +1,10 @@
 import { AppShell } from "@/components/AppShell";
 import { Paginacion } from "@/components/Paginacion";
+import { Aviso } from "@/components/ui/Aviso";
+import { AyudaTermino } from "@/components/ui/Ayuda";
+import { EncabezadoPagina } from "@/components/ui/Pagina";
+import { SiguientePaso } from "@/components/ui/Recorrido";
+import { RejillaCifras, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getClavesEnUso, getPerfil } from "@/lib/datos";
 import { leerPagina } from "@/lib/paginacion";
@@ -17,34 +22,72 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
   const porConfirmar = claves.filter((c) => c.porDefecto).length;
   const conAviso = claves.filter((c) => c.aviso).length;
   const variasPaginas = pagina.paginas > 1;
+  const donde = variasPaginas ? "En esta página" : "En total";
 
   return (
     <AppShell active="/claves">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">{perfil?.despacho || "Sin despacho"}</span>
-        <h1 className="m-0 text-[30px] font-bold">Claves del SAT en tus facturas</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Cada concepto de una factura trae una clave del SAT. Elige a qué categoría pertenece cada
-          una. Las facturas nuevas con esa clave se clasifican solas y las pendientes de aprobar se
-          actualizan al momento. Las aprobadas conservan la categoría con la que se aprobaron.
-        </p>
-        <p className="m-0 text-sm text-text-muted">
-          {pagina.total} claves en uso{variasPaginas ? ` · en esta página: ` : " · "}
-          {sinCategoria} sin categoría · {porConfirmar} sugeridas sin confirmar
-          {conAviso > 0 && ` · ${conAviso} con aviso`}
-        </p>
-        <p className="m-0 text-sm text-text-muted">
-          En facturas emitidas (ingresos) solo se usan categorías de ingreso, y en recibidas (gastos),
-          solo de gasto.
-        </p>
-      </header>
-
-      <TablaClaves
-        claves={claves}
-        categorias={categorias.map((k) => ({ id: k.id, nombre: k.nombre }))}
-        puedeEditar={puedeEditar}
+      <EncabezadoPagina
+        contexto={perfil?.despacho || "Sin despacho"}
+        titulo="Claves del SAT en tus facturas"
+        descripcion="Cada concepto de una factura trae una clave del SAT. Elige a qué categoría pertenece cada una y las facturas con esa clave se clasifican solas."
+        acciones={<AyudaTermino termino="claveSat" etiqueta="¿Qué es una clave del SAT?" alinear="derecha" />}
       />
-      <Paginacion ruta="/claves" pagina={pagina} nombre="claves" />
+
+      {pagina.total > 0 && (
+        <RejillaCifras etiqueta="Resumen de las claves">
+          <TarjetaCifra etiqueta="Claves en uso" valor={pagina.total} nota="En las facturas del despacho" />
+          <TarjetaCifra
+            etiqueta="Sin categoría"
+            valor={sinCategoria}
+            tono={sinCategoria > 0 ? "aviso" : "exito"}
+            nota={`${donde}. ${sinCategoria > 0 ? "Elige su categoría en la tabla." : "Nada pendiente."}`}
+          />
+          <TarjetaCifra
+            etiqueta="Sugeridas sin confirmar"
+            valor={porConfirmar}
+            tono={porConfirmar > 0 ? "aviso" : "exito"}
+            nota={`${donde}. ${porConfirmar > 0 ? "Confírmalas o cámbialas." : "Nada pendiente."}`}
+          />
+          {conAviso > 0 && (
+            <TarjetaCifra etiqueta="Con aviso" valor={conAviso} tono="aviso" nota={`${donde}. Lee el aviso junto a la categoría.`} />
+          )}
+        </RejillaCifras>
+      )}
+
+      <Aviso tono="info" titulo="Qué pasa al cambiar una categoría">
+        <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+          <li>Las facturas nuevas con esa clave se clasifican solas.</li>
+          <li>Las facturas pendientes de aprobar se actualizan al momento.</li>
+          <li>Las facturas aprobadas conservan la categoría con la que se aprobaron.</li>
+          <li>
+            En facturas emitidas (ingresos) solo se usan categorías de ingreso, y en recibidas (gastos), solo de gasto.
+          </li>
+        </ul>
+      </Aviso>
+
+      {!puedeEditar && (
+        <Aviso tono="info" titulo="Solo consulta">
+          El administrador o el contador pueden asignar categorías a las claves. Tú puedes consultarlas.
+        </Aviso>
+      )}
+
+      <div className="flex flex-col">
+        <TablaClaves
+          claves={claves}
+          categorias={categorias.map((k) => ({ id: k.id, nombre: k.nombre }))}
+          puedeEditar={puedeEditar}
+        />
+        <Paginacion ruta="/claves" pagina={pagina} nombre="claves" />
+      </div>
+
+      {pagina.total > 0 && (
+        <SiguientePaso
+          texto="Revisa las facturas ya clasificadas"
+          detalle="En la bandeja de revisión apruebas, corriges o rechazas cada factura."
+          href="/bandeja"
+          etiqueta="Ir a la bandeja de revisión"
+        />
+      )}
     </AppShell>
   );
 }

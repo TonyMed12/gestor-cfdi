@@ -27,7 +27,7 @@ export function ReprocesarPdf({ archivoId }: { archivoId: string }) {
           disabled={enviando}
           className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
         >
-          {enviando ? "Leyendo…" : "Leer el PDF"}
+          {enviando ? "Leyendo…" : "Leer el documento"}
         </button>
       </div>
       {texto && <p role="status" className="m-0 text-sm">{texto}</p>}

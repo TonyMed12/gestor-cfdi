@@ -144,7 +144,7 @@ test("conjunto conocido: ingresos con retenciones, gastos deducibles y no deduci
   assert.deepEqual(r.ajusteNoDesglosado, { importe: 0, facturas: 0 });
 });
 
-test("solo entran las aprobadas, no canceladas, de ingreso o egreso y en pesos (RN-01, RN-05, RN-06)", () => {
+test("solo entran las aprobadas, no canceladas, de ingreso o egreso y en pesos o con tipo de cambio (RN-01, RN-05, RN-06, L7)", () => {
   const casos = [
     [{ estadoRevision: "excluido", motivoExclusion: "Los conceptos no suman el subtotal" }, "Excluida: Los conceptos no suman el subtotal"],
     [{ estadoSat: "cancelada" }, "Cancelada ante el SAT"],
@@ -182,4 +182,79 @@ test("las sumas en centavos no acumulan errores de redondeo", () => {
     { importe: 0.1, categoria: "Gastos de oficina y papelería", deducible: true, impuestos: [] },
   ] }));
   assert.equal(calcularResumen(muchas).totales.gastos, 1);
+});
+
+// ---------- L7: tipo de cambio ----------
+
+test("L7: una factura en dólares con tipo de cambio entra convertida a pesos", () => {
+  // Calculado a mano: 100 USD × 18.50 = 1,850.00; IVA 16 USD × 18.50 = 296.00.
+  const usd = factura({ id: "USD", moneda: "USD", tipoCambio: 18.5, total: 116, conceptos: [
+    { importe: 100, categoria: "Servicios", deducible: true, impuestos: [iva(100)] },
+  ] });
+  assert.equal(motivoExclusion(usd), null);
+  const r = calcularResumen([usd, factura({ id: "MXN" })]);
+  assert.equal(r.incluidas, 2);
+  assert.equal(r.convertidas, 1);
+  assert.deepEqual(r.excluidas, []);
+  assert.deepEqual(r.totales, {
+    ingresos: 0, gastos: 2850, gastosDeducibles: 2850, ivaTrasladado: 0, ivaAcreditable: 456,
+    retencionesAFavor: 0, retencionesPorEnterar: 0,
+  });
+  assert.deepEqual(r.filas.find((f) => f.categoria === "Servicios"), {
+    tipo: "Gasto", categoria: "Servicios", facturas: 1, importe: 1850, gastoDeducible: 1850,
+    ivaTrasladado: 296, ivaAcreditable: 296, iepsTrasladado: 0, isrRetenido: 0, ivaRetenido: 0,
+  });
+  // Convertir no crea una diferencia con el total: la factura cuadra en su moneda.
+  assert.deepEqual(r.ajusteNoDesglosado, { importe: 0, facturas: 0 });
+});
+
+test("L7: sin tipo de cambio (vacío, cero o inválido) la factura en otra moneda sigue fuera, con su motivo", () => {
+  for (const tipoCambio of [undefined, null, 0, -1, Number.NaN]) {
+    assert.equal(motivoExclusion(factura({ moneda: "USD", tipoCambio })), "En USD: falta el tipo de cambio");
+  }
+  assert.equal(motivoExclusion(factura({ moneda: "EUR" })), "En EUR: falta el tipo de cambio");
+  const r = calcularResumen([factura({ id: "A" }), factura({ id: "B", moneda: "USD" })]);
+  assert.equal(r.totales.gastos, 1000);
+  assert.equal(r.convertidas, 0);
+  assert.deepEqual(r.excluidas, [{ id: "B", motivo: "En USD: falta el tipo de cambio" }]);
+});
+
+test("L7: en pesos el tipo de cambio no cuenta, aunque venga", () => {
+  const r = calcularResumen([factura({ tipoCambio: 20 })]);
+  assert.equal(r.totales.gastos, 1000);
+  assert.equal(r.convertidas, 0);
+});
+
+test("L7: la conversión redondea a centavos cada importe, las notas de crédito restan y las retenciones se convierten", () => {
+  // 33.33 USD × 17.4567 = 581.831811 → 581.83; IVA 5.33 × 17.4567 = 93.044211 → 93.04; ISR 3.33 × 17.4567 = 58.130811 → 58.13.
+  const emitida = factura({
+    id: "E1", relacion: "emitida", moneda: "USD", tipoCambio: 17.4567, total: 35.33,
+    conceptos: [{ importe: 33.33, categoria: "Servicios prestados", deducible: true, impuestos: [
+      { tipo: "trasladado", impuesto: "IVA", tasa: 0.16, importe: 5.33 }, { tipo: "retenido", impuesto: "ISR", tasa: 0.1, importe: 3.33 },
+    ] }],
+  });
+  const r = calcularResumen([emitida]);
+  assert.deepEqual([r.totales.ingresos, r.totales.ivaTrasladado, r.totales.retencionesAFavor], [581.83, 93.04, 58.13]);
+  // La misma como nota de crédito (egreso) resta lo mismo.
+  const nota = calcularResumen([emitida, { ...emitida, id: "E2", tipoComprobante: "E" }]);
+  assert.deepEqual([nota.totales.ingresos, nota.totales.ivaTrasladado], [0, 0]);
+  assert.equal(nota.convertidas, 2);
+});
+
+test("L7: la diferencia no desglosada de una factura en otra moneda se informa en pesos", () => {
+  // Descuento de 10 USD que no está por concepto: total 106 en lugar de 116. 10 × 18.50 = 185 pesos.
+  const r = calcularResumen([factura({ moneda: "USD", tipoCambio: 18.5, total: 106, conceptos: [
+    { importe: 100, categoria: "Servicios", deducible: true, impuestos: [iva(100)] },
+  ] })]);
+  assert.deepEqual(r.ajusteNoDesglosado, { importe: -185, facturas: 1 });
+});
+
+test("L7: el detalle de una categoría (C10) también va en pesos y suma lo mismo que la fila", () => {
+  const facturas = [
+    factura({ id: "USD", moneda: "USD", tipoCambio: 18.5, total: 116, conceptos: [{ importe: 100, categoria: "Servicios", deducible: true, impuestos: [iva(100)] }] }),
+    factura({ id: "MXN", conceptos: [{ importe: 1000, categoria: "Servicios", deducible: true, impuestos: [iva(1000)] }] }),
+  ];
+  const aportes = facturasDeCategoria(facturas, "Gasto", "Servicios");
+  assert.deepEqual(aportes.map((a) => [a.id, a.importe, a.ivaAcreditable]), [["USD", 1850, 296], ["MXN", 1000, 160]]);
+  assert.equal(calcularResumen(facturas).filas[0].importe, 2850);
 });

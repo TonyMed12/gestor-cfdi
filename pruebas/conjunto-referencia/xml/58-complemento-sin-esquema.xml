@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Con un complemento que no está en esquemas/cfdi: se acepta sin revisarlo -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-05T16:15:00" Sello="5+DipsHunvPze6dopzUZsSosqkGbUIrTjbdoALAxGqWTD+FQIUb0M6Bmwrb621dtGC5LMvDbIqJ3nd+SbL5OCq/1ErNcf2cC2VzzR9MYtANvYqKMidcofMES9NjBRluh+mVMaeVulc2kSfVDixZ6KOylCoE/ceK/+wlkwIieXCAZHldt3tGe/Rq1U0MT8hw1L4ZTbzg+7dDSRcryHzvsKBoFyqXo6mUJhqkWDC3DP0RUAPVV15/eytt5a65DDR/DagP+0yZuZkMAmn8hNtQi2CE1V0y0n/YUXu+K9EkdLnDZ20xUwGq8MY5jUTzvLwd5XIqjbvhC0Hg8QOmIpT7AWg==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="1800.00" Moneda="MXN" Total="2088.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80101500" Cantidad="1" ClaveUnidad="E48" Descripcion="Diagnóstico de procesos" ValorUnitario="1800.00" Importe="1800.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="1800.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="288.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="288.00"><cfdi:Traslados><cfdi:Traslado Base="1800.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="288.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <otro:Complemento xmlns:otro="urn:ejemplo:complemento-desconocido" version="9.9"><otro:Dato valor="1"/></otro:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100058-0000-4000-8000-000000000058" FechaTimbrado="2026-10-05T16:16:30" RfcProvCertif="SPR190613I52" SelloCFD="5+DipsHunvPze6dopzUZsSosqkGbUIrTjbdoALAxGqWTD+FQIUb0M6Bmwrb621dtGC5LMvDbIqJ3nd+SbL5OCq/1ErNcf2cC2VzzR9MYtANvYqKMidcofMES9NjBRluh+mVMaeVulc2kSfVDixZ6KOylCoE/ceK/+wlkwIieXCAZHldt3tGe/Rq1U0MT8hw1L4ZTbzg+7dDSRcryHzvsKBoFyqXo6mUJhqkWDC3DP0RUAPVV15/eytt5a65DDR/DagP+0yZuZkMAmn8hNtQi2CE1V0y0n/YUXu+K9EkdLnDZ20xUwGq8MY5jUTzvLwd5XIqjbvhC0Hg8QOmIpT7AWg==" NoCertificadoSAT="30001000000500003456" SelloSAT="q4vjPJm050ZAs5o64639YjHNapNYLVYPfXsy8j/GsOIKi7hHpuTnx9Yjzivxu4cPoz1bqdYsouIqnd/GtYFAz0U+tVm7ok1naE1QE3PSn/xOUm58VxNZ2dHHLtyN0Jwh/eINj8l/GvVciIgbKEeDJLBXBPqj9SuhqXnB321LeF43zfAPJZV4wZCRMTdriFA65CHMRLHoFomDHfF+3BePDCP+MFcjQO61tkSfljEhcSzaz2W5A1XhqOXbLpKC5F8UAXL2lPt/l4C1bI7dtn565agUfASj+DjSAsJQ16+aPTdAszxWdDtjg4tLuMreqddssON6aWRyAU2Jmif/J61FGQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

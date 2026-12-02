@@ -1,0 +1,103 @@
+# L3. Monitoreo: cada 5 minutos consulta /api/salud. Si falla, abre un issue "caida" (GitHub avisa por correo a
+# quienes siguen el repositorio); cuando vuelve, lo cierra. Cada corrida queda como una medición para calcular la
+# disponibilidad del mes (disponibilidad-mensual.yml).
+# También comprueba L1: que por HTTP (sin S) el sitio no sirva nada y mande a HTTPS.
+# Guía completa y monitor externo recomendado: docs/46-disponibilidad-y-monitoreo.md
+#
+# Requiere la variable del repositorio URL_APP (Settings > Secrets and variables > Actions > Variables),
+# por ejemplo https://cfdi.midespacho.mx (con https y sin diagonal al final).
+name: Monitoreo de salud
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitoreo
+  cancel-in-progress: false
+
+jobs:
+  salud:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      URL_APP: ${{ vars.URL_APP }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Consultar /api/salud
+        id: salud
+        run: |
+          if [ -z "$URL_APP" ]; then
+            echo "::error::Falta la variable URL_APP del repositorio (ver docs/46-disponibilidad-y-monitoreo.md)"
+            exit 1
+          fi
+          base="${URL_APP%/}"
+          # Tres intentos separados 20 s: una falla aislada de red no cuenta como caída.
+          codigo=000
+          for intento in 1 2 3; do
+            codigo=$(curl -sS -o cuerpo.json -w '%{http_code}' --max-time 20 "$base/api/salud" 2> error.txt || true)
+            [ -n "$codigo" ] || codigo=000
+            echo "Intento $intento: HTTP $codigo $(head -c 300 cuerpo.json 2>/dev/null)"
+            [ "$codigo" = "200" ] && break
+            [ "$intento" = "3" ] || sleep 20
+          done
+          detalle=""
+          if [ "$codigo" != "200" ]; then
+            detalle="GET $base/api/salud respondió HTTP $codigo. $(head -c 300 cuerpo.json 2>/dev/null) $(head -c 300 error.txt 2>/dev/null)"
+          fi
+
+          # L1: por HTTP sin cifrar solo se acepta una redirección a HTTPS.
+          sin_s="http://${base#https://}/api/salud"
+          lectura=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$sin_s" 2>/dev/null || true)
+          echo "HTTP sin cifrar: $lectura"
+          case "$lectura" in
+            30[1278]\ https://*) ;;
+            000*|"") ;; # el puerto 80 ni siquiera contesta: tampoco sirve nada sin cifrar
+            *) [ -n "$detalle" ] || detalle="El sitio respondió por HTTP sin cifrar ($sin_s -> $lectura) en lugar de redirigir a HTTPS." ;;
+          esac
+
+          if [ -z "$detalle" ]; then echo "estado=ok" >> "$GITHUB_OUTPUT"; else echo "estado=falla" >> "$GITHUB_OUTPUT"; fi
+          {
+            echo "detalle<<FIN_DETALLE"
+            echo "$detalle"
+            echo "FIN_DETALLE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Avisar de la caída
+        if: steps.salud.outputs.estado == 'falla'
+        env:
+          DETALLE: ${{ steps.salud.outputs.detalle }}
+        run: |
+          gh label create caida --color B60205 --description "El servicio no responde" 2>/dev/null || true
+          abierto=$(gh issue list --label caida --state open --limit 1 --json number --jq '.[0].number // empty')
+          hora=$(TZ=America/Mexico_City date '+%Y-%m-%d %H:%M (centro de México)')
+          dia=$(TZ=America/Mexico_City date +%-d)
+          critico=""
+          if [ "$dia" -ge 10 ] && [ "$dia" -le 17 ]; then critico=" **Estamos en la ventana crítica (10 al 17): atender de inmediato.**"; fi
+          if [ -z "$abierto" ]; then
+            gh issue create --label caida --title "Caída del servicio: $hora" \
+              --body "El monitoreo no obtuvo respuesta correcta.$critico
+
+          $DETALLE
+
+          Corrida: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Qué hacer: docs/46-disponibilidad-y-monitoreo.md, sección \"Qué hacer ante una caída\".
+          Este issue se cierra solo cuando el servicio vuelve a responder."
+          else
+            gh issue comment "$abierto" --body "Sigue sin responder a las $hora. $DETALLE"
+          fi
+          echo "::error::$DETALLE"
+          exit 1 # la corrida queda en rojo: así cuenta como medición fallida del mes
+
+      - name: Cerrar el aviso al recuperarse
+        if: steps.salud.outputs.estado == 'ok'
+        run: |
+          abierto=$(gh issue list --label caida --state open --limit 1 --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$abierto" ]; then
+            gh issue close "$abierto" --comment "El servicio volvió a responder a las $(TZ=America/Mexico_City date '+%Y-%m-%d %H:%M') (centro de México). Anota la causa y la duración en docs/46-disponibilidad-y-monitoreo.md (registro de caídas)."
+          fi

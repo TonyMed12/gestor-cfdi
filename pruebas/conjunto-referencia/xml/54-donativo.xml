@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Recibo de donativo con complemento de donatarias -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-01T12:15:00" Sello="rNKOK/dc0dxfAYCl5vPxH+uyLinVgf++aF4I8u7oQMxJxk9zQOkxM4p+nQOx86htSfIRC+cBiEex1XbmW19MWKv0yPibcFvM/1uQKvrDJw2sDu4gsOIIHrwi8cwhgN+J62/ZBvkoyy0JKwPMJ7bkAIq/wj77ooTzq5Mh3ZSq7fTN8c0kweWOvzGv+NPBAxhV0VfoRSMuhkt2yef4YyAc0FUzP6TyoTVTjt901ZVopKCZuLJ1CLvrj/txC/Uja/OE3V3P4f3PoSmkAQi5u4fJB280UpmpxmvH+rKCwHa9edXdoPA+RDV5nghW39aZR9g2489mGofMaPbkeGOhy5rYDQ==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="5000.00" Moneda="MXN" Total="5000.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="03100">
+  <cfdi:Emisor Rfc="FAY990909AB3" Nombre="Fundación Ayuda AC" RegimenFiscal="603"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84101600" Cantidad="1" ClaveUnidad="ACT" Descripcion="Donativo en efectivo" ValorUnitario="5000.00" Importe="5000.00" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <donat:Donatarias xmlns:donat="http://www.sat.gob.mx/donat" version="1.1" noAutorizacion="325-SAT-09-IV-E-12345" fechaAutorizacion="2019-01-10" leyenda="Este comprobante ampara un donativo, el cual será destinado por la donataria a los fines propios de su objeto social."/>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100054-0000-4000-8000-000000000054" FechaTimbrado="2026-10-01T12:16:30" RfcProvCertif="SPR190613I52" SelloCFD="rNKOK/dc0dxfAYCl5vPxH+uyLinVgf++aF4I8u7oQMxJxk9zQOkxM4p+nQOx86htSfIRC+cBiEex1XbmW19MWKv0yPibcFvM/1uQKvrDJw2sDu4gsOIIHrwi8cwhgN+J62/ZBvkoyy0JKwPMJ7bkAIq/wj77ooTzq5Mh3ZSq7fTN8c0kweWOvzGv+NPBAxhV0VfoRSMuhkt2yef4YyAc0FUzP6TyoTVTjt901ZVopKCZuLJ1CLvrj/txC/Uja/OE3V3P4f3PoSmkAQi5u4fJB280UpmpxmvH+rKCwHa9edXdoPA+RDV5nghW39aZR9g2489mGofMaPbkeGOhy5rYDQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="NqwoS7AKPsrwYb+yk6PE7prF61aox8jbSubmTODYxGSIJNxk2e3wJsOmLoHrXzFnEkU7VX3XMgpGs4Rrk1plVdH7DDD6ZIW4R5tufYcaAub+eRmXfDBszy1KMuarAGhEzoNdXvBQSq1c3skd47YWXVEBHt9+4XOgFtyqgtC36jtjxCR726zx+GPHloeW8d4p8VhWRCXpdZBNyfEXiG9GDJaSqBQ8VuyGVSYXxmz69j2pkDcu5ezH0JNnMHHqFORMfbju4Zo6e6zDMBFepsWIa2E7D7LNODwuH0vo0g4M+9UQS7jUmK3qJ9c68ujZyp52+a0Qx4HOK8FdyQZwmfitLQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

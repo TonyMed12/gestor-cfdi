@@ -1,0 +1,4 @@
+# Escaneos reales: son datos fiscales y no se suben. Solo queda la plantilla de etiquetas.
+*
+!.gitignore
+!etiquetas.json

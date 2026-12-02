@@ -26,6 +26,8 @@ import { dinero } from "@/lib/formato";
 import { CategoriasDelCliente, EditarCliente, ReconsultarPeriodo } from "./AjustesCliente";
 import { FiltrosArchivos as BarraFiltrosArchivos } from "./FiltrosArchivos";
 import { EnlaceEnvio } from "./EnlaceEnvio";
+import { CorreoEntrante } from "./CorreoEntrante";
+import { CompletarDesdeXml } from "./CompletarDesdeXml";
 import { ReintentarLectura } from "./ReintentarLectura";
 import { SubirArchivos } from "./SubirArchivos";
 import { VerArchivo } from "./VerArchivo";
@@ -109,6 +111,12 @@ export default async function ClienteDetallePage({
         >
           Ver periodos
         </Link>
+        {/* D5, L5 y L4: exportar o eliminar sus datos, retención y aviso de privacidad. */}
+        {puedeEditar && (
+          <Link href={`/clientes/${cliente.id}/datos`} className="mt-1 w-fit text-sm font-semibold">
+            Datos del cliente: exportar, retención y eliminación
+          </Link>
+        )}
       </header>
 
       <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-6">
@@ -180,6 +188,12 @@ export default async function ClienteDetallePage({
       )}
 
       {puedeEditar && <EnlaceEnvio clienteId={cliente.id} enlaceInicial={enlace} />}
+
+      {/* J2: correo dedicado del cliente (solo administrador y contador). */}
+      {puedeEditar && <CorreoEntrante clienteId={cliente.id} clienteActivo={cliente.activo ?? true} />}
+
+      {/* L7 y C9: completar tipo de cambio y complementos de pago de facturas ya guardadas. */}
+      {puedeEditar && <CompletarDesdeXml clienteId={cliente.id} />}
 
       <section id="archivos" className="flex flex-col rounded-xl border border-border bg-surface">
         <div className="flex flex-col gap-4 border-b border-border px-5 py-4.5">

@@ -1,4 +1,9 @@
 import { AppShell } from "@/components/AppShell";
+import { IconoRegla } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getPerfil, getReglasEmisor } from "@/lib/datos";
 import { BotonBorrarRegla, FormRegla } from "./FormRegla";
@@ -12,57 +17,68 @@ export default async function ReglasPage() {
 
   return (
     <AppShell active="/reglas">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">{perfil?.despacho || "Sin despacho"}</span>
-        <h1 className="m-0 text-[30px] font-bold">Reglas por emisor</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Úsala para un proveedor (o cliente) que siempre cae en la misma categoría. Cada concepto de
-          sus facturas que no tenga una clave asignada a mano va a esa categoría. Si una clave ya
-          tiene categoría asignada a mano, esa gana. En facturas recibidas el RFC es el del proveedor;
-          en emitidas, el del cliente que recibe la factura.
-        </p>
-      </header>
+      <EncabezadoPagina
+        contexto={perfil?.despacho || "Sin despacho"}
+        titulo="Reglas por emisor"
+        descripcion="Para un proveedor (o cliente) cuyas facturas siempre caen en la misma categoría: escribe su RFC una vez y sus facturas se clasifican solas."
+      />
 
-      {puedeEditar && (
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="m-0 mb-3.5 text-lg font-semibold">Nueva regla</h2>
+      <Aviso tono="info" titulo="Cómo se aplica una regla">
+        <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+          <li>Cada concepto de sus facturas que no tenga una clave asignada a mano va a la categoría de la regla.</li>
+          <li>Si una clave ya tiene categoría asignada a mano en Claves del SAT, esa gana.</li>
+          <li>
+            En facturas recibidas el RFC es el del proveedor; en emitidas, el del cliente que recibe la factura.
+          </li>
+        </ul>
+      </Aviso>
+
+      {puedeEditar ? (
+        <Tarjeta titulo="Nueva regla">
           <FormRegla opciones={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} />
-        </section>
+        </Tarjeta>
+      ) : (
+        <Aviso tono="info" titulo="Solo consulta">
+          El administrador o el contador pueden agregar y borrar reglas. Tú puedes consultarlas.
+        </Aviso>
       )}
 
-      <section className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[560px] border-collapse text-[15px]">
-          <thead>
-            <tr className="text-left text-[13px] text-text-muted">
-              <th className="px-5 py-3.5 font-semibold">RFC</th>
-              <th className="px-3 py-3.5 font-semibold">Categoría</th>
-              {puedeEditar && (
-                <th className="px-5 py-3.5">
-                  <span className="sr-only">Acción</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {reglas.map((r) => (
-              <tr key={r.rfc} className="border-t border-[#EEF1F4]">
-                <td className="px-5 py-3.5 font-mono text-sm">{r.rfc}</td>
-                <td className="px-3 py-3.5">{r.categoria}</td>
-                {puedeEditar && (
-                  <td className="px-5 py-3.5 text-right">
-                    <BotonBorrarRegla rfc={r.rfc} />
-                  </td>
-                )}
+      <Tarjeta titulo={`Reglas del despacho (${reglas.length})`} relleno={false}>
+        {reglas.length === 0 ? (
+          <EstadoVacio
+            icono={<IconoRegla size={22} />}
+            titulo="Aún no hay reglas"
+            descripcion={
+              puedeEditar
+                ? "Agrega una arriba para el proveedor que siempre cae en la misma categoría, por ejemplo la compañía de luz o de teléfono."
+                : "Cuando el administrador o el contador agreguen reglas, aparecerán aquí."
+            }
+          />
+        ) : (
+          <Tabla etiqueta="Reglas por emisor" minAncho={520}>
+            <thead>
+              <tr>
+                <Th>RFC del emisor</Th>
+                <Th>Categoría</Th>
+                {puedeEditar && <ThAcciones texto="Acción" />}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {reglas.length === 0 && (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">
-            Aún no hay reglas. Agrega una arriba para el proveedor que siempre cae en la misma categoría.
-          </p>
+            </thead>
+            <tbody>
+              {reglas.map((r) => (
+                <Fila key={r.rfc}>
+                  <Td mono>{r.rfc}</Td>
+                  <Td>{r.categoria}</Td>
+                  {puedeEditar && (
+                    <Td alinear="derecha">
+                      <BotonBorrarRegla rfc={r.rfc} />
+                    </Td>
+                  )}
+                </Fila>
+              ))}
+            </tbody>
+          </Tabla>
         )}
-      </section>
+      </Tarjeta>
     </AppShell>
   );
 }

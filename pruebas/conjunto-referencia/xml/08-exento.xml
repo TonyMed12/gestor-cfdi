@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Servicio médico exento de IVA (el exento no lleva tasa ni importe) -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-09T16:15:00" Sello="0ZxXI2F54y+l9Wp2a1lKF1bq9n0iI0/33RUfK5K89ZbrC7Cxlf42hAesQWZNGeVOVkECY2KW7nl1w6PWxwJOGw/IumI4GYEQeObiba26i62EWbqtbzV/C7eoPxVKyQEw64+tg+0+oiC6lWTw+iyHyQsd+5AwOC3SMmtSTsvZZpTVuLP0mo2NVW1+xtp2Bnikem4U53OTXBVnPIKIp1slOGuxZ91R4uhVPp0WzQDg4sZf3jGXOMt9RySEgFnY6H1tUcj5rxQ/cnK/QJpycpNSz9ku24qLZIykbrY9kVNFNIp0m3XJEvDTvJ61aZo+tkr0c2KYBeNiwyWxKga+DrnkdA==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="1200.00" Moneda="MXN" Total="1200.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="37000">
+  <cfdi:Emisor Rfc="GORM900215QX3" Nombre="María González Ruiz" RegimenFiscal="626"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="85121600" Cantidad="1" ClaveUnidad="E48" Descripcion="Consulta médica de especialidad" ValorUnitario="1200.00" Importe="1200.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="1200.00" Impuesto="002" TipoFactor="Exento"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="1200.00" Impuesto="002" TipoFactor="Exento"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100008-0000-4000-8000-000000000008" FechaTimbrado="2026-10-09T16:16:30" RfcProvCertif="SPR190613I52" SelloCFD="0ZxXI2F54y+l9Wp2a1lKF1bq9n0iI0/33RUfK5K89ZbrC7Cxlf42hAesQWZNGeVOVkECY2KW7nl1w6PWxwJOGw/IumI4GYEQeObiba26i62EWbqtbzV/C7eoPxVKyQEw64+tg+0+oiC6lWTw+iyHyQsd+5AwOC3SMmtSTsvZZpTVuLP0mo2NVW1+xtp2Bnikem4U53OTXBVnPIKIp1slOGuxZ91R4uhVPp0WzQDg4sZf3jGXOMt9RySEgFnY6H1tUcj5rxQ/cnK/QJpycpNSz9ku24qLZIykbrY9kVNFNIp0m3XJEvDTvJ61aZo+tkr0c2KYBeNiwyWxKga+DrnkdA==" NoCertificadoSAT="30001000000500003456" SelloSAT="rFpggSYAe/gSCumVVOHNZHsj0pYkfl16AenOjSUp9VLxr8GoucxVZDYJbkbUuPToMNIermX2W/ftObPYp+jaCrL+2YQlyw26/MBXzOkr/OfFCh/eeduRxCJGKnQpiA2bKHgXCxbWfDts/E7jEBywrh0kay+3dItHVbqW/kxI0qSkVbpPDSwg+J+xXpiHQY8yN340TFNS7Sg/cCPI4JxLFTUwKIdC+0qWhhj4Bug1CTs2JBmS+M7YL1xGQzclmIpD1RBhYAWtmY0+PfmKwAE5dG6leujObgbEHteXgFLsGBCgFBnk1yDKqRJh2BF+1GV80mIeZcMATLVwx5cd6tOUoA=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

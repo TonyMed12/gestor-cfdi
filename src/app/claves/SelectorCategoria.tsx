@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { guardarClaveCategoria } from "./acciones";
+import { IconoAlerta, IconoCheck } from "@/components/Iconos";
+import { Boton } from "@/components/ui/Boton";
+import { clasesControl, ErrorCampo } from "@/components/ui/Campo";
 
 type Opcion = { id: string; nombre: string };
 
@@ -23,6 +26,7 @@ export function SelectorCategoria({
   const [valor, setValor] = useState(categoriaId ?? "");
   const [porConfirmar, setPorConfirmar] = useState(sugerida);
   const [guardando, setGuardando] = useState(false);
+  const [guardada, setGuardada] = useState(false);
   const [error, setError] = useState("");
 
   async function guardar(nuevo: string) {
@@ -31,6 +35,7 @@ export function SelectorCategoria({
     setValor(nuevo);
     setPorConfirmar(false);
     setError("");
+    setGuardada(false);
     setGuardando(true);
     const resultado = await guardarClaveCategoria(clave, nuevo);
     setGuardando(false);
@@ -38,7 +43,9 @@ export function SelectorCategoria({
       setValor(anterior);
       setPorConfirmar(anteriorPorConfirmar);
       setError(resultado.error);
+      return;
     }
+    setGuardada(true);
   }
 
   const nombreSugerida = opciones.find((o) => o.id === valor)?.nombre;
@@ -51,7 +58,7 @@ export function SelectorCategoria({
           value={valor}
           disabled={guardando}
           onChange={(e) => guardar(e.target.value)}
-          className="h-10 min-w-[240px] rounded-lg border border-[#8A96A3] bg-surface px-2.5 text-[15px]"
+          className={clasesControl({ compacto: true, invalido: Boolean(error), className: "w-auto min-w-[240px] px-2.5" })}
         >
           <option value="">Sin categoría</option>
           {opciones.map((o) => (
@@ -61,26 +68,39 @@ export function SelectorCategoria({
           ))}
         </select>
         {porConfirmar && valor !== "" && (
-          <button
-            type="button"
-            disabled={guardando}
+          <Boton
+            tamano="sm"
+            cargando={guardando}
+            textoCargando="Guardando…"
             onClick={() => guardar(valor)}
             aria-label={`Confirmar «${nombreSugerida ?? "la sugerencia"}» para la clave ${clave}`}
-            className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+            icono={<IconoCheck size={16} />}
           >
-            {guardando ? "Guardando…" : "Confirmar"}
-          </button>
+            Confirmar
+          </Boton>
         )}
       </div>
+      {/* Siempre montada: anuncia «Guardando» y «Guardada» sin mover el foco. */}
+      <span aria-live="polite" className="text-small text-text-muted empty:hidden">
+        {guardando ? "Guardando…" : guardada && !error ? (
+          <span className="inline-flex items-center gap-1 font-medium text-success-text">
+            <IconoCheck size={14} />
+            Guardada
+          </span>
+        ) : null}
+      </span>
       {porConfirmar && !error && (
-        <span className="text-[13px] text-text-muted">Sugerida automáticamente. Confírmala o cámbiala.</span>
+        <span className="text-small text-text-muted">Sugerida automáticamente. Confírmala o cámbiala.</span>
       )}
-      {aviso && !error && <span className="max-w-[360px] text-[13px] text-warn-soft-text">{aviso}</span>}
-      {error && (
-        <span role="alert" className="text-[13px] text-[#B42318]">
-          {error}
+      {aviso && !error && (
+        <span className="flex max-w-[360px] items-start gap-1 text-small font-medium text-warn-text">
+          <span className="mt-0.5">
+            <IconoAlerta size={14} />
+          </span>
+          {aviso}
         </span>
       )}
+      {error && <ErrorCampo>{error}</ErrorCampo>}
     </div>
   );
 }

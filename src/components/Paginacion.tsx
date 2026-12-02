@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clasesBoton } from "@/components/ui/Boton";
 import type { Pagina } from "@/lib/paginacion";
 
 // Navegación entre páginas de un listado (B4). Conserva los demás parámetros de la URL (por ejemplo, el filtro
@@ -24,12 +25,15 @@ export function Paginacion({
     const texto = q.toString();
     return `${ruta}${texto ? `?${texto}` : ""}${ancla ? `#${ancla}` : ""}`;
   };
-  const boton = "inline-flex h-10 items-center rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold text-text no-underline";
+  const boton = clasesBoton({ variante: "secundario", tamano: "sm" });
 
   return (
-    <nav aria-label={`Páginas de ${nombre}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+    <nav aria-label={`Páginas de ${nombre}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
       <span className="text-sm text-text-muted">
-        {pagina.desde}–{pagina.hasta} de {pagina.total} {nombre}
+        <span className="font-mono tabular-nums">
+          {pagina.desde}–{pagina.hasta}
+        </span>{" "}
+        de <span className="font-mono tabular-nums">{pagina.total}</span> {nombre}
       </span>
       {pagina.paginas > 1 && (
         <div className="flex items-center gap-2">
@@ -38,7 +42,7 @@ export function Paginacion({
               Anterior
             </Link>
           ) : (
-            <span aria-disabled="true" className={`${boton} opacity-50`}>
+            <span aria-disabled="true" className={boton}>
               Anterior
             </span>
           )}
@@ -50,7 +54,7 @@ export function Paginacion({
               Siguiente
             </Link>
           ) : (
-            <span aria-disabled="true" className={`${boton} opacity-50`}>
+            <span aria-disabled="true" className={boton}>
               Siguiente
             </span>
           )}

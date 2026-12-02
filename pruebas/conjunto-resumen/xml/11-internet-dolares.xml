@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Conjunto de prueba C7 (datos inventados). Factura en dólares: queda fuera del resumen hasta que se convierta con el tipo de cambio (L7). -->
-<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-28T09:00:00" FormaPago="03" MetodoPago="PUE" SubTotal="100.00" Moneda="USD" TipoCambio="18.50" Total="116.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="64000">
+<!-- Conjunto de prueba C7 (datos inventados). Factura en dólares: entra al resumen convertida a pesos con su tipo de cambio, 18.50 (L7). -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Sello="G07aS25N+utiSzaTyoQeKxCSaJB6WklJJQDHB7BQvng3PfcAJpV5riD/QoVEgSoMgNEKAJVJi4Ze+ATflLMI+ed17/N7rxOca14A1vQjx7VqKPyrF6BWWjBW0VaAxNTGTF10npJ3ng2d/mwIfqplXj/Qw9RPaT5Olb+LnhrZGD5EtGHIyd8Nabrkj7IqaFk6Wjt7WFevo1g3P8TJUn043N1Bj03Tfh9XUrqe5I79TyYs4tpTjvMs4lkhyEL6qfNsVlCT84eGWdF7oIySLrM4DY91EeurOrejNjIg6np2aNd2nxkdUAOuBn3Y86HXVbM9HycQ7qnBstUP3BgtfVx8nQ==" NoCertificado="30001000000500003416" Certificado="JjsM0k1guZ7Mv4SBD7XtXMWxLSzdpBCrUPZN7ojgI8aUScfzqTzwxVpnXd8cg3Mth9ViVecLFQ2ebzz4Y7t/wc354JITnOeIBuL7q8cyvS0yLpZPqToQqOAVXmc6qWc3" Fecha="2026-10-28T09:00:00" FormaPago="03" MetodoPago="PUE" SubTotal="100.00" Moneda="USD" TipoCambio="18.50" Total="116.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="64000">
   <cfdi:Emisor Rfc="XEXX010101000" Nombre="Internet Ejemplo LLC" RegimenFiscal="616"/>
   <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
   <cfdi:Conceptos>
@@ -14,6 +14,6 @@
   </cfdi:Conceptos>
   <cfdi:Impuestos TotalImpuestosTrasladados="16.00"/>
   <cfdi:Complemento>
-    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="C7000011-0000-4000-8000-000000000011" FechaTimbrado="2026-10-28T09:00:30"/>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" RfcProvCertif="SPR190613I52" SelloCFD="G07aS25N+utiSzaTyoQeKxCSaJB6WklJJQDHB7BQvng3PfcAJpV5riD/QoVEgSoMgNEKAJVJi4Ze+ATflLMI+ed17/N7rxOca14A1vQjx7VqKPyrF6BWWjBW0VaAxNTGTF10npJ3ng2d/mwIfqplXj/Qw9RPaT5Olb+LnhrZGD5EtGHIyd8Nabrkj7IqaFk6Wjt7WFevo1g3P8TJUn043N1Bj03Tfh9XUrqe5I79TyYs4tpTjvMs4lkhyEL6qfNsVlCT84eGWdF7oIySLrM4DY91EeurOrejNjIg6np2aNd2nxkdUAOuBn3Y86HXVbM9HycQ7qnBstUP3BgtfVx8nQ==" NoCertificadoSAT="30001000000500003456" SelloSAT="JpDl1irXucjZl8iwg7WQvm30w0ZaDa++MQKZwBkRb4r440vkNaEf5TmgigTI6ha7zrn2d1MkiW17RVRbKdbvAf3wzVaEs1Sfu+L0OO+9mptlXf0MIy0sLKuMXWIztkh42gT1wDCNpz/R/dBh/0TGvk/8OTERQZMripnt4WXoZwtZHiHnllLwBlPLS1lYyFrRlwf7KAsrDw083yw7bBhqEHBYkxVvn0Cix3CnouHVq8Dg5fSLB5qnEw4mXHy7Ls9pQzyl9YSvGH0fTwYoPYSPd2aBC+D8op0hXcesHdSPobWJAT0kg2dZXB9vqM50csV+SNIzBLNn6XqRLkkNP7MhkA==" UUID="C7000011-0000-4000-8000-000000000011" FechaTimbrado="2026-10-28T09:00:30"/>
   </cfdi:Complemento>
 </cfdi:Comprobante>

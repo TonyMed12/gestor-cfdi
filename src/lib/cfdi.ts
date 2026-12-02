@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { tipoCambioDeXml } from "./tipo-cambio.ts";
 
 export type ImpuestoLeido = {
   tipo: "trasladado" | "retenido";
@@ -30,6 +31,7 @@ export type FacturaLeida = {
   subtotal: string;
   total: string;
   moneda: string;
+  tipo_cambio?: string | null; // L7: TipoCambio del comprobante (pesos por unidad de la moneda), si viene y es válido
   emitido_en: string;
   timbrado_en: string;
   sello: string | null; // solo sirve para consultar al SAT; no se guarda
@@ -203,6 +205,7 @@ export function leerCfdi(xml: string): CfdiLeido | { error: string } {
       subtotal,
       total,
       moneda,
+      tipo_cambio: tipoCambioDeXml(attr(c, "TipoCambio")),
       emitido_en: aFecha(fecha),
       timbrado_en: aFecha(fechaTimbrado),
       sello: attr(c, "Sello") ?? null,
@@ -232,6 +235,7 @@ export type DetalleCfdi = {
   fecha: string | null;
   lugarExpedicion: string | null;
   moneda: string | null;
+  tipoCambio?: string | null; // L7
   metodoPago: string | null;
   formaPago: string | null;
   subtotal: string | null;
@@ -333,6 +337,7 @@ export function detalleCfdi(xml: string): DetalleCfdi | { error: string } {
     fecha: attr(c, "Fecha") ?? null,
     lugarExpedicion: attr(c, "LugarExpedicion") ?? null,
     moneda: attr(c, "Moneda") ?? null,
+    tipoCambio: tipoCambioDeXml(attr(c, "TipoCambio")),
     metodoPago: attr(c, "MetodoPago") ?? null,
     formaPago: attr(c, "FormaPago") ?? null,
     subtotal: dinero(attr(c, "SubTotal")),

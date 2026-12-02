@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
 import { NOMBRE_APP } from "@/lib/config";
-import { getCategorias, getFacturaPorId, getHistorialClasificacion, getPerfil } from "@/lib/datos";
+import { getCategorias, getFacturaPorId, getFacturasPorRevisar, getHistorialClasificacion, getPerfil } from "@/lib/datos";
+import { getPagosParaRevision } from "@/lib/datos-pagos";
+import { supabaseServidor } from "@/lib/supabase-servidor";
+import { urlArchivo } from "@/app/clientes/[clienteId]/acciones";
 import { RevisionClient } from "./RevisionClient";
+import { AvisosFactura } from "./AvisosFactura";
 
 // Un id que no es UUID daría error de Postgres; se trata como factura inexistente.
 const esUuid = (id: string) =>
@@ -21,6 +25,22 @@ export async function generateMetadata({
   };
 }
 
+// Archivo original de la factura, para verlo junto a los datos leídos. Solo lectura, con la sesión de la persona:
+// RLS limita la consulta a su despacho y el almacenamiento vuelve a comprobarlo al firmar la URL (urlArchivo).
+async function archivoOriginal(facturaId: string): Promise<{ tipo: string; nombre: string; ruta: string } | null> {
+  const supabase = await supabaseServidor();
+  const { data } = await supabase.from("factura").select("archivo(tipo, ruta_original)").eq("id", facturaId).maybeSingle();
+  type FilaArchivo = { tipo: string; ruta_original: string };
+  const relacion = data?.archivo as unknown as FilaArchivo | FilaArchivo[] | null | undefined;
+  const archivo = Array.isArray(relacion) ? relacion[0] : relacion;
+  if (!archivo?.ruta_original) return null;
+  return {
+    tipo: archivo.tipo,
+    nombre: archivo.ruta_original.split("/").pop() ?? archivo.ruta_original,
+    ruta: archivo.ruta_original,
+  };
+}
+
 export default async function RevisionPage({
   params,
 }: {
@@ -29,11 +49,18 @@ export default async function RevisionPage({
   const { facturaId } = await params;
   const factura = esUuid(facturaId) ? await getFacturaPorId(facturaId) : undefined;
   if (!factura) notFound();
-  const [categorias, historial, perfil] = await Promise.all([
+  const decidida = factura.estadoRevision === "clasificado" || factura.estadoRevision === "excluido";
+  const [categorias, historial, perfil, pagos, original, pendientes] = await Promise.all([
     getCategorias(factura.clienteId),
     getHistorialClasificacion(factura.conceptos.flatMap((c) => (c.id ? [c.id] : []))),
     getPerfil(),
+    getPagosParaRevision(factura), // C9: complementos de pago de una factura PPD
+    archivoOriginal(factura.id),
+    // Solo después de decidir: cuál es la siguiente factura de la bandeja (misma lista y orden que /bandeja).
+    decidida ? getFacturasPorRevisar() : undefined,
   ]);
+  factura.pagos = pagos;
+  const siguiente = pendientes?.facturas.find((f) => f.id !== factura.id);
 
   return (
     <RevisionClient
@@ -41,6 +68,11 @@ export default async function RevisionPage({
       categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre, deducible: c.deducibleDefault }))}
       historial={historial}
       puedeDecidir={perfil?.rol === "administrador" || perfil?.rol === "contador"}
+      avisos={<AvisosFactura factura={factura} />}
+      original={
+        original ? { tipo: original.tipo, nombre: original.nombre, obtenerUrl: urlArchivo.bind(null, original.ruta) } : undefined
+      }
+      pendientes={pendientes ? { total: pendientes.pagina.total, siguienteId: siguiente?.id } : undefined}
     />
   );
 }

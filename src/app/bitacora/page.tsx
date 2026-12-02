@@ -1,5 +1,11 @@
 import { AppShell } from "@/components/AppShell";
+import { IconoBitacora, IconoDescargar } from "@/components/Iconos";
 import { Paginacion } from "@/components/Paginacion";
+import { Aviso } from "@/components/ui/Aviso";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { ACCIONES, clientesEnDetalles, describirDetalle } from "@/lib/bitacora-texto";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
@@ -7,7 +13,6 @@ import { describirPagina, leerPagina, rangoDePagina } from "@/lib/paginacion";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
 export const metadata = { title: `Bitácora · ${NOMBRE_APP}` };
-
 
 const fecha = (iso: string) =>
   new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
@@ -17,8 +22,10 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
   if (perfil?.rol !== "administrador") {
     return (
       <AppShell active="/bitacora">
-        <h1 className="m-0 text-[30px] font-bold">Bitácora</h1>
-        <p className="m-0 text-[15px] text-text-muted">Solo el administrador puede consultar la bitácora.</p>
+        <EncabezadoPagina titulo="Bitácora" descripcion="El registro de quién hizo cada acción y cuándo." />
+        <Aviso tono="info" titulo="Solo el administrador puede consultar la bitácora">
+          Si necesitas revisar un registro, pídeselo al administrador de tu despacho.
+        </Aviso>
       </AppShell>
     );
   }
@@ -43,74 +50,76 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
     ? await supabase.from("clientes").select("id, razon_social").in("id", ids)
     : { data: [] as { id: string; razon_social: string }[] };
   const nombres = new Map((clientes ?? []).map((c) => [c.id as string, c.razon_social as string]));
+  const filas = data ?? [];
 
   return (
     <AppShell active="/bitacora">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">{perfil.despacho}</span>
-          <h1 className="m-0 text-[30px] font-bold">Bitácora</h1>
-          <p className="m-0 text-[15px] text-text-muted">
-            Quién hizo cada acción y cuándo. Los registros no se pueden modificar ni borrar. Lo más reciente va primero.
-          </p>
-        </div>
-        {/* D7: toda la bitácora en CSV (solo el administrador, igual que esta página). */}
-        <a
-          href="/bitacora/exportar"
-          download
-          className="inline-flex h-11 items-center rounded-lg border border-[#C9D1DA] bg-surface px-4 text-sm font-semibold text-text no-underline hover:border-accent"
-        >
-          Exportar a CSV
-        </a>
-      </header>
+      <EncabezadoPagina
+        contexto={perfil.despacho}
+        titulo="Bitácora"
+        descripcion="Quién hizo cada acción y cuándo. Los registros no se pueden modificar ni borrar. Lo más reciente va primero."
+        acciones={
+          // D7: toda la bitácora en CSV (solo el administrador, igual que esta página).
+          <BotonEnlace href="/bitacora/exportar" download variante="secundario" icono={<IconoDescargar size={16} />}>
+            Exportar a CSV
+          </BotonEnlace>
+        }
+      />
 
-      <section className="flex flex-col rounded-xl border border-border bg-surface">
-        {/* Solo la tabla se desplaza de lado; la paginación queda fija debajo. */}
-        <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-[15px]">
-          <thead>
-            <tr className="text-left text-[13px] text-text-muted">
-              <th className="px-5 py-3.5 font-semibold">Cuándo</th>
-              <th className="px-3 py-3.5 font-semibold">Quién</th>
-              <th className="px-3 py-3.5 font-semibold">Acción</th>
-              <th className="px-3 py-3.5 font-semibold">Factura</th>
-              <th className="px-5 py-3.5 font-semibold">Detalle</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(data ?? []).map((r, i) => {
-              const usuario = r.usuario as unknown as { nombre: string } | null;
-              const factura = r.factura as unknown as { uuid_fiscal: string; nombre_emisor: string | null } | null;
-              return (
-                <tr key={i} className="border-t border-[#EEF1F4]">
-                  <td className="px-5 py-3 whitespace-nowrap">{fecha(r.ocurrido_en)}</td>
-                  <td className="px-3 py-3">{usuario?.nombre ?? "—"}</td>
-                  <td className="px-3 py-3">{ACCIONES[r.accion] ?? r.accion}</td>
-                  <td className="px-3 py-3">
-                    {factura ? (
-                      <>
-                        <span className="block">{factura.nombre_emisor ?? "—"}</span>
-                        <span className="font-mono text-[12px] text-text-muted">{factura.uuid_fiscal}</span>
-                      </>
-                    ) : (
-                      <span className="text-text-muted">—</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3 text-[13px] text-text-muted">
-                    {describirDetalle(r.accion, r.detalle as Record<string, unknown> | null, nombres) ??
-                      (r.detalle ? JSON.stringify(r.detalle) : "—")}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        </div>
-        {(data ?? []).length === 0 && (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">Aún no hay acciones registradas.</p>
+      <Tarjeta etiqueta="Registros de la bitácora" relleno={false}>
+        {filas.length === 0 ? (
+          <EstadoVacio
+            icono={<IconoBitacora size={22} />}
+            titulo="Aún no hay acciones registradas"
+            descripcion="Cuando alguien suba, apruebe, corrija o exporte algo, quedará anotado aquí con su nombre y la hora."
+          />
+        ) : (
+          // Solo la tabla se desplaza de lado; la paginación queda fija debajo.
+          <Tabla etiqueta="Registros de la bitácora" minAncho={760}>
+            <thead>
+              <tr>
+                <Th>Cuándo</Th>
+                <Th>Quién</Th>
+                <Th>Acción</Th>
+                <Th>Factura</Th>
+                <Th>Detalle</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((r, i) => {
+                const usuario = r.usuario as unknown as { nombre: string } | null;
+                const factura = r.factura as unknown as { uuid_fiscal: string; nombre_emisor: string | null } | null;
+                return (
+                  <Fila key={i} interactiva={false}>
+                    <Td className="text-sm whitespace-nowrap">{fecha(r.ocurrido_en)}</Td>
+                    <Td>{usuario?.nombre ?? "—"}</Td>
+                    <Td className="font-medium">{ACCIONES[r.accion] ?? r.accion}</Td>
+                    <Td>
+                      {factura ? (
+                        <>
+                          <span className="block">{factura.nombre_emisor ?? "—"}</span>
+                          <span className="font-mono text-micro text-text-muted">{factura.uuid_fiscal}</span>
+                        </>
+                      ) : (
+                        <span className="text-text-muted">—</span>
+                      )}
+                    </Td>
+                    <Td atenuada className="text-small">
+                      {describirDetalle(r.accion, r.detalle as Record<string, unknown> | null, nombres) ??
+                        (r.detalle ? JSON.stringify(r.detalle) : "—")}
+                    </Td>
+                  </Fila>
+                );
+              })}
+            </tbody>
+          </Tabla>
         )}
-        <Paginacion ruta="/bitacora" pagina={pagina} nombre="registros" />
-      </section>
+        {filas.length > 0 && (
+          <div className="border-t border-border">
+            <Paginacion ruta="/bitacora" pagina={pagina} nombre="registros" />
+          </div>
+        )}
+      </Tarjeta>
     </AppShell>
   );
 }

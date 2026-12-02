@@ -1,10 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ResultadoEnvio } from "@/app/clientes/[clienteId]/acciones";
+import { IconoCerrar, IconoCheckCirculo, IconoErrorCirculo, IconoMas, IconoSubir } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { IndicadorPasos } from "@/components/ui/Pasos";
+import { IconoArchivo } from "@/components/ui/TarjetaArchivo";
 
 type Respuesta = { resultados: ResultadoEnvio[]; error?: string };
 
+const PASOS = [
+  { id: "elegir", titulo: "Elegir archivos" },
+  { id: "revisar", titulo: "Revisar la lista" },
+  { id: "resultado", titulo: "Resultado" },
+];
+
+const tamano = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+const cuantos = (n: number) => (n === 1 ? "1 archivo" : `${n} archivos`);
+
+// Subida de facturas en tres pasos: elegir → revisar la lista → resultado.
+// Lo usan la bandeja de entrada y el enlace del cliente. `enviar` recibe un FormData con los archivos en "archivos".
 export function SubidorXml({
   enviar,
   etiqueta = "Seleccionar archivos XML",
@@ -12,89 +30,238 @@ export function SubidorXml({
   pista = "Hasta 20 archivos.",
 }: {
   enviar: (datos: FormData) => Promise<Respuesta>;
-  etiqueta?: string;
-  aceptar?: string;
-  pista?: string;
+  etiqueta?: string; // texto del botón que abre el selector de archivos
+  aceptar?: string; // atributo accept del selector; sus extensiones también filtran lo que se arrastra
+  pista?: string; // límite o consejo, bajo el botón
 }) {
+  const id = useId();
+  const entrada = useRef<HTMLInputElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [paso, setPaso] = useState(0);
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [arrastrando, setArrastrando] = useState(false);
+  const [omitidos, setOmitidos] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  const [seleccion, setSeleccion] = useState<string[]>([]);
   const [resultados, setResultados] = useState<ResultadoEnvio[]>([]);
 
-  async function subir(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
+  const extensiones = aceptar.split(",").map((x) => x.trim().toLowerCase()).filter((x) => x.startsWith("."));
+  const aceptado = (f: File) => extensiones.length === 0 || extensiones.some((x) => f.name.toLowerCase().endsWith(x));
+
+  // Al cambiar de paso el foco va al título del paso, para quien usa teclado o lector de pantalla.
+  function irA(n: number) {
+    setPaso(n);
+    requestAnimationFrame(() => titulo.current?.focus());
+  }
+
+  function agregar(lista: File[]) {
+    const buenos = lista.filter(aceptado);
+    setOmitidos(lista.length - buenos.length);
+    if (buenos.length === 0) return;
+    // El mismo archivo elegido dos veces cuenta una sola vez.
+    const clave = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+    const vistos = new Set(archivos.map(clave));
+    setArchivos([...archivos, ...buenos.filter((f) => !vistos.has(clave(f)))]);
     setError("");
+    if (paso !== 1) irA(1);
+  }
+
+  function quitar(i: number) {
+    const resto = archivos.filter((_, j) => j !== i);
+    setArchivos(resto);
+    if (resto.length === 0) irA(0);
+  }
+
+  function empezarDeNuevo() {
+    setArchivos([]);
     setResultados([]);
+    setError("");
+    setOmitidos(0);
+    irA(0);
+  }
+
+  async function subir() {
+    setError("");
     setEnviando(true);
-    const respuesta = await enviar(new FormData(form));
+    const datos = new FormData();
+    archivos.forEach((f) => datos.append("archivos", f));
+    let respuesta: Respuesta;
+    try {
+      respuesta = await enviar(datos);
+    } catch {
+      respuesta = { resultados: [], error: "No se pudieron enviar los archivos. Revisa tu conexión y vuelve a intentarlo." };
+    }
     setEnviando(false);
     if (respuesta.error) return setError(respuesta.error);
     setResultados(respuesta.resultados);
-    if (respuesta.resultados.every((r) => r.bien)) {
-      form.reset();
-      setSeleccion([]);
-    }
+    irA(2);
   }
 
+  const bien = resultados.filter((r) => r.bien).length;
+  const mal = resultados.length - bien;
+
   return (
-    <form onSubmit={subir} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6">
-      <div className="flex flex-col gap-3">
-        <input
-          id="archivos-xml"
-          type="file"
-          name="archivos"
-          accept={aceptar}
-          multiple
-          onChange={(e) => setSeleccion(Array.from(e.currentTarget.files ?? []).map((f) => f.name))}
-          className="sr-only"
-        />
-        <label
-          htmlFor="archivos-xml"
-          className="inline-flex h-11 w-fit cursor-pointer items-center rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold hover:bg-bg"
-        >
-          {etiqueta}
-        </label>
-        <p className="m-0 text-sm text-text-muted">
-          {seleccion.length === 0
-            ? pista
-            : `${seleccion.length} ${seleccion.length === 1 ? "archivo seleccionado" : "archivos seleccionados"}`}
-        </p>
-        {seleccion.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-            {seleccion.map((n) => <li key={n} className="truncate">{n}</li>)}
-          </ul>
-        )}
+    <section
+      aria-label="Subir facturas"
+      className="flex flex-col rounded-card border border-border bg-surface shadow-card"
+    >
+      <div className="border-b border-border px-5 py-4">
+        <IndicadorPasos pasos={PASOS} actual={paso} terminado={paso === 2} etiqueta="Pasos para subir facturas" />
       </div>
 
-      <button
-        type="submit"
-        disabled={enviando || seleccion.length === 0}
-        className="h-12 rounded-lg bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
-      >
-        {enviando ? "Enviando…" : "Enviar facturas"}
-      </button>
+      {/* El selector vive fuera de los pasos para no perderse al cambiar de uno a otro. */}
+      <input
+        ref={entrada}
+        id={`${id}-archivos`}
+        type="file"
+        accept={aceptar}
+        multiple
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          agregar(Array.from(e.currentTarget.files ?? []));
+          e.currentTarget.value = "";
+        }}
+      />
 
-      {error && (
-        <p role="alert" className="m-0 rounded-lg border border-[#F3C2BD] bg-[#FDF0EE] px-3.5 py-2.5 text-sm text-[#B42318]">
-          {error}
-        </p>
-      )}
-
-      {resultados.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {resultados.map((r, i) => (
-            <li
-              key={i}
-              className={`rounded-lg border px-3.5 py-2.5 text-sm ${
-                r.bien ? "border-[#B7E4D8] bg-[#EEF9F5] text-[#0F6B57]" : "border-[#F3C2BD] bg-[#FDF0EE] text-[#B42318]"
+      <div className="flex flex-col gap-4 p-5">
+        {paso === 0 && (
+          <>
+            <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
+              Paso 1 de 3: elige los archivos
+            </h2>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setArrastrando(true);
+              }}
+              onDragLeave={() => setArrastrando(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setArrastrando(false);
+                agregar(Array.from(e.dataTransfer.files));
+              }}
+              className={`flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-5 py-10 text-center ${
+                arrastrando ? "border-accent bg-accent-soft" : "border-border-strong bg-surface-muted"
               }`}
             >
-              <span className="font-semibold">{r.nombre}</span> · {r.texto}
-            </li>
-          ))}
-        </ul>
-      )}
-    </form>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
+                <IconoSubir size={22} />
+              </span>
+              <p className="m-0 text-body">Arrastra aquí tus archivos o elígelos de tu equipo.</p>
+              <Boton onClick={() => entrada.current?.click()}>{etiqueta}</Boton>
+              <p className="m-0 text-small text-text-muted">{pista}</p>
+            </div>
+          </>
+        )}
+
+        {paso === 1 && (
+          <>
+            <div className="flex flex-col gap-1">
+              <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
+                Paso 2 de 3: revisa la lista
+              </h2>
+              <p className="m-0 text-sm text-text-muted">
+                Vas a enviar {cuantos(archivos.length)}. Quita los que no correspondan antes de enviar.
+              </p>
+            </div>
+            <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
+              {archivos.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2">
+                  <IconoArchivo nombre={f.name} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-semibold">{f.name}</span>
+                    <span className="font-mono text-micro text-text-muted">{tamano(f.size)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => quitar(i)}
+                    disabled={enviando}
+                    aria-label={`Quitar ${f.name}`}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-danger-soft hover:text-danger-text disabled:opacity-55"
+                  >
+                    <IconoCerrar size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Boton variante="secundario" onClick={() => entrada.current?.click()} disabled={enviando} icono={<IconoMas size={16} />}>
+                  Agregar más
+                </Boton>
+                <Boton variante="sutil" onClick={empezarDeNuevo} disabled={enviando}>
+                  Quitar todos
+                </Boton>
+              </div>
+              <Boton onClick={subir} cargando={enviando} textoCargando="Enviando…" icono={<IconoSubir size={16} />}>
+                Enviar {cuantos(archivos.length)}
+              </Boton>
+            </div>
+            <p className="m-0 text-small text-text-muted">{pista}</p>
+          </>
+        )}
+
+        {paso === 2 && (
+          <>
+            <div className="flex flex-col gap-1">
+              <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
+                Paso 3 de 3: resultado
+              </h2>
+              <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
+            </div>
+            <Aviso
+              tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+              resultado
+              titulo={
+                mal === 0
+                  ? `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)}.`
+                  : bien === 0
+                    ? `No se recibió ${mal === 1 ? "el archivo" : "ningún archivo"}.`
+                    : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
+              }
+            >
+              {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+            </Aviso>
+            <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
+              {resultados.map((r, i) => (
+                <li key={i} className="flex items-start gap-3 px-3 py-2.5">
+                  <span className={`mt-0.5 ${r.bien ? "text-success-text" : "text-danger-text"}`}>
+                    {r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col text-sm">
+                    <span className="font-semibold break-all">{r.nombre}</span>
+                    <span className={r.bien ? "text-text-muted" : "font-medium text-danger-text"}>
+                      <span className="sr-only">{r.bien ? "Recibido: " : "Error: "}</span>
+                      {r.texto}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Boton onClick={empezarDeNuevo} icono={<IconoMas size={16} />}>
+                Subir más archivos
+              </Boton>
+              {mal > 0 && (
+                <Boton variante="secundario" onClick={() => irA(1)}>
+                  Volver a la lista
+                </Boton>
+              )}
+            </div>
+          </>
+        )}
+
+        <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+          {omitidos > 0 && paso < 2 && (
+            <Aviso tono="aviso" compacto resultado>
+              {omitidos === 1 ? "Se omitió 1 archivo" : `Se omitieron ${omitidos} archivos`} de un tipo que aquí no se acepta.
+            </Aviso>
+          )}
+          {error && <Aviso tono="error" compacto>{error}</Aviso>}
+        </div>
+      </div>
+    </section>
   );
 }

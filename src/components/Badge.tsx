@@ -1,22 +1,25 @@
-const styles: Record<string, string> = {
-  success: "bg-accent-soft text-accent-soft-text",
-  warn: "bg-warn-soft text-warn-soft-text",
-  neutral: "bg-[#EEF1F4] text-[#374151]",
-  sat: "bg-sat-soft text-sat-soft-text",
+import type { ReactNode } from "react";
+import { Insignia, type Tono } from "@/components/ui/Insignia";
+
+// Nombre anterior de la insignia. Se conserva para las pantallas que aún no se rediseñan;
+// en código nuevo usa <Insignia> o <InsigniaEstado> de "@/components/ui/Insignia".
+const TONOS: Record<string, Tono> = {
+  success: "exito",
+  warn: "aviso",
+  neutral: "neutro",
+  sat: "info",
 };
 
 export function Badge({
   children,
   variant = "neutral",
 }: {
-  children: React.ReactNode;
-  variant?: keyof typeof styles;
+  children: ReactNode;
+  variant?: keyof typeof TONOS;
 }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${styles[variant]}`}
-    >
+    <Insignia tono={TONOS[variant] ?? "neutro"} icono={false}>
       {children}
-    </span>
+    </Insignia>
   );
 }

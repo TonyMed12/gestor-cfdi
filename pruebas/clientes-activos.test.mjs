@@ -38,6 +38,7 @@ async function preparar() {
       ('${D.otro}', '${D.despacho}', 'Cliente dos', 'BBB010101BBB');
     insert into public.enlace_acceso (cliente_id, token, vence_en) values ('${D.cliente}', 'x', now() + interval '1 day');
   `);
+  await db.exec("insert into public.usuario_cliente (usuario_id, cliente_id) select u.id, c.id from public.usuario u join public.clientes c on c.despacho_id = u.despacho_id where u.rol in ('contador', 'auxiliar') on conflict do nothing"); // H1: en esta prueba cada contador y auxiliar atiende a todos los clientes de su despacho
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
 }
 
@@ -110,8 +111,10 @@ test("H2: el enlace de un cliente desactivado no pide contraseña ni recibe arch
     const i = cuerpo.indexOf("cliente_activo");
     return i > 0 && i < cuerpo.indexOf(antesDe);
   };
-  const desbloquear = leer("src", "app", "enviar", "[token]", "acciones.ts");
-  assert.ok(revisar(desbloquear, "export async function desbloquearEnlace", "contrasenaCoincide("), "desbloquearEnlace");
+  // J1: las reglas del desbloqueo pasaron a enlace-reglas.ts (desbloquear), que es lo que llama desbloquearEnlace.
+  assert.match(leer("src", "app", "enviar", "[token]", "acciones.ts"), /return desbloquear\(/);
+  const desbloquear = leer("src", "lib", "enlace-reglas.ts");
+  assert.ok(revisar(desbloquear, "export async function desbloquear(", "contrasenaCoincide("), "desbloquearEnlace");
   const subir = leer("src", "app", "clientes", "[clienteId]", "acciones.ts");
   assert.ok(revisar(subir, "export async function subirXmlPorEnlace", "guardarXmlDeCliente("), "subirXmlPorEnlace");
   const pagina = leer("src", "app", "enviar", "[token]", "page.tsx");

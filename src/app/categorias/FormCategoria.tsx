@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { guardarCategoria } from "./acciones";
+import { IconoMas } from "@/components/Iconos";
+import { Boton } from "@/components/ui/Boton";
+import { CampoTexto, Casilla, ErrorCampo } from "@/components/ui/Campo";
+import { avisar } from "@/components/ui/Toast";
 import type { Categoria } from "@/lib/datos";
-
-const campo = "h-[46px] rounded-lg border border-[#8A96A3] bg-surface px-3.5 text-[15px]";
 
 // Sin categoría = formulario de alta; con categoría = edición de esa fila.
 export function FormCategoria({ categoria }: { categoria?: Categoria }) {
@@ -14,6 +16,7 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
+    const nombre = String(new FormData(form).get("nombre") ?? "").trim();
     setError("");
     setEnviando(true);
     const resultado = await guardarCategoria(new FormData(form));
@@ -22,47 +25,41 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
       setError(resultado.error);
       return;
     }
+    avisar(categoria ? `Se guardó la categoría «${nombre}».` : `Se agregó la categoría «${nombre}».`);
     if (!categoria) form.reset();
   }
 
   const id = categoria?.id ?? "nueva";
 
   return (
-    <form onSubmit={enviar} className="flex flex-wrap items-end gap-3">
-      {categoria && <input type="hidden" name="id" value={categoria.id} />}
-      <div className="flex min-w-[240px] flex-1 flex-col gap-2">
-        <label htmlFor={`nombre-${id}`} className="text-sm font-semibold">Nombre</label>
-        <input
+    <form onSubmit={enviar} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        {categoria && <input type="hidden" name="id" value={categoria.id} />}
+        <CampoTexto
           id={`nombre-${id}`}
           name="nombre"
+          etiqueta={categoria ? "Nombre de la categoría" : "Nombre"}
           required
           maxLength={60}
           defaultValue={categoria?.nombre ?? ""}
-          placeholder="Nueva categoría"
-          className={campo}
+          placeholder="Por ejemplo: Papelería"
+          claseCampo="min-w-[240px] flex-1"
         />
-      </div>
-      <label className="flex h-[46px] items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+        <Casilla
           name="deducible"
           defaultChecked={categoria ? categoria.deducibleDefault : true}
-          className="h-4 w-4"
+          etiqueta="Deducible por defecto"
         />
-        Deducible por defecto
-      </label>
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-[46px] rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-      >
-        {enviando ? "Guardando…" : categoria ? "Guardar" : "Agregar categoría"}
-      </button>
-      {error && (
-        <p role="alert" className="m-0 w-full text-sm text-[#B42318]">
-          {error}
-        </p>
-      )}
+        <Boton
+          type="submit"
+          cargando={enviando}
+          textoCargando="Guardando…"
+          icono={categoria ? undefined : <IconoMas size={16} />}
+        >
+          {categoria ? "Guardar cambios" : "Agregar categoría"}
+        </Boton>
+      </div>
+      {error && <ErrorCampo>{error}</ErrorCampo>}
     </form>
   );
 }

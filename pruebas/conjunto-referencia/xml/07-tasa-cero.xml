@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Alimentos a tasa 0 % -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-08T15:15:00" Sello="OOLorEyWmgWeTuggT3B1AvK0oVfbxjoLJpVWOWs6TqZROSVs7Uw1Cegr2mSz9Q6hO+Z13JkLuHj0l4H77hMSYxHD0uEypqfp4qyLmPLAtFUYZ2e3pg1ctWVJBtUITFxUB/wllFZoB0JP6EkPYMIR7lEH1zI6Cs5XK7v21jvrtbhu2M2KO3epcpMPf+adN0esFGsk09ZzqbVd6C9K0lttT1yaUur1YyX+FOkrcuzfH+UnDyFci8srXZZU78ImrT84HNH+vO0c/VdV35FgN6WjMkh61a90SAM9JikouKvoPLlK5GQOi8VTE2YpjmN8eLRiHOM96QAFTGgc1oSUuuianA==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="4200.00" Moneda="MXN" Total="4200.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="50112000" Cantidad="60" ClaveUnidad="KGM" Descripcion="Carne de res en canal" ValorUnitario="70.00" Importe="4200.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="4200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="0.00"><cfdi:Traslados><cfdi:Traslado Base="4200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100007-0000-4000-8000-000000000007" FechaTimbrado="2026-10-08T15:16:30" RfcProvCertif="SPR190613I52" SelloCFD="OOLorEyWmgWeTuggT3B1AvK0oVfbxjoLJpVWOWs6TqZROSVs7Uw1Cegr2mSz9Q6hO+Z13JkLuHj0l4H77hMSYxHD0uEypqfp4qyLmPLAtFUYZ2e3pg1ctWVJBtUITFxUB/wllFZoB0JP6EkPYMIR7lEH1zI6Cs5XK7v21jvrtbhu2M2KO3epcpMPf+adN0esFGsk09ZzqbVd6C9K0lttT1yaUur1YyX+FOkrcuzfH+UnDyFci8srXZZU78ImrT84HNH+vO0c/VdV35FgN6WjMkh61a90SAM9JikouKvoPLlK5GQOi8VTE2YpjmN8eLRiHOM96QAFTGgc1oSUuuianA==" NoCertificadoSAT="30001000000500003456" SelloSAT="10YjPC621Z58FQ6PI+JLgkACs8GAOef4zBKYn5q0tm/9yUxTtFi3XIWGMizBclaEmCNMQf/uAC3ACJKPCL4SktOAokc86dhJyGxj3C+9NzUQbIHoSawlITMbWfpWNYR1Z428Ar3J9YvAa0zibGVe6PBOqcZRFhi55Y5Rd0PLZaYStudmpEimhmVtPQoAmQfF2OMza5I2PSG8rosGGpo9rF6QTHjbEqj96EKppJHVxglCpvtMjkCqb3yCfmUvNMo8pBODcv4XIv6ynpCsYabY98fwvJMJIRP8zLPFWAgZQfqvLznYsjARONcdXElSHmkzM7yYEWDhTVFEnUpL9Nze2Q=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

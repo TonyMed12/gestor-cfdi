@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { TablaFacturas } from "@/components/TablaFacturas";
+import { IconoBuscar } from "@/components/Iconos";
+import { clasesBoton } from "@/components/ui/Boton";
+import { clasesControl, ErrorCampo } from "@/components/ui/Campo";
+import { EstadoVacio } from "@/components/ui/Pagina";
 import type { FacturaListado } from "@/lib/datos";
 
 // Campo de búsqueda por folio fiscal (B1). Es un formulario GET: la búsqueda queda en la URL (?uuid=...).
@@ -13,7 +17,7 @@ export function BuscadorUuid({
   error?: string;
 }) {
   return (
-    <form role="search" action={accion} method="get" className="flex flex-col gap-1">
+    <form role="search" action={accion} method="get" className="flex flex-col gap-1.5">
       <label htmlFor="buscar-uuid" className="text-sm font-semibold">
         Buscar por folio fiscal (UUID)
       </label>
@@ -28,25 +32,23 @@ export function BuscadorUuid({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "buscar-uuid-error" : undefined}
-          className="h-10 min-w-[280px] flex-1 rounded-lg border border-[#8A96A3] bg-surface px-3 font-mono text-sm uppercase placeholder:font-sans placeholder:normal-case"
+          className={clasesControl({
+            invalido: Boolean(error),
+            compacto: true,
+            className: "min-w-[240px] flex-1 font-mono text-sm uppercase placeholder:font-sans placeholder:normal-case",
+          })}
         />
-        <button
-          type="submit"
-          className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
-        >
+        <button type="submit" className={clasesBoton({ tamano: "sm" })}>
+          <IconoBuscar size={16} />
           Buscar
         </button>
         {valor && (
-          <Link href={accion} className="text-sm font-semibold">
+          <Link href={accion} className={clasesBoton({ variante: "sutil", tamano: "sm" })}>
             Limpiar
           </Link>
         )}
       </div>
-      {error && (
-        <span id="buscar-uuid-error" role="alert" className="text-[13px] text-[#B42318]">
-          {error}
-        </span>
-      )}
+      {error && <ErrorCampo id="buscar-uuid-error">{error}</ErrorCampo>}
     </form>
   );
 }
@@ -64,9 +66,14 @@ export function ResultadosUuid({
   mostrarCliente?: boolean;
 }) {
   return (
-    <section aria-label="Resultados de la búsqueda" className="flex flex-col rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-5 py-4.5">
-        <h2 className="m-0 text-lg font-semibold">Resultados para «{busqueda}»</h2>
+    <section
+      aria-label="Resultados de la búsqueda"
+      className="flex flex-col rounded-card border border-border bg-surface shadow-card"
+    >
+      <div className="border-b border-border px-5 py-4">
+        <h2 className="m-0 text-subtitle font-semibold">
+          Resultados para «<span className="font-mono">{busqueda}</span>»
+        </h2>
         <p className="m-0 text-sm text-text-muted">
           {resultados.length === 0
             ? "Ninguna factura tiene ese folio fiscal."
@@ -76,7 +83,16 @@ export function ResultadosUuid({
           {resultados.length >= limite && ` Se muestran las primeras ${limite}; escribe más caracteres para afinar.`}
         </p>
       </div>
-      {resultados.length > 0 && <TablaFacturas facturas={resultados} mostrarCliente={mostrarCliente} />}
+      {resultados.length > 0 ? (
+        <TablaFacturas facturas={resultados} mostrarCliente={mostrarCliente} />
+      ) : (
+        <EstadoVacio
+          compacto
+          icono={<IconoBuscar size={22} />}
+          titulo="Sin resultados"
+          descripcion="Revisa que el folio esté bien escrito o prueba con menos caracteres: la búsqueda acepta una parte del folio."
+        />
+      )}
     </section>
   );
 }

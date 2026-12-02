@@ -39,6 +39,7 @@ async function preparar() {
     insert into public.enlace_acceso (cliente_id, token, password_hash, vence_en)
       values ('${D.cliente}', '${TOKEN}', 'scrypt$00$11', now() + interval '30 days');
   `);
+  await db.exec("insert into public.usuario_cliente (usuario_id, cliente_id) select u.id, c.id from public.usuario u join public.clientes c on c.despacho_id = u.despacho_id where u.rol in ('contador', 'auxiliar') on conflict do nothing"); // H1: en esta prueba cada contador y auxiliar atiende a todos los clientes de su despacho
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
 }
 

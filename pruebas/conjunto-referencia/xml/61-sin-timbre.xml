@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Sin timbre fiscal: cumple el esquema, pero no es una factura timbrada -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-08T09:15:00" Sello="ZFxJRFJCuGOEjerFgZ5sjEXGSnfkxKsyZjgIvPcDV9xqpfDuvbApIX9azZDDA1iZr9415Bbk/1jyIsvsjkdQ3O3Ti6/rc8N24ZlkU2JK8TOb8CfsOpgXIOxvHvEr9z/Wtp5RfxO8dRpiMKFEna0NpA1DU+JGOkXLCCznb/temqbNBQ0XVtI6FAcNvVBH2FurO+QHrPn1az27eeZnVCUnqbtsdCXhMeWGU5Zfz+UbF0D5PgIdvEa2NuwZRZY3W5EDsVLavhtTDg0tpPdedptKJl7AhS4ANzFVKDfVXQ+g+T1pXxLR3kYtPgy1CFqVdHF2ONMQ+3N7eU8zTqCvpM/gCQ==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="100.00" Moneda="MXN" Total="116.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80101500" Cantidad="1" ClaveUnidad="E48" Descripcion="Borrador sin timbrar" ValorUnitario="100.00" Importe="100.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="16.00"><cfdi:Traslados><cfdi:Traslado Base="100.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="16.00"/></cfdi:Traslados></cfdi:Impuestos>
+</cfdi:Comprobante>

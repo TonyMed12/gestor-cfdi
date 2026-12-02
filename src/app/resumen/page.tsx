@@ -10,6 +10,7 @@ import { agruparExclusiones, cuadraConPeriodo } from "@/lib/resumen";
 import { describirCierre, puedeCerrar } from "@/lib/cierre";
 import { CerrarPeriodo } from "./CerrarPeriodo";
 import { SelectorResumen } from "./SelectorResumen";
+import { AvisosResumen } from "./AvisosResumen";
 
 export const metadata = { title: `Resumen del periodo · ${NOMBRE_APP}` };
 
@@ -146,6 +147,9 @@ export default async function ResumenPage({
           </div>
         ))}
       </section>
+
+      {/* C9 y L7: facturas PPD sin complemento de pago y facturas en otra moneda convertidas a pesos. */}
+      <AvisosResumen clienteId={cliente.id} periodoId={periodo.id} facturas={datos.facturas} fuera={excluidas.map((e) => e.id)} />
 
       {ajusteNoDesglosado.facturas > 0 && (
         <p role="note" className="m-0 rounded-lg border border-[#E7C873] bg-[#FFF8E6] px-4 py-3 text-sm">

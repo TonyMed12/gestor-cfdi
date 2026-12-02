@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). Dos nodos CfdiRelacionados con varios UUID -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-25T12:15:00" Sello="9WUw7aAQ5dcmjbB148LpCV7qmr0ZdjaBXZWVPIgHe9EyME2+wIrTd2xrvAV7irhJY9Z7qxdVXASLMTEyrali+EqN3BUG66ZDJklNWn3XiUVKYI4TNd2bUhCwYJCcCp+rjcRvlXAUMZdTh/EE+PKp7hsZAx+CkhU9w2ZT8A0Kmpz4FTHLzBnwtYCXs1ekiYBvflgqG4J/j5l1ppq+Cp8bLic8cdS9+s7UNR0Z0u6hkSW5XI33WG9Kx0wifZo3NhtJ2VBdz3NSBr7Qz5q090RbCMKPiGPk0cBirifOKhwVCXr0U5Jvl3oqPZHkl6zPsrYZd58h6obe7iov+umM9cLsOA==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="600.00" Moneda="MXN" Total="696.00" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="64000">
+  <cfdi:CfdiRelacionados TipoRelacion="01"><cfdi:CfdiRelacionado UUID="AB100001-0000-4000-8000-000000000001"/><cfdi:CfdiRelacionado UUID="AB100003-0000-4000-8000-000000000003"/></cfdi:CfdiRelacionados>
+  <cfdi:CfdiRelacionados TipoRelacion="07"><cfdi:CfdiRelacionado UUID="AB100098-0000-4000-8000-000000000098"/></cfdi:CfdiRelacionados>
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="IEJ050505AB4" Nombre="Industrias Ejemplo SA de CV" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="G02"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Descuento por pronto pago" ValorUnitario="600.00" Importe="600.00" ObjetoImp="02"><cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="600.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="96.00"/></cfdi:Traslados></cfdi:Impuestos></cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="96.00"><cfdi:Traslados><cfdi:Traslado Base="600.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="96.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100024-0000-4000-8000-000000000024" FechaTimbrado="2026-10-25T12:16:30" RfcProvCertif="SPR190613I52" SelloCFD="9WUw7aAQ5dcmjbB148LpCV7qmr0ZdjaBXZWVPIgHe9EyME2+wIrTd2xrvAV7irhJY9Z7qxdVXASLMTEyrali+EqN3BUG66ZDJklNWn3XiUVKYI4TNd2bUhCwYJCcCp+rjcRvlXAUMZdTh/EE+PKp7hsZAx+CkhU9w2ZT8A0Kmpz4FTHLzBnwtYCXs1ekiYBvflgqG4J/j5l1ppq+Cp8bLic8cdS9+s7UNR0Z0u6hkSW5XI33WG9Kx0wifZo3NhtJ2VBdz3NSBr7Qz5q090RbCMKPiGPk0cBirifOKhwVCXr0U5Jvl3oqPZHkl6zPsrYZd58h6obe7iov+umM9cLsOA==" NoCertificadoSAT="30001000000500003456" SelloSAT="X75cZOaXUL1BUDAQP2JmS2j05SxX9+JeDOToytxjADn5phj6yfRvHQZZzuyT1BuOe61TP9UevKVpswHN/TYuKV6fnYUweUpOCUBGzE7s8dIW3t1qOhkpiyjt9eMPGh2Z/3Xy1ZDB3WMv+yhd74RXzSIZStg11syje6LuIdo3Zkn9PG4PL8Ou/2KrVwYGFqiZO3CHdQPEqboWerwKvq8BnFLg+QEMrmOhfh5iBtd36fcY+U6C+Xlqobrx9aQsYMZLzekBJNGxURQUP5wqxmXF4sUAsKKSKImoRBi6ivqjv4ue6wuUlCHrqJoqvzBaU5pvZO6AyC8wpaGutHZLHD8XVQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

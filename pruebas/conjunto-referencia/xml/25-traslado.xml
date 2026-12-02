@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Conjunto de referencia M1 (datos inventados, sin valor fiscal). CFDI de traslado (T): sin moneda (XXX), importes en cero -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Fecha="2026-10-26T13:15:00" Sello="tZ13eozuQwy96QZ1WFJM8zsK1NnocOMtHPjjkLoXsnVgZfrtgwAVVAboe+50lGoxPCek3nA8v29rpO/5UvcbeulFLV+poGJhWFQdc6qYJVNlTKxb6QmeUsTeHMuw07zuzRa3/V2a1BNr1JdLMOBIuU7ooizq30xBnZqzX3o2ro/MJ446vQuH+YKWJTfc4PY5xcE7jVpKZRhFu3bAxiyAmpYQIzyt1ZB3aKo+ryVpAHG/Mn2rUCkbzCLQv4EE7T25yJeDPHvzVHrBKd+Bo1tfSL42+1UGfBeBYXqnW9MoNGnA6FRVMEJLw8o+miN/k8HEVc6xTaLouYeUrflGvstTLA==" NoCertificado="30001000000500003416" Certificado="38BofzoXE4qNEuFBcDanizhuZdBjP9vy6nrcWVaeldU/TOyKHWoL6YqiNYPnbiPABvQrZAMXVlQqXcqJ1u+ApL50Xs+fdiftT1bXUcbDKF5fidbaP1cmA5w/+HKJ9+Rh" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="T" Exportacion="01" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="CEJ190312AB1" Nombre="Consultores Ejemplo SC" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="S01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="24112700" Cantidad="12" ClaveUnidad="H87" Descripcion="Tarimas de madera para envío a sucursal" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="AB100025-0000-4000-8000-000000000025" FechaTimbrado="2026-10-26T13:16:30" RfcProvCertif="SPR190613I52" SelloCFD="tZ13eozuQwy96QZ1WFJM8zsK1NnocOMtHPjjkLoXsnVgZfrtgwAVVAboe+50lGoxPCek3nA8v29rpO/5UvcbeulFLV+poGJhWFQdc6qYJVNlTKxb6QmeUsTeHMuw07zuzRa3/V2a1BNr1JdLMOBIuU7ooizq30xBnZqzX3o2ro/MJ446vQuH+YKWJTfc4PY5xcE7jVpKZRhFu3bAxiyAmpYQIzyt1ZB3aKo+ryVpAHG/Mn2rUCkbzCLQv4EE7T25yJeDPHvzVHrBKd+Bo1tfSL42+1UGfBeBYXqnW9MoNGnA6FRVMEJLw8o+miN/k8HEVc6xTaLouYeUrflGvstTLA==" NoCertificadoSAT="30001000000500003456" SelloSAT="dBrmeCnoGUffc3IxBgJ97oZOwm8Kl0a1sccUSZqAyyg1DzDV5J++B1jGC0vKWD3Tq2TJeMnILm1gZ/dz8chbwA5SiCPbT7QkyI0iRzGJdgYl7S3IvP+Q19X+uNxJ0ntzuVxjrRFDZ75X8+ITzcTHFpJogwPYOMseF6NDoZZQu9qvwOTGrtYKr0IDO3aSspjZ+Ww+IfLE3QBpBO8gRF15P1M/j7oGT7DVTj8cRE9lMwXWUTm3CRUqz8neP2nlfUKNSybjTgz6Gz24zp4kbeXk4gPpCZfPzySciHnI5RwdApZlj6fkTbQ7/iRq4ModrU1SGZaaLN+1thfb57IIC3zvew=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -76,6 +76,15 @@ export interface Factura {
   fuente?: "xml" | "pdf"; // de dónde se leyó la factura (RN-04)
   metodoPago: "PUE" | "PPD" | null;
   moneda: string;
+  tipoCambio?: number | null; // L7: pesos por unidad de la moneda; null si falta (solo importa si no está en pesos)
+  tipoCambioOrigen?: "xml" | "manual" | null; // L7: leído del CFDI o capturado por el contador
+  // C9: solo en facturas PPD que esperan complemento de pago. parcialidades = 0: aún no tiene complemento.
+  pagos?: {
+    parcialidades: number;
+    pagado: number | null;
+    saldoInsoluto: number | null;
+    complementos: { id: string; uuid: string }[];
+  };
   subtotal: number;
   total: number;
   fechaEmision: string;

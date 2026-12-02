@@ -52,6 +52,7 @@ async function preparar() {
     insert into public.bitacora (accion) values ('subio');
     insert into storage.objects (bucket_id, name) values ('facturas', '${ruta(D.archivo)}');
   `);
+  await db.exec("insert into public.usuario_cliente (usuario_id, cliente_id) select u.id, c.id from public.usuario u join public.clientes c on c.despacho_id = u.despacho_id where u.rol in ('contador', 'auxiliar') on conflict do nothing"); // H1: en esta prueba cada contador y auxiliar atiende a todos los clientes de su despacho
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
 }
 
@@ -162,18 +163,34 @@ const ACCIONES = {
     procesarXml: "personal", reconsultarSat: "decisor", reintentarLectura: "personal", generarEnlaceEnvio: "decisor",
     subirXmlPorEnlace: "enlace", subirAEntrada: "personal", urlArchivo: "personal", actualizarCliente: "decisor",
     guardarCategoriaCliente: "decisor", reconsultarPeriodo: "decisor", procesarDocumentoArchivo: "personal",
+    subirPorPortal: "portal", // G8: la cuenta del cliente; quién es lo responde la base (portal_cliente)
+    guardarAdjuntoDeCorreo: "correo", // J2: solo el webhook de correo; exige su secreto compartido
   },
+  "src/app/clientes/[clienteId]/acciones-correo.ts": { generarDireccionCorreo: "decisor" }, // J2
+  "src/app/clientes/[clienteId]/subida.ts": { guardarArchivoDeCliente: "personal" }, // G3
+  "src/app/clientes/[clienteId]/acciones-relleno.ts": { completarDatosDesdeXml: "decisor" }, // L7 y C9
+  "src/app/revision/[facturaId]/acciones-tipo-cambio.ts": { capturarTipoCambio: "decisor" }, // L7
   "src/app/enviar/[token]/acciones.ts": { desbloquearEnlace: "enlace" },
   "src/app/reglas/acciones.ts": { guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor" },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
     aprobarFactura: "decisor", aprobarFacturasEnLote: "decisor", guardarDeducible: "decisor", rechazarFactura: "decisor",
   },
-  "src/app/usuarios/acciones.ts": { crearUsuario: "administrador", cambiarEstadoUsuario: "administrador" },
+  "src/app/usuarios/acciones.ts": {
+    crearUsuario: "administrador", cambiarEstadoUsuario: "administrador",
+    exigirDosPasos: "administrador", restablecerDosPasos: "administrador", guardarClientesDeUsuario: "administrador", // G2 y H1
+  },
+  "src/app/clientes/[clienteId]/faltantes/acciones.ts": { registrarAviso: "decisor" }, // I2
+  "src/app/configuracion/acciones.ts": { // I3 y F3
+    guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
+  },
+  "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5
+  "src/app/arco/acciones.ts": { registrarSolicitudArco: "administrador", actualizarSolicitudArco: "administrador" }, // L4
+  "src/app/clientes/[clienteId]/archivos/[archivoId]/acciones.ts": { corregirCampoLectura: "decisor", confirmarLecturaArchivo: "decisor" }, // E6 y M3
 };
 // Cómo se ve, en el código, que una acción revisa el rol al inicio (directo o con su función de apoyo).
 const REVISA = {
-  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|aprobar\(|rolEnSesion\(/,
+  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|aprobar\(|rolEnSesion\(|sesionDeDecisor\(/,
   administrador: /administradorActual\(/,
 };
 

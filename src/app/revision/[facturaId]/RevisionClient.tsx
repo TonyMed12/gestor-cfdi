@@ -1,22 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { IconoCheck, IconoFlechaDerecha, IconoLapiz } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { AyudaTermino } from "@/components/ui/Ayuda";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { CampoArea, CampoSeleccion, clasesControl } from "@/components/ui/Campo";
+import { DialogoConfirmacion } from "@/components/ui/Dialogo";
+import { Insignia, InsigniaEstado } from "@/components/ui/Insignia";
+import { EncabezadoPagina } from "@/components/ui/Pagina";
+import { Pestanas } from "@/components/ui/Pestanas";
+import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
+import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
+import { avisar } from "@/components/ui/Toast";
+import { datosDeFactura, VistaFactura } from "@/components/ui/VistaFactura";
+import { VistaPreviaArchivo } from "@/components/ui/VistaPreviaArchivo";
+import { describir, FORMA_PAGO, METODO_PAGO, TIPO_COMPROBANTE } from "@/lib/catalogos-cfdi";
 import { deduccionesDeFactura } from "@/lib/deducibilidad";
 import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
-import { mesDeFecha, nombreMes } from "@/lib/formato";
+import { dinero, equivalenteEnPesos, fechaHoraMx, mesDeFecha, nombreMes } from "@/lib/formato";
+import { faltaTipoCambio } from "@/lib/tipo-cambio";
 import type { Factura, OrigenClasificacion } from "@/lib/types";
 import { aprobarFactura, guardarDeducible, rechazarFactura } from "./acciones";
+import { AvisoPagos, TipoCambioFactura } from "./ExtrasFactura";
 
+// De dónde salió la categoría propuesta. Las sugerencias son «automáticas» (docs/20-guia-de-diseno.md).
 const etiquetaOrigen: Record<OrigenClasificacion, string> = {
   regla: "Clave asignada a mano",
   emisor: "Regla por emisor",
   base: "Regla base (palabra clave)",
   division: "Sugerida por la clave del SAT",
-  ia: "Sugerencia de IA",
+  ia: "Sugerencia automática",
 };
+
+const MOTIVO_RECHAZO_MAXIMO = 200; // el mismo tope que valida rechazarFactura
 
 type Categoria = { id: string; nombre: string; deducible: boolean };
 type Modo = "vista" | "corregir" | "rechazar";
@@ -29,13 +49,18 @@ type CambioCategoria = {
   concepto: string;
 };
 
-export function RevisionClient({ factura, categorias, historial, puedeDecidir }: {
+export function RevisionClient({ factura, categorias, historial, puedeDecidir, avisos, original, pendientes }: {
+  avisos?: React.ReactNode; // F3 e I3: avisos de la lista 69-B y anomalías (AvisosFactura, componente de servidor)
   factura: Factura;
   categorias: Categoria[];
   historial: CambioCategoria[];
   // G7: solo el administrador y el contador aprueban, corrigen, rechazan o marcan la deducibilidad.
   // El auxiliar ve la factura en modo consulta (el servidor y la base también se lo impiden).
   puedeDecidir: boolean;
+  // El archivo tal como se recibió, para verlo junto a los datos leídos. `obtenerUrl` firma una URL nueva cada vez.
+  original?: { tipo: string; nombre: string; obtenerUrl: () => Promise<{ url?: string; error?: string }> };
+  // Solo cuando la factura ya está decidida: cuántas quedan por revisar y cuál sigue en la bandeja.
+  pendientes?: { total: number; siguienteId?: string };
 }) {
   const router = useRouter();
   const [modo, setModo] = useState<Modo>("vista");
@@ -46,29 +71,34 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
   const [motivoCierre, setMotivoCierre] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // Qué decisión está pidiendo confirmación (diálogo).
+  const [confirmando, setConfirmando] = useState<"aprobar" | "rechazar" | null>(null);
 
   const aprobada = factura.estadoRevision === "clasificado";
   const rechazada = factura.estadoRevision === "excluido";
   const idPorNombre = new Map(categorias.map((c) => [c.nombre, c.id]));
-  const sinClasificar = factura.conceptos.some((c) => !c.categoria);
   const periodoCerrado = factura.periodoCerrado ?? null;
   const faltaMotivoCierre = Boolean(periodoCerrado) && motivoCierre.trim().length < MOTIVO_MINIMO;
 
   const valorCategoria = (conceptoId: string | undefined, categoria: string | undefined) =>
     (conceptoId && corregidas[conceptoId]) || (categoria ? idPorNombre.get(categoria) ?? "" : "");
+  // Algún concepto sin categoría (contando lo que se esté corrigiendo): no se puede aprobar.
+  const faltaCategoria = factura.conceptos.some((c) => !valorCategoria(c.id, c.categoria));
 
   async function aprobar() {
     setError("");
     setEnviando(true);
     const resultado = await aprobarFactura(factura.id, corregidas, periodoCerrado ? motivoCierre : undefined);
     setEnviando(false);
+    setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    avisar("Se aprobó la clasificación. Quedó en la bitácora.");
     router.refresh();
   }
 
-  // Los selectores de categoría están en la tabla de conceptos, lejos del botón «Corregir»:
-  // al entrar al modo de corrección, la página lleva al primer selector.
+  // Los selectores de categoría están en la tabla de conceptos: al entrar al modo de corrección,
+  // la página lleva al primer selector.
   function irAConceptos() {
     const tabla = document.getElementById("conceptos");
     tabla?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -76,9 +106,16 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
   }
 
   function iniciarCorreccion() {
+    setError("");
     setModo("corregir");
     // Espera a que se dibujen los selectores antes de llevar ahí la vista.
     requestAnimationFrame(() => requestAnimationFrame(irAConceptos));
+  }
+
+  function cancelarCorreccion() {
+    setModo("vista");
+    setCorregidas({});
+    setError("");
   }
 
   async function rechazar() {
@@ -86,15 +123,15 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
     setEnviando(true);
     const resultado = await rechazarFactura(factura.id, motivo, periodoCerrado ? motivoCierre : undefined);
     setEnviando(false);
+    setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    avisar("Se rechazó la factura. Quedó en la bitácora con su motivo.");
     router.refresh();
   }
 
-  const subtotal = factura.conceptos.reduce((s, c) => s + c.importe, 0);
   const ivaTrasladadoDe = (c: Factura["conceptos"][number]) =>
     c.impuestos.filter((i) => i.impuesto === "IVA" && i.tipo === "trasladado").reduce((s, i) => s + i.importe, 0);
-  const iva = factura.conceptos.reduce((s, c) => s + ivaTrasladadoDe(c), 0);
 
   // Deducibilidad (A7): la marca de la factura gana sobre la de la categoría de cada concepto.
   // Con "Corregir", cuenta la categoría que el contador está eligiendo.
@@ -104,6 +141,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
   const editable = !aprobada && !rechazada && puedeDecidir;
   const [marca, setMarca] = useState<boolean | null>(factura.deducible ?? null);
   const [guardandoMarca, setGuardandoMarca] = useState(false);
+  const [errorMarca, setErrorMarca] = useState("");
   const deducciones = deduccionesDeFactura({
     relacion: factura.relacion,
     marca,
@@ -118,279 +156,321 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
   async function cambiarMarca(valor: "categoria" | "si" | "no") {
     const anterior = marca;
     setMarca(valor === "categoria" ? null : valor === "si");
-    setError("");
+    setErrorMarca("");
     setGuardandoMarca(true);
     const resultado = await guardarDeducible(factura.id, valor);
     setGuardandoMarca(false);
     if (resultado.error) {
       setMarca(anterior);
-      setError(resultado.error);
+      setErrorMarca(resultado.error);
     } else {
+      avisar("Se guardó la deducibilidad de la factura.");
       router.refresh();
     }
   }
 
+  // --- Solo presentación ---
+  // Un complemento de pago no tiene moneda (XXX): sus importes se muestran sin convertir.
+  const sinMoneda = factura.moneda === "XXX";
+  const importe = (n: number) => dinero(String(n), sinMoneda ? "MXN" : factura.moneda);
+  const enPesos = equivalenteEnPesos(factura.total, factura.moneda, factura.tipoCambio);
+  const sinTipoCambio = faltaTipoCambio(factura.moneda, factura.tipoCambio);
+  const mesFactura = mesDeFecha(factura.fechaEmision);
+  const urlResumen = `/resumen?cliente=${factura.clienteId}&periodo=${mesFactura}`;
+  const textoMarca = marca === null ? "Según la categoría de cada concepto" : marca ? "Deducible" : "No deducible";
+  // Categorías que cambian con la corrección, para decirlas en la confirmación.
+  const cambios = factura.conceptos.flatMap((c) => {
+    const nueva = c.id ? corregidas[c.id] : undefined;
+    const nombreNueva = nueva ? categoriaPorId.get(nueva)?.nombre : undefined;
+    return nombreNueva && nombreNueva !== c.categoria
+      ? [{ concepto: c.descripcion, antes: c.categoria ?? "Sin categoría", despues: nombreNueva }]
+      : [];
+  });
+  const consultaSat = factura.fechaConsultaSat ? new Date(factura.fechaConsultaSat) : null;
+  // Los pasos de la columna de decisión se numeran según los que apliquen a esta factura.
+  let numero = 0;
+  const paso = (titulo: string) => `${++numero}. ${titulo}`;
+
+  const vistaLeida = <VistaFactura factura={datosDeFactura(factura)} />;
+
   return (
-    <AppShell active="/bandeja">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-text-muted">
-            <Link href="/bandeja">Bandeja de revisión</Link> / Factura{" "}
-            {factura.relacion}
-          </span>
-          <h1 className="m-0 text-[30px] font-bold">
-            {factura.emisorNombre} · $
-            {factura.total.toLocaleString("es-MX", {
-              minimumFractionDigits: 2,
-            })}
-          </h1>
-          <span className="text-sm text-text-muted">
-            {factura.fuente === "pdf"
-              ? "Fuente de datos: representación impresa en PDF. Confirma los datos cuando llegue el XML."
-              : "Fuente de datos: XML del CFDI 4.0 (exacto)."}
-          </span>
+    <AppShell active="/bandeja" ancho="completo">
+      <EncabezadoPagina
+        migas={[{ etiqueta: "Bandeja de revisión", href: "/bandeja" }, { etiqueta: `Factura ${factura.relacion}` }]}
+        titulo={
+          sinMoneda ? (
+            factura.emisorNombre
+          ) : (
+            <>
+              {factura.emisorNombre} · <span className="font-mono tabular-nums">{dinero(String(factura.total), factura.moneda)}</span>
+            </>
+          )
+        }
+        descripcion={
+          editable
+            ? "Compara el documento con la clasificación propuesta y decide: aprobar, corregir o rechazar."
+            : "El documento, su clasificación y lo que se decidió sobre esta factura."
+        }
+      >
+        <InsigniaEstado tipo="revision" estado={factura.estadoRevision} />
+        <InsigniaEstado tipo="sat" estado={factura.estadoSat} />
+        {factura.fuente === "pdf" ? (
+          <Insignia tono="aviso">Leída de un PDF</Insignia>
+        ) : (
+          <Insignia tono="neutro" icono={false}>Leída del XML (datos exactos)</Insignia>
+        )}
+        {enPesos && <span>Equivale a <span className="font-mono text-text tabular-nums">{enPesos}</span></span>}
+      </EncabezadoPagina>
+
+      <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
+
+      {/* Lo que pide atención, de lo que más pesa a lo que menos. Si no hay nada, el bloque no ocupa lugar. */}
+      <div className="flex flex-col gap-2.5 empty:hidden">
+        {sinTipoCambio && (
+          <Aviso
+            tono="aviso"
+            titulo="Falta el tipo de cambio"
+            accion={
+              <BotonEnlace href="#tipo-de-cambio" variante="secundario" tamano="sm">
+                Ir al tipo de cambio
+              </BotonEnlace>
+            }
+          >
+            <p className="m-0">
+              La factura está en {factura.moneda} y no trae tipo de cambio. Mientras no lo tenga, queda fuera del
+              resumen del periodo{puedeDecidir ? ": captúralo en «Moneda y tipo de cambio»." : "."}
+            </p>
+          </Aviso>
+        )}
+        {factura.fuente === "pdf" && (
+          <Aviso tono="aviso" titulo="Los datos se leyeron de un PDF">
+            <p className="m-0">
+              Pueden tener errores de lectura: compáralos con el archivo original antes de aprobar y confírmalos
+              cuando llegue el XML.
+            </p>
+          </Aviso>
+        )}
+        {/* C9: aviso de factura PPD sin complemento de pago (o lo pagado, si ya llegó). */}
+        <AvisoPagos factura={factura} />
+        {avisos}
+        {factura.emisorNuevo && (
+          <Aviso tono="info" titulo="Emisor nuevo">
+            <p className="m-0">Es la primera factura de este proveedor para el cliente: revisa con calma su categoría.</p>
+          </Aviso>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-start gap-6">
+        {/* Columna del documento */}
+        <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
+          <Tarjeta
+            titulo="El documento"
+            descripcion={
+              original
+                ? "«Factura leída» muestra los datos que se extrajeron; «Archivo original» es el archivo tal como llegó."
+                : "Los datos que se extrajeron de la factura."
+            }
+          >
+            {original ? (
+              <Pestanas
+                etiqueta="Vistas del documento"
+                pestanas={[
+                  { id: "leida", etiqueta: "Factura leída", contenido: vistaLeida },
+                  {
+                    id: "original",
+                    etiqueta: "Archivo original",
+                    contenido: (
+                      <VistaPreviaArchivo tipo={original.tipo} nombre={original.nombre} obtenerUrl={original.obtenerUrl} alto={640} />
+                    ),
+                  },
+                ]}
+              />
+            ) : (
+              vistaLeida
+            )}
+          </Tarjeta>
+
+          <Tarjeta titulo="Más datos de la factura">
+            <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 text-body">
+              <Dato etiqueta="Relación con tu cliente">
+                {recibida ? "Recibida: es un gasto del cliente" : "Emitida: es un ingreso del cliente"}
+              </Dato>
+              <Dato etiqueta="Tipo de comprobante">{describir(TIPO_COMPROBANTE, factura.tipoComprobante)}</Dato>
+              <Dato etiqueta="Emisión">{fechaHoraMx(factura.fechaEmision)}</Dato>
+              <Dato etiqueta="Timbrado">{fechaHoraMx(factura.fechaTimbrado)}</Dato>
+              <Dato etiqueta="Folio fiscal (UUID)" ayuda={<AyudaTermino termino="uuid" />}>
+                <span className="font-mono text-sm break-all">{factura.uuidFiscal}</span>
+              </Dato>
+              <Dato etiqueta="Uso del CFDI" ayuda={<AyudaTermino termino="usoCfdi" />}>
+                <span className="font-mono text-sm">{factura.usoCfdi || "—"}</span>
+              </Dato>
+              <Dato etiqueta="Régimen fiscal del receptor" ayuda={<AyudaTermino termino="regimenFiscal" />}>
+                <span className="font-mono text-sm">{factura.regimenReceptor ?? "—"}</span>
+              </Dato>
+              <Dato etiqueta="Forma de pago">{describir(FORMA_PAGO, factura.formaPago)}</Dato>
+              <Dato
+                etiqueta="Método de pago"
+                ayuda={factura.metodoPago ? <AyudaTermino termino={factura.metodoPago === "PPD" ? "ppd" : "pue"} /> : undefined}
+              >
+                {describir(METODO_PAGO, factura.metodoPago)}
+              </Dato>
+              <Dato etiqueta="Estado ante el SAT" ayuda={<AyudaTermino termino="estadoSat" />}>
+                <InsigniaEstado tipo="sat" estado={factura.estadoSat} />
+                {consultaSat && !Number.isNaN(consultaSat.getTime()) && (
+                  <span className="text-small text-text-muted">
+                    Consultado el{" "}
+                    {consultaSat.toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: "America/Mexico_City" })}
+                  </span>
+                )}
+              </Dato>
+            </dl>
+            {factura.fuente !== "pdf" && (
+              <div className="flex flex-col gap-2 border-t border-border-row pt-4">
+                <h3 className="m-0 text-sm font-semibold">Comprobaciones al recibirla</h3>
+                <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-6 gap-y-2 p-0 text-sm">
+                  {[
+                    "Estructura válida contra el esquema del CFDI 4.0",
+                    "Conceptos e impuestos suman el total",
+                    "Folio fiscal único en el repositorio",
+                    "El RFC coincide con el del cliente",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span className="mt-0.5 text-success-text">
+                        <IconoCheck size={16} />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Tarjeta>
         </div>
-        <span
-          className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
-            aprobada
-              ? "bg-accent-soft text-accent-soft-text"
-              : rechazada
-                ? "bg-[#FDF0EE] text-[#B42318]"
-                : "bg-warn-soft text-warn-soft-text"
-          }`}
-        >
-          {aprobada ? "Clasificado" : rechazada ? "Rechazada" : "Por revisar"}
-        </span>
-      </header>
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-5">
-          <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5.5">
-            <h2 className="m-0 text-lg font-semibold">Datos extraídos</h2>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 text-[15px]">
-              <Dato label="Emisor">
-                <span className="font-semibold">{factura.emisorNombre}</span>
-                <span className="font-mono text-sm">{factura.emisorRfc}</span>
-              </Dato>
-              <Dato label="Receptor (tu cliente)">
-                <span className="font-semibold">
-                  {factura.receptorNombre}
-                </span>
-                <span className="font-mono text-sm">
-                  {factura.receptorRfc}
-                </span>
-              </Dato>
-              <Dato label="Folio fiscal (UUID)">
-                <span className="font-mono text-sm break-all">
-                  {factura.uuidFiscal}
-                </span>
-              </Dato>
-              <Dato label="Emisión · timbrado">
-                <span>
-                  {factura.fechaEmision} · {factura.fechaTimbrado}
-                </span>
-              </Dato>
-              <Dato label="Tipo · relación con el cliente">
-                <span>
-                  {factura.tipoComprobante} Ingreso ·{" "}
-                  {factura.relacion === "recibida"
-                    ? "recibida (gasto)"
-                    : "emitida"}
-                </span>
-              </Dato>
-              <Dato label="Uso de CFDI">
-                <span>{factura.usoCfdi}</span>
-              </Dato>
-              <Dato label="Régimen fiscal del receptor">
-                <span>{factura.regimenReceptor ?? "—"}</span>
-              </Dato>
-              <Dato label="Forma y método de pago">
-                <span>
-                  {factura.formaPago ?? "—"} · {factura.metodoPago ?? "—"}
-                </span>
-              </Dato>
-              <Dato label="Moneda">
-                <span>{factura.moneda}</span>
-              </Dato>
-            </div>
-
-            <div id="conceptos" className="overflow-x-auto rounded-lg border border-[#EEF1F4] scroll-mt-6">
-              <table className="w-full min-w-[620px] border-collapse text-sm">
-                <thead>
-                  <tr className="bg-[#F8FAFB] text-left text-[13px] text-text-muted">
-                    <th className="px-3 py-2.5 font-semibold">Clave SAT</th>
-                    <th className="px-3 py-2.5 font-semibold">Concepto</th>
-                    <th className="px-3 py-2.5 font-semibold">Categoría</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">
-                      Cant.
-                    </th>
-                    <th className="px-3 py-2.5 text-right font-semibold">
-                      Importe
-                    </th>
-                    <th className="px-3 py-2.5 text-right font-semibold">
-                      IVA
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {factura.conceptos.map((c, i) => (
-                    <tr key={c.id ?? i} className="border-t border-[#EEF1F4]">
-                      <td className="px-3 py-2.5 font-mono">
-                        {c.claveProdServ}
-                      </td>
-                      <td className="px-3 py-2.5">{c.descripcion}</td>
-                      <td className="px-3 py-2.5">
+        {/* Columna de la decisión */}
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6">
+          <Tarjeta
+            id="conceptos"
+            className="scroll-mt-6"
+            titulo={paso("Categoría de cada concepto")}
+            descripcion={
+              modo === "corregir"
+                ? "Elige la categoría correcta de cada concepto. Se guarda cuando apruebas."
+                : aprobada
+                  ? "Las categorías con las que se aprobó."
+                  : "Así se propone clasificar cada concepto. Si alguna no es correcta, corrígela antes de aprobar."
+            }
+            acciones={
+              <>
+                <AyudaTermino termino="categoria" etiqueta="¿Qué es una categoría?" alinear="derecha" />
+                {editable && modo !== "corregir" && (
+                  <Boton variante="secundario" tamano="sm" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion}>
+                    Corregir categorías
+                  </Boton>
+                )}
+                {editable && modo === "corregir" && (
+                  <Boton variante="sutil" tamano="sm" onClick={cancelarCorreccion}>
+                    Cancelar corrección
+                  </Boton>
+                )}
+              </>
+            }
+            relleno={false}
+          >
+            <Tabla etiqueta="Conceptos de la factura y su categoría" minAncho={480}>
+              <thead>
+                <tr>
+                  <Th>Concepto</Th>
+                  <Th alinear="derecha">Importe</Th>
+                  <Th>Categoría</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {factura.conceptos.map((c, i) => {
+                  const iva = ivaTrasladadoDe(c);
+                  const elegida = valorCategoria(c.id, c.categoria);
+                  const cambio = c.id && corregidas[c.id] && categoriaPorId.get(corregidas[c.id])?.nombre !== c.categoria;
+                  return (
+                    <Fila key={c.id ?? i} interactiva={false} seleccionada={Boolean(cambio)}>
+                      <Td className="align-top">
+                        <span className="block break-words">{c.descripcion}</span>
+                        <span className="block text-small text-text-muted">
+                          Clave <span className="font-mono">{c.claveProdServ}</span> · Cantidad {c.cantidad}
+                        </span>
+                      </Td>
+                      <Td alinear="derecha" numero className="align-top whitespace-nowrap">
+                        {importe(c.importe)}
+                        {iva !== 0 && <span className="block text-small text-text-muted">IVA {importe(iva)}</span>}
+                      </Td>
+                      <Td className="align-top">
                         {modo === "corregir" ? (
-                          <select
-                            aria-label={`Categoría de ${c.descripcion}`}
-                            value={valorCategoria(c.id, c.categoria)}
-                            onChange={(e) =>
-                              setCorregidas((prev) => ({ ...prev, [c.id ?? ""]: e.target.value }))
-                            }
-                            className="h-9 w-full min-w-[220px] rounded-lg border border-[#8A96A3] bg-surface px-2 text-sm"
-                          >
-                            <option value="">Elige una categoría</option>
-                            {categorias.map((k) => (
-                              <option key={k.id} value={k.id}>{k.nombre}</option>
-                            ))}
-                          </select>
+                          <div className="flex flex-col gap-1">
+                            <select
+                              aria-label={`Categoría de ${c.descripcion}`}
+                              value={elegida}
+                              onChange={(e) =>
+                                setCorregidas((prev) => ({ ...prev, [c.id ?? ""]: e.target.value }))
+                              }
+                              className={clasesControl({ compacto: true, invalido: !elegida, className: "min-w-[200px] px-2.5" })}
+                            >
+                              <option value="">Elige una categoría</option>
+                              {categorias.map((k) => (
+                                <option key={k.id} value={k.id}>{k.nombre}</option>
+                              ))}
+                            </select>
+                            {cambio && (
+                              <span className="text-small text-text-muted">Antes: {c.categoria ?? "sin categoría"}</span>
+                            )}
+                          </div>
                         ) : c.categoria ? (
                           <>
-                            <span className="font-semibold">{c.categoria}</span>
-                            <span className="block text-[13px] text-text-muted">
+                            <span className="block font-semibold">{c.categoria}</span>
+                            <span className="block text-small text-text-muted">
                               {aprobada ? "Aprobada" : etiquetaOrigen[c.origen ?? "division"]}
                             </span>
                           </>
                         ) : (
-                          <span className="text-text-muted">Sin clasificar</span>
+                          <Insignia tono="aviso">Sin categoría</Insignia>
                         )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        {c.cantidad}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono">
-                        {c.importe.toLocaleString("es-MX", {
-                          minimumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono">
-                        {c.impuestos
-                          .reduce((s, i2) => s + i2.importe, 0)
-                          .toLocaleString("es-MX", {
-                            minimumFractionDigits: 2,
-                          })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </Td>
+                    </Fila>
+                  );
+                })}
+              </tbody>
+            </Tabla>
+          </Tarjeta>
 
-            <div className="flex flex-wrap justify-end gap-7 text-[15px]">
-              <span>
-                Subtotal{" "}
-                <span className="font-mono">
-                  $
-                  {subtotal.toLocaleString("es-MX", {
-                    minimumFractionDigits: 2,
-                  })}
-                </span>
-              </span>
-              <span>
-                IVA trasladado{" "}
-                <span className="font-mono">
-                  ${iva.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-                </span>
-              </span>
-              <span className="font-bold">
-                Total{" "}
-                <span className="font-mono">
-                  $
-                  {factura.total.toLocaleString("es-MX", {
-                    minimumFractionDigits: 2,
-                  })}
-                </span>
-              </span>
-            </div>
-          </section>
-
-          <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5.5">
-            <h2 className="m-0 text-lg font-semibold">Validación</h2>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-6 gap-y-2.5 p-0 text-[15px]">
-              {[
-                "Estructura válida contra el esquema del CFDI 4.0",
-                "Conceptos e impuestos suman el total",
-                "UUID único en el repositorio",
-                "RFC receptor coincide con el cliente",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <CheckIcon />
-                  <span>{item}</span>
-                </li>
-              ))}
-              <li className="flex items-start gap-2.5">
-                <CheckIcon />
-                <span>
-                  <strong>Vigente ante el SAT</strong> · consultado el{" "}
-                  {new Date(factura.fechaConsultaSat).toLocaleString(
-                    "es-MX",
-                    { dateStyle: "long", timeStyle: "short" },
-                  )}
-                </span>
-              </li>
-            </ul>
-          </section>
-        </div>
-
-        <section className="box-border flex min-w-0 flex-[2_1_340px] flex-col gap-4.5 rounded-xl border border-border bg-surface p-5.5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="m-0 text-lg font-semibold">Clasificación</h2>
-            {factura.sugerencia && (
-              <span className="rounded-full bg-sat-soft px-2.5 py-1 text-[13px] font-semibold text-sat-soft-text">
-                Confianza {factura.sugerencia.confianza}%
-              </span>
-            )}
-          </div>
-
-          <dl className="m-0 flex flex-col gap-3 text-[15px]">
-            <Fila label="Categoría propuesta">{factura.categoriaPropuesta}</Fila>
-            {recibida && (
-              <Fila label="Gasto deducible">
-                <span className="font-mono">
-                  ${deducciones.gastoDeducible.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-                </span>
-              </Fila>
-            )}
-            <Fila label="IVA acreditable" last>
-              <span className="font-mono">
-                ${deducciones.ivaAcreditable.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-              </span>
-            </Fila>
-          </dl>
-
-          {recibida ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="deducible" className="text-sm font-semibold">
-                Deducibilidad de la factura
-              </label>
+          {recibida && (
+            <Tarjeta
+              titulo={paso("Deducibilidad")}
+              descripcion="Si este gasto se puede restar de los ingresos del cliente y acreditar su IVA."
+              acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
+            >
               {editable ? (
-                <select
+                <CampoSeleccion
                   id="deducible"
+                  etiqueta="Deducibilidad de la factura"
                   value={marca === null ? "categoria" : marca ? "si" : "no"}
                   disabled={guardandoMarca || enviando}
                   onChange={(e) => cambiarMarca(e.target.value as "categoria" | "si" | "no")}
-                  className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-2.5 text-[15px] disabled:opacity-60"
+                  error={errorMarca || undefined}
+                  ayuda={
+                    guardandoMarca
+                      ? "Guardando…"
+                      : "Se guarda al elegir. Solo se puede cambiar antes de aprobar."
+                  }
                 >
                   <option value="categoria">Según la categoría de cada concepto</option>
                   <option value="si">Deducible</option>
                   <option value="no">No deducible</option>
-                </select>
+                </CampoSeleccion>
               ) : (
-                <span className="text-[15px]">
-                  {marca === null ? "Según la categoría de cada concepto" : marca ? "Deducible" : "No deducible"}
-                </span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-semibold">Deducibilidad de la factura</span>
+                  <span className="text-body">{textoMarca}</span>
+                </div>
               )}
-              <span className="text-[13px] text-text-muted">
+              <p className="m-0 text-sm text-text-muted">
                 {marca === null
                   ? categoriasNoDeducibles
                     ? "Algún concepto está en una categoría no deducible: su importe e IVA no se cuentan."
@@ -398,258 +478,319 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir }:
                   : marca
                     ? "Toda la factura se deduce y su IVA se acredita, sin importar la categoría."
                     : "Nada de esta factura se deduce ni se acredita, sin importar la categoría."}
-              </span>
-            </div>
-          ) : (
-            <p className="m-0 text-[13px] text-text-muted">
-              Factura emitida: es un ingreso, así que no tiene deducciones ni IVA acreditable.
-            </p>
+              </p>
+              <dl className="m-0 flex flex-col text-body">
+                <div className="flex items-center justify-between gap-3 border-t border-border-row py-2.5">
+                  <dt className="text-text-muted">Gasto deducible</dt>
+                  <dd className="m-0 font-mono font-medium tabular-nums">{importe(deducciones.gastoDeducible)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-border-row pt-2.5">
+                  <dt className="flex items-center gap-1 text-text-muted">
+                    IVA acreditable
+                    <AyudaTermino termino="ivaAcreditable" />
+                  </dt>
+                  <dd className="m-0 font-mono font-medium tabular-nums">{importe(deducciones.ivaAcreditable)}</dd>
+                </div>
+              </dl>
+            </Tarjeta>
           )}
 
-          {factura.emisorNuevo && (
-            <p className="m-0 rounded-lg bg-[#FFF6E6] px-3 py-2.5 text-sm text-warn-soft-text">
-              Emisor nuevo: es la primera factura de este proveedor para el
-              cliente.
-            </p>
-          )}
+          {/* L7: tipo de cambio y equivalente en pesos de una factura en otra moneda. */}
+          <div id="tipo-de-cambio" className="scroll-mt-6 empty:hidden">
+            <TipoCambioFactura factura={factura} puedeDecidir={puedeDecidir} />
+          </div>
 
-          {aprobada && (
-            <div role="status" className="flex flex-col gap-3 rounded-lg bg-accent-soft p-4">
-              <span className="text-[15px] font-semibold text-[#0B4F42]">Clasificación aprobada</span>
-              <span className="text-sm text-[#0B4F42]">Quedó registrada en la bitácora.</span>
-              <div className="flex flex-wrap gap-2.5">
-                <Link
-                  href="/bandeja"
-                  className="inline-flex h-11 items-center rounded-lg border border-accent px-3.5 font-semibold text-accent-soft-text no-underline"
-                >
-                  Volver a la bandeja
-                </Link>
-                <Link
-                  href={`/resumen?cliente=${factura.clienteId}&periodo=${mesDeFecha(factura.fechaEmision)}`}
-                  className="inline-flex h-11 items-center rounded-lg bg-accent px-3.5 font-semibold text-white no-underline hover:bg-accent-hover"
-                >
-                  Ver resumen del periodo
-                </Link>
+          <Tarjeta
+            titulo={paso(aprobada || rechazada ? "Decisión" : "Tu decisión")}
+            descripcion={
+              editable
+                ? "Aprueba si todo está bien, corrige las categorías o rechaza la factura."
+                : undefined
+            }
+            acciones={
+              factura.sugerencia ? <Insignia tono="info">Confianza de la sugerencia: {factura.sugerencia.confianza} %</Insignia> : undefined
+            }
+          >
+            <dl className="m-0 flex flex-col text-body">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <dt className="text-text-muted">{aprobada ? "Categoría" : "Categoría propuesta"}</dt>
+                <dd className="m-0 text-right font-semibold">{factura.categoriaPropuesta || "Sin categoría"}</dd>
               </div>
-            </div>
-          )}
+            </dl>
 
-          {rechazada && (
-            <div role="status" className="flex flex-col gap-3 rounded-lg bg-[#FDF0EE] p-4">
-              <span className="text-[15px] font-semibold text-[#B42318]">Factura rechazada</span>
-              <span className="text-sm text-[#B42318]">Motivo: {factura.motivoExclusion}</span>
-              <Link href="/bandeja" className="font-semibold text-accent-soft-text">Volver a la bandeja</Link>
-            </div>
-          )}
+            {!recibida && (
+              <p className="m-0 text-sm text-text-muted">
+                Factura emitida: es un ingreso, así que no tiene deducciones ni IVA acreditable.
+              </p>
+            )}
 
-          {!aprobada && !rechazada && !puedeDecidir && (
-            <p role="note" className="m-0 rounded-lg border border-border bg-[#F6F8FA] px-3.5 py-3 text-sm">
-              <span className="font-semibold">Solo consulta.</span> Aprobar, corregir, rechazar o marcar la deducibilidad
-              lo hacen el administrador o el contador.
-            </p>
-          )}
+            {aprobada && (
+              <Aviso tono="exito" resultado titulo="Clasificación aprobada">
+                <p className="m-0">Quedó registrada en la bitácora y ya cuenta en el resumen de {nombreMes(mesFactura)}.</p>
+              </Aviso>
+            )}
 
-          {editable && periodoCerrado && (
-            <div role="note" className="flex flex-col gap-2 rounded-lg border border-[#E7C873] bg-[#FFF8E6] p-4">
-              <span className="text-[15px] font-semibold">
-                Periodo cerrado: <span className="capitalize">{nombreMes(periodoCerrado)}</span>
-              </span>
-              <span className="text-sm">
-                Esta factura es de un mes que ya se cerró. Para aprobarla, corregirla o rechazarla escribe el motivo;
-                queda en la bitácora con tu nombre.
-              </span>
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                Motivo del cambio
-                <textarea
+            {rechazada && (
+              <Aviso tono="neutro" resultado titulo="Factura rechazada">
+                <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {factura.motivoExclusion || "sin motivo registrado"}.</p>
+              </Aviso>
+            )}
+
+            {(aprobada || rechazada) && (
+              <div className="flex flex-wrap gap-2">
+                {pendientes?.siguienteId ? (
+                  <BotonEnlace href={`/revision/${pendientes.siguienteId}`} iconoFinal={<IconoFlechaDerecha size={16} />}>
+                    Revisar la siguiente factura
+                  </BotonEnlace>
+                ) : (
+                  <BotonEnlace href="/bandeja">Volver a la bandeja</BotonEnlace>
+                )}
+                {pendientes?.siguienteId && (
+                  <BotonEnlace href="/bandeja" variante="secundario">
+                    Volver a la bandeja
+                  </BotonEnlace>
+                )}
+                <BotonEnlace href={urlResumen} variante="secundario">
+                  Ver el resumen del periodo
+                </BotonEnlace>
+              </div>
+            )}
+
+            {!aprobada && !rechazada && !puedeDecidir && (
+              <Aviso tono="info" titulo="Solo consulta">
+                <p className="m-0">
+                  Aprobar, corregir, rechazar o marcar la deducibilidad lo hacen el administrador o el contador.
+                </p>
+              </Aviso>
+            )}
+
+            {editable && periodoCerrado && (
+              <Aviso
+                tono="aviso"
+                titulo={
+                  <span className="inline-flex flex-wrap items-center gap-x-1">
+                    Periodo cerrado: {nombreMes(periodoCerrado)}
+                    <AyudaTermino termino="periodoCerrado" />
+                  </span>
+                }
+              >
+                <p className="m-0">
+                  Esta factura es de un mes que ya se cerró. Para aprobarla, corregirla o rechazarla escribe por qué
+                  cambia; el motivo queda en la bitácora con tu nombre.
+                </p>
+                <CampoArea
+                  id="motivo-cierre"
+                  etiqueta="Motivo del cambio"
                   value={motivoCierre}
                   onChange={(e) => setMotivoCierre(e.target.value)}
                   maxLength={MOTIVO_MAXIMO}
                   rows={2}
                   placeholder="Por ejemplo: la factura del proveedor llegó después del cierre"
-                  aria-describedby="ayuda-motivo-cierre"
-                  className="rounded-lg border border-[#8A96A3] bg-surface px-3 py-2 text-[15px] font-normal"
+                  ayuda={`Al menos ${MOTIVO_MINIMO} letras.`}
                 />
-              </label>
-              <span id="ayuda-motivo-cierre" className="text-[13px] text-text-muted">
-                Al menos {MOTIVO_MINIMO} letras.
-              </span>
-            </div>
-          )}
+              </Aviso>
+            )}
 
-          {editable && modo === "vista" && (
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={aprobar}
-                disabled={sinClasificar || enviando || faltaMotivoCierre}
-                className="h-12 rounded-lg bg-accent text-base font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
-              >
-                Aprobar clasificación
-              </button>
-              {sinClasificar && (
-                <p className="m-0 text-sm text-text-muted">
-                  Hay conceptos sin categoría. Corrígelos para poder aprobar.
-                </p>
-              )}
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={iniciarCorreccion}
-                  className="h-11 flex-1 rounded-lg border border-[#C9D1DA] bg-surface text-[15px] font-semibold"
+            {editable && modo !== "rechazar" && (
+              <div className="flex flex-col gap-2.5">
+                {modo === "corregir" && (
+                  <p className="m-0 text-sm text-text-muted">
+                    Estás corrigiendo: cambia la categoría en la{" "}
+                    <a href="#conceptos" onClick={(e) => { e.preventDefault(); irAConceptos(); }} className="font-semibold">
+                      tabla de conceptos
+                    </a>{" "}
+                    y luego aprueba. Al aprobar queda fija y el cambio se guarda en el historial.
+                  </p>
+                )}
+                <Boton
+                  tamano="lg"
+                  completo
+                  icono={<IconoCheck size={18} />}
+                  onClick={() => { setError(""); setConfirmando("aprobar"); }}
+                  disabled={faltaCategoria || faltaMotivoCierre || enviando}
+                  aria-describedby={faltaCategoria || faltaMotivoCierre ? "motivo-no-aprobar" : undefined}
                 >
-                  Corregir
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModo("rechazar")}
-                  className="h-11 flex-1 rounded-lg border border-[#C9D1DA] bg-surface text-[15px] font-semibold"
-                >
-                  Rechazar
-                </button>
+                  {cambios.length > 0 ? "Guardar la corrección y aprobar" : "Aprobar la clasificación"}
+                </Boton>
+                {(faltaCategoria || faltaMotivoCierre) && (
+                  <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
+                    {faltaCategoria
+                      ? modo === "corregir"
+                        ? "Elige la categoría de todos los conceptos para poder aprobar."
+                        : "Hay conceptos sin categoría: usa «Corregir categorías» para poder aprobar."
+                      : "Escribe el motivo del cambio (periodo cerrado) para poder aprobar o rechazar."}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {modo === "vista" ? (
+                    <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion}>
+                      Corregir categorías
+                    </Boton>
+                  ) : (
+                    <Boton variante="secundario" onClick={cancelarCorreccion}>
+                      Cancelar corrección
+                    </Boton>
+                  )}
+                  {modo === "vista" && (
+                    <Boton variante="peligro-sutil" onClick={() => { setError(""); setModo("rechazar"); }}>
+                      Rechazar la factura
+                    </Boton>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {editable && modo === "corregir" && (
-            <div className="flex flex-col gap-2.5">
-              <p className="m-0 text-sm text-text-muted">
-                Cambia la categoría de cada concepto en la{" "}
-                <a href="#conceptos" onClick={(e) => { e.preventDefault(); irAConceptos(); }} className="font-semibold">
-                  tabla de conceptos
-                </a>{" "}
-                y luego aprueba. Al aprobar, queda fija y el cambio se guarda en el historial.
-              </p>
-              <button
-                type="button"
-                onClick={aprobar}
-                disabled={enviando || faltaMotivoCierre}
-                className="h-12 rounded-lg bg-accent text-base font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-              >
-                {enviando ? "Guardando…" : Object.keys(corregidas).length > 0 ? "Guardar corrección y aprobar" : "Aprobar"}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setModo("vista"); setCorregidas({}); setError(""); }}
-                className="h-11 rounded-lg border border-[#C9D1DA] bg-surface text-[15px] font-semibold"
-              >
-                Cancelar
-              </button>
-            </div>
-          )}
-
-          {editable && modo === "rechazar" && (
-            <div className="flex flex-col gap-2.5">
-              <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                Motivo del rechazo
-                <textarea
+            {editable && modo === "rechazar" && (
+              <div className="flex flex-col gap-3">
+                <CampoArea
+                  id="motivo-rechazo"
+                  etiqueta="Motivo del rechazo"
                   value={motivo}
                   onChange={(e) => setMotivo(e.target.value)}
-                  maxLength={200}
+                  maxLength={MOTIVO_RECHAZO_MAXIMO}
                   rows={3}
-                  className="rounded-lg border border-[#8A96A3] bg-surface px-3 py-2 text-[15px] font-normal"
+                  placeholder="Por ejemplo: no es un gasto del cliente"
+                  ayuda={`Di por qué no debe entrar al resumen. Queda junto a la factura y en la bitácora. Hasta ${MOTIVO_RECHAZO_MAXIMO} caracteres.`}
                 />
-              </label>
-              <button
-                type="button"
-                onClick={rechazar}
-                disabled={enviando || faltaMotivoCierre}
-                className="h-12 rounded-lg bg-[#B42318] text-base font-semibold text-white disabled:opacity-60"
-              >
-                {enviando ? "Guardando…" : "Confirmar rechazo"}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setModo("vista"); setError(""); }}
-                className="h-11 rounded-lg border border-[#C9D1DA] bg-surface text-[15px] font-semibold"
-              >
-                Cancelar
-              </button>
-            </div>
-          )}
+                <div className="flex flex-wrap gap-2">
+                  <Boton
+                    variante="peligro"
+                    onClick={() => { setError(""); setConfirmando("rechazar"); }}
+                    disabled={motivo.trim() === "" || faltaMotivoCierre || enviando}
+                    aria-describedby={faltaMotivoCierre ? "motivo-no-rechazar" : undefined}
+                  >
+                    Rechazar la factura
+                  </Boton>
+                  <Boton variante="secundario" onClick={() => { setModo("vista"); setError(""); }}>
+                    No rechazar
+                  </Boton>
+                </div>
+                {faltaMotivoCierre && (
+                  <p id="motivo-no-rechazar" className="m-0 text-sm text-text-muted">
+                    Escribe también el motivo del cambio (periodo cerrado) para poder rechazar.
+                  </p>
+                )}
+              </div>
+            )}
 
-          {error && (
-            <p role="alert" className="m-0 rounded-lg border border-[#F3C2BD] bg-[#FDF0EE] px-3.5 py-2.5 text-sm text-[#B42318]">
-              {error}
-            </p>
-          )}
+            {error && (
+              <Aviso tono="error" titulo="No se guardó la decisión">
+                <p className="m-0">{error}</p>
+              </Aviso>
+            )}
+          </Tarjeta>
 
-          {historial.length > 0 && (
-            <div className="flex flex-col gap-2 border-t border-[#EEF1F4] pt-4">
-              <span className="text-sm font-semibold">Cambios de categoría</span>
-              <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-[13px]">
+          <Tarjeta
+            titulo="Historial de categorías"
+            descripcion="Cada vez que alguien cambió la categoría de un concepto de esta factura."
+          >
+            {historial.length === 0 ? (
+              <p className="m-0 text-sm text-text-muted">Nadie ha cambiado la categoría propuesta de esta factura.</p>
+            ) : (
+              <ol className="m-0 flex list-none flex-col p-0">
                 {historial.map((h, i) => (
-                  <li key={i} className="flex flex-col gap-0.5">
+                  <li key={i} className="flex flex-col gap-0.5 border-t border-border-row py-2.5 first:border-t-0 first:pt-0 last:pb-0">
+                    <span className="text-small text-text-muted">
+                      {fechaHoraMx(h.cambiado_en)} · {h.cambiado_por}
+                    </span>
+                    <span className="text-sm">
+                      De <span className="text-text-muted">«{h.categoria_anterior ?? "Sin categoría"}»</span> a{" "}
+                      <span className="font-semibold">«{h.categoria_nueva}»</span>
+                    </span>
                     {factura.conceptos.length > 1 && h.concepto && (
-                      <span className="text-text-muted">{h.concepto}</span>
+                      <span className="text-small text-text-muted">Concepto: {h.concepto}</span>
                     )}
-                    <span>
-                      <span className="text-text-muted">{h.categoria_anterior ?? "Sin categoría"}</span> →{" "}
-                      <span className="font-semibold">{h.categoria_nueva}</span>
-                    </span>
-                    <span className="text-text-muted">
-                      {new Date(h.cambiado_en).toLocaleString("es-MX", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                        timeZone: "America/Mexico_City",
-                      })}{" "}
-                      · {h.cambiado_por}
-                    </span>
                   </li>
                 ))}
-              </ul>
-            </div>
-          )}
-        </section>
+              </ol>
+            )}
+          </Tarjeta>
+        </div>
       </div>
+
+      {aprobada || rechazada ? (
+        pendientes?.siguienteId ? (
+          <SiguientePaso
+            texto="Revisa la siguiente factura"
+            detalle={pendientes.total === 1 ? "Queda 1 factura por revisar en la bandeja." : `Quedan ${pendientes.total} facturas por revisar en la bandeja.`}
+            href={`/revision/${pendientes.siguienteId}`}
+            etiqueta="Siguiente factura"
+          />
+        ) : (
+          <SiguientePaso
+            listo
+            texto="No queda nada por revisar"
+            detalle="Mira el resumen del periodo: si el mes está completo, puedes exportarlo y cerrarlo."
+            href={urlResumen}
+            etiqueta="Ir al resumen del periodo"
+          />
+        )
+      ) : (
+        <SiguientePaso
+          texto={editable ? "Decide sobre esta factura y sigue con la siguiente" : "Vuelve a la bandeja para ver las demás facturas"}
+          detalle={editable ? "Al aprobar o rechazar, aquí aparecerá el enlace a la siguiente factura por revisar." : undefined}
+          href="/bandeja"
+          etiqueta="Volver a la bandeja"
+        />
+      )}
+
+      <DialogoConfirmacion
+        abierto={confirmando === "aprobar"}
+        titulo={cambios.length > 0 ? "¿Guardar la corrección y aprobar esta factura?" : "¿Aprobar la clasificación de esta factura?"}
+        textoConfirmar={cambios.length > 0 ? "Sí, corregir y aprobar" : "Sí, aprobar la factura"}
+        cargando={enviando}
+        alConfirmar={aprobar}
+        alCancelar={() => setConfirmando(null)}
+      >
+        <ul className="m-0 flex flex-col gap-1 pl-5">
+          <li>Las categorías quedan fijas y la factura entra al resumen de {nombreMes(mesFactura)}.</li>
+          <li>Una factura aprobada ya no se puede corregir.</li>
+          {periodoCerrado && <li>El periodo está cerrado: tu motivo queda en la bitácora.</li>}
+        </ul>
+        {cambios.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-text">
+              {cambios.length === 1 ? "Vas a cambiar 1 categoría:" : `Vas a cambiar ${cambios.length} categorías:`}
+            </span>
+            <ul className="m-0 flex flex-col gap-1 pl-5">
+              {cambios.map((c, i) => (
+                <li key={i}>
+                  {c.concepto}: «{c.antes}» → «{c.despues}»
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </DialogoConfirmacion>
+
+      <DialogoConfirmacion
+        abierto={confirmando === "rechazar"}
+        titulo="¿Rechazar esta factura?"
+        textoConfirmar="Sí, rechazar la factura"
+        peligro
+        cargando={enviando}
+        alConfirmar={rechazar}
+        alCancelar={() => setConfirmando(null)}
+      >
+        <ul className="m-0 flex flex-col gap-1 pl-5">
+          <li>Sale de la clasificación y no entra al resumen del periodo.</li>
+          <li>Se conserva con su motivo: «{motivo.trim()}».</li>
+          <li>Queda en la bitácora con tu nombre.</li>
+        </ul>
+      </DialogoConfirmacion>
     </AppShell>
   );
 }
 
-function Dato({ label, children }: { label: string; children: React.ReactNode }) {
+// Un dato con su etiqueta (y, si aplica, su ayuda «¿Qué es esto?»).
+function Dato({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[13px] text-text-muted">{label}</span>
-      {children}
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="flex items-center gap-1 text-small text-text-muted">
+        {etiqueta}
+        {ayuda}
+      </dt>
+      <dd className="m-0 flex flex-col items-start gap-1">{children}</dd>
     </div>
-  );
-}
-
-function Fila({
-  label,
-  children,
-  last,
-}: {
-  label: string;
-  children: React.ReactNode;
-  last?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-start justify-between gap-3 ${
-        last ? "" : "border-b border-[#EEF1F4] pb-2.5"
-      }`}
-    >
-      <span className="text-text-muted">{label}</span>
-      <span className="text-right font-semibold">{children}</span>
-    </div>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="var(--color-accent-soft-text)"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="mt-0.5 shrink-0"
-    >
-      <path d="M5 12l5 5L20 7" />
-    </svg>
   );
 }
