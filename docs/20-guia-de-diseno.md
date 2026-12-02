@@ -4,7 +4,7 @@ Cómo se arma una pantalla de esta aplicación: principios, tokens, componentes,
 
 - **Galería viva:** `/guia-diseno` (`src/app/guia-diseno/page.tsx`) muestra todos los componentes con datos inventados. No está en el menú. Si cambias un componente, revisa ahí cómo queda.
 - **Código:** tokens en `src/app/globals.css`; componentes en `src/components/ui/`; íconos en `src/components/Iconos.tsx`; menú en `src/components/menu.tsx`.
-- **Ya rediseñado (úsalo como modelo):** armazón y menú, `/entrada`, `/categorias`, `/claves`, `/reglas`, `/bitacora`, y los componentes compartidos `SubidorXml`, `TablaFacturas`, `BuscadorUuid`, `Paginacion`, `PanelFiltros`.
+- **Ya rediseñado (úsalo como modelo):** armazón y menú, `/entrada`, `/categorias`, `/claves`, `/reglas`, `/bitacora`, y los componentes compartidos `SubidorXml`, `TablaFacturas`, `BuscadorUuid`, `Paginacion`, `PanelFiltros`. Segunda fase: `/bandeja` (con vista rápida de la factura en un diálogo, `src/app/bandeja/VistaRapida.tsx`), `/revision/[id]` (documento en pestañas y decisión por pasos) y `/resumen` (cierre de periodo con `Asistente`, `src/app/resumen/CerrarPeriodo.tsx`). También: acceso (`/login`, `/verificacion` con el alta en tres pasos), `/usuarios` y sus páginas hijas, `/configuracion`, `/arco`, `/privacidad`, `/enviar/[token]` y `/portal`. Clientes: `/dashboard` (cifras, «Qué hacer hoy» y tabla con buscador), `/clientes` (alta con `Asistente`, `NuevoClienteForm`), `/clientes/eliminados`, la ficha `/clientes/[id]` repartida en secciones con `PestanasCliente` (`src/app/clientes/[clienteId]/PestanasCliente.tsx`: Archivos · Recibir facturas · Periodos · Faltantes · Ajustes y datos; las tres de la ficha van por `?vista=`), la subida en tres pasos (`SubirArchivos`), la vista previa del original en un diálogo desde la fila (`VistaPreviaRapida.tsx`), `/clientes/[id]/faltantes` (aviso al cliente con `Asistente`), `/clientes/[id]/datos` (eliminación con `Asistente peligro` + `DialogoConfirmacion`) y `/clientes/[id]/periodos`.
 
 ## 1. Principios
 
@@ -112,6 +112,10 @@ Reglas: importes y conteos con `numero` y `alinear="derecha"`; RFC, UUID y clave
 <CampoTexto id="rfc" name="rfc" etiqueta="RFC" extra={<AyudaTermino termino="rfc" />}
   ayuda="12 o 13 caracteres, sin espacios." error={errores.rfc} className="font-mono uppercase" claseCampo="w-full sm:w-[220px]" />
 ```
+`CampoContrasena` — `CampoContrasena.tsx` **(navegador)**: mismas props que `CampoTexto` (sin `type`), con botón «Mostrar / Ocultar». Lo usan el inicio de sesión, el alta de usuario y el enlace del cliente. Para que vuelva a ocultarse después de enviar el formulario, cámbiale la `key`.
+```tsx
+<CampoContrasena id="contrasena" name="contrasena" etiqueta="Contraseña" required autoComplete="current-password" />
+```
 
 ### Aviso y BandaResultado — `Aviso.tsx`
 `Aviso` props: `tono`, `titulo`, `accion` (botón que resuelve lo que dice), `resultado` (true si responde a algo que la persona acaba de hacer), `compacto`, `className`. Con `tono="error"` usa `role="alert"`.
@@ -143,6 +147,14 @@ Props: `abierto`, `titulo` (la pregunta), `children` (consecuencias), `textoConf
 `EncabezadoPagina` props: `titulo`, `descripcion` (una frase), `contexto` (texto sobre el título: el despacho), `migas` (`{ etiqueta, href? }[]`; si hay migas no se muestra `contexto`), `acciones`, `children` (insignias o conteos bajo el título).
 `Migas` props: `migas`. `EstadoVacio` props: `icono`, `titulo`, `descripcion`, `accion`, `compacto`. `Esqueleto` (`className`), `EsqueletoPagina` (`cifras`, `filas`) para archivos `loading.tsx`.
 
+### Marco de páginas sin menú — `MarcoPublico.tsx`
+Para las páginas que no llevan `AppShell` (`/login`, `/verificacion`, `/enviar/[token]`, `/privacidad`): la marca arriba, el `<h1>`, el contenido en una columna y al pie un enlace discreto al aviso de privacidad (se abre en otra pestaña). Props: `titulo`, `descripcion`, `ancho` (`estrecho` 420 px | `medio` 560 | `amplio` 640 | `lectura` 720; por defecto `estrecho`), `centrado` (columna a media altura), `enlacePrivacidad` (`false` en la propia página del aviso), `notaPie` (frase antes del enlace). Dentro van `Tarjeta`, `Aviso` y formularios como en cualquier página.
+```tsx
+<MarcoPublico titulo="Iniciar sesión" descripcion="Entra con el correo y la contraseña que te dio tu despacho." centrado>
+  <Tarjeta etiqueta="Datos para entrar"><LoginForm /></Tarjeta>
+</MarcoPublico>
+```
+
 ### Recorrido del proceso — `Recorrido.tsx`
 `RecorridoProceso` props: `actual` (`recibir` | `leer` | `revisar` | `resumir` | `cerrar`), `enlaces` (destino propio de alguna etapa, por ejemplo con el cliente ya filtrado).
 `SiguientePaso` props: `texto`, `detalle`, `href`, `etiqueta` (texto del enlace), `listo` (cambia a «Todo al día»).
@@ -152,7 +164,7 @@ Props: `abierto`, `titulo` (la pregunta), `children` (consecuencias), `textoConf
 ```
 
 ### Asistente por pasos — `Asistente.tsx` (navegador) y `Pasos.tsx`
-`Asistente` props: `titulo`, `pasos: PasoAsistente[]`, `paso` y `alCambiarPaso` (solo si lo controlas desde fuera), `textoTerminar`, `alTerminar`, `resumen` (se muestra al terminar), `alCancelar`, `textoCancelar`.
+`Asistente` props: `titulo`, `pasos: PasoAsistente[]`, `paso` y `alCambiarPaso` (solo si lo controlas desde fuera), `textoTerminar`, `alTerminar`, `resumen` (se muestra al terminar), `alCancelar`, `textoCancelar`, `peligro` (opcional: el botón del último paso va en rojo, para tareas que borran o no se pueden deshacer; así lo usa `EliminarDatos`).
 `PasoAsistente`: `id`, `titulo` (corto), `encabezado`, `descripcion`, `contenido`, `puedeSeguir`, `motivoBloqueo`, `textoSiguiente`, `alSiguiente`, `sinAtras`. `alSiguiente` y `alTerminar` pueden ser asíncronos: devolver `false` no avanza; devolver un texto no avanza y lo muestra como error.
 `IndicadorPasos` props: `pasos: { id, titulo }[]`, `actual`, `etiqueta`, `terminado` — solo el dibujo del progreso, para flujos que se guían solos (así lo usa `SubidorXml`).
 ```tsx
@@ -169,7 +181,7 @@ Props: `abierto`, `titulo` (la pregunta), `children` (consecuencias), `textoConf
 
 ### Ayuda «¿Qué es esto?» — `Ayuda.tsx` (navegador) y `glosario.ts`
 `AyudaTermino` props: `termino`, `etiqueta` (texto visible; sin él, solo el ícono), `alinear` (`izquierda` | `derecha`). `Ayuda` props: `titulo`, `children`, `etiqueta`, `alinear` para un texto propio.
-Términos del glosario: `cfdi`, `uuid`, `rfc`, `estadoSat`, `pue`, `ppd`, `complementoPago`, `ivaTrasladado`, `ivaAcreditable`, `retencion`, `deducible`, `claveSat`, `usoCfdi`, `regimenFiscal`, `notaCredito`, `categoria`, `periodo`, `periodoCerrado`, `porConfirmar`, `excluida`. Para uno nuevo (tipo de cambio, lista 69-B, faltante) agrega la entrada en `glosario.ts`.
+Términos del glosario: `cfdi`, `uuid`, `rfc`, `estadoSat`, `pue`, `ppd`, `complementoPago`, `ivaTrasladado`, `ivaAcreditable`, `retencion`, `deducible`, `claveSat`, `usoCfdi`, `regimenFiscal`, `notaCredito`, `categoria`, `periodo`, `periodoCerrado`, `porConfirmar`, `excluida`, `tipoCambio`, `lista69b`, `alertaFactura`, `faltante`. Para uno nuevo agrega la entrada en `glosario.ts`.
 
 ### VistaFactura — `VistaFactura.tsx`
 La «hoja de papel» armada con los datos leídos. Props: `factura: DatosVistaFactura`, `tamano` (`completa` | `miniatura`), `maxConceptos`. Adaptadores: `datosDeFactura(factura: Factura)` y `datosDeDetalle(detalle: DetalleCfdi, { estadoSat, fuente })`. El estado ante el SAT aparece como sello.
@@ -178,7 +190,7 @@ La «hoja de papel» armada con los datos leídos. Props: `factura: DatosVistaFa
 <VistaFactura factura={datosDeDetalle(d, { estadoSat: sat?.estado, fuente: esPdf ? "pdf" : "xml" })} />
 <VistaFactura factura={datosDeFactura(f)} tamano="miniatura" />
 ```
-`DatosVistaFactura` todavía no lleva tipo de cambio ni pagos (PPD): al rediseñar revisión, agrégalos como campos opcionales en ese tipo y en `datosDeFactura`.
+Campos opcionales de `DatosVistaFactura` (los llena `datosDeFactura`; `datosDeDetalle` no): `tipoCambio` (`number | null`; con `null` en una factura en otra moneda la hoja dice «falta capturarlo»; sin enviarlo no se menciona), `tipoCambioOrigen` (`xml` | `manual`) y `pagos` (`{ parcialidades, pagado, saldoInsoluto }` de una factura PPD; con 0 parcialidades dice «sin complemento de pago»). Con tipo de cambio, bajo el total aparece su equivalente en pesos.
 
 ### VistaPreviaArchivo — `VistaPreviaArchivo.tsx` (navegador)
 El archivo original: PDF incrustado, imagen con zoom, XML con formato; con estados de carga y error, «Abrir en otra pestaña» y «Descargar». Props: `tipo` (`pdf` | `imagen` | `xml`), `nombre`, `obtenerUrl` (acción que firma una URL nueva) o `url`, `alto` (px), `cargarAlAbrir` (`false`: espera a que la persona pida la vista).
@@ -192,7 +204,7 @@ Notas: la URL firmada vence en 60 segundos, por eso cada acción pide una nueva.
 `TarjetaArchivo` props: `nombre`, `tipo` (si falta se deduce de la extensión), `estado` (estado del archivo, se dibuja con `InsigniaEstado`), `detalle`, `aviso` (motivo del error en texto), `href`, `acciones`, `miniatura` (por ejemplo `<VistaFactura tamano="miniatura" />`), `variante` (`fila` | `tarjeta`). `IconoArchivo` props: `tipo`, `nombre`, `grande`.
 
 ### Compartidos ya unificados (`src/components/`)
-`AppShell` (`active`, `ancho`: `normal` | `completo`), `Paginacion`, `PanelFiltros`, `BuscadorUuid`/`ResultadosUuid`, `TablaFacturas`, `SubidorXml` (ahora en tres pasos; mismas props `enviar`, `etiqueta`, `aceptar`, `pista`). Sus props no cambiaron.
+`AppShell` (`active`, `ancho`: `normal` | `completo`), `Paginacion`, `PanelFiltros`, `BuscadorUuid`/`ResultadosUuid`, `TablaFacturas`, `SubidorXml` (ahora en tres pasos; mismas props `enviar`, `etiqueta`, `aceptar`, `pista`). Sus props no cambiaron. `SubidorXml` ganó una opcional, `pasosPrevios` (`{ id, titulo }[]`): pasos que la persona ya hizo antes de llegar al subidor; se dibujan como hechos en el indicador y cuentan en el título («Paso 2 de 4»). Así el enlace del cliente muestra un solo recorrido: contraseña → elegir → revisar → resultado.
 
 ### Menú (`src/components/menu.tsx`, `datos-menu.ts`, `Sidebar.tsx`)
 `MENU` es una lista de grupos con enlaces `{ href, etiqueta, icono, roles?, contador? }`. Sin `roles` lo ve el personal (administrador, contador, auxiliar); el rol `cliente` solo ve `/portal`. Para una pantalla nueva: una línea en su grupo. El enlace marcado es el más específico que contiene la URL actual; si ninguno la contiene, el que la página pasa en `<AppShell active>`. El nombre, el rol y el número de facturas por revisar se leen en el navegador con la sesión de la persona (`useDatosMenu`), porque `AppShell` también se usa dentro de componentes del navegador. El menú solo oculta enlaces: el permiso real lo revisan la página y la acción.

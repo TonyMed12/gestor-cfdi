@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { IconoRecargar } from "@/components/Iconos";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
 import { reintentarBorradoArchivos } from "../[clienteId]/datos/acciones";
 
 // Reintenta borrar del almacenamiento los archivos de un cliente ya eliminado (D5).
-export function ReintentarArchivos({ eliminacionId }: { eliminacionId: string }) {
+export function ReintentarArchivos({ eliminacionId, cliente }: { eliminacionId: string; cliente?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -20,16 +23,19 @@ export function ReintentarArchivos({ eliminacionId }: { eliminacionId: string })
   }
 
   return (
-    <span className="flex flex-col gap-1">
-      <button
-        type="button"
+    <span className="flex flex-col gap-2">
+      <Boton
+        variante="secundario"
+        tamano="sm"
         onClick={reintentar}
-        disabled={enviando}
-        className="h-9 w-fit rounded-lg border border-[#8A96A3] bg-surface px-3 text-sm font-semibold disabled:opacity-60"
+        cargando={enviando}
+        textoCargando="Borrando…"
+        icono={<IconoRecargar size={16} />}
+        aria-label={cliente ? `Borrar los archivos pendientes de ${cliente}` : undefined}
       >
-        {enviando ? "Borrando…" : "Borrar los archivos pendientes"}
-      </button>
-      {error && <span role="alert" className="text-sm font-semibold text-warn-soft-text">{error}</span>}
+        Borrar los archivos pendientes
+      </Boton>
+      <BandaResultado error={error} />
     </span>
   );
 }

@@ -24,6 +24,7 @@ La guía completa, paso a paso y para alguien sin experiencia, es el [manual de 
 | Documento | Para qué |
 | --- | --- |
 | [docs/07-manual-instalacion.md](docs/07-manual-instalacion.md) | Instalar desde cero: Supabase, scripts SQL en orden, variables de entorno, primer usuario |
+| [docs/08-manual-usuario.md](docs/08-manual-usuario.md) | Manual de usuario por rol, con pasos de cada flujo (capturas pendientes) |
 | [docs/44-despliegue-https.md](docs/44-despliegue-https.md) | Publicar en Vercel con HTTPS, cabeceras de seguridad y límites de Vercel |
 | [docs/45-respaldos-y-restauracion.md](docs/45-respaldos-y-restauracion.md) | Respaldo diario y simulacro de restauración en menos de cuatro horas |
 | [docs/46-disponibilidad-y-monitoreo.md](docs/46-disponibilidad-y-monitoreo.md) | Monitoreo de `/api/salud`, alertas, disponibilidad mensual y ventana del 10 al 17 |

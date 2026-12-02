@@ -2,35 +2,39 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
 import { procesarDocumentoArchivo } from "../../acciones";
 
-// Vuelve a leer un PDF que se quedó sin leer (por ejemplo, subido antes de que existiera la lectura).
+// Vuelve a leer un PDF o una imagen que se quedó sin leer (por ejemplo, subido antes de que existiera la lectura).
 export function ReprocesarPdf({ archivoId }: { archivoId: string }) {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
-  const [texto, setTexto] = useState("");
+  const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
 
   async function leer() {
     setEnviando(true);
-    const r = await procesarDocumentoArchivo(archivoId);
-    setEnviando(false);
-    setTexto(r.texto);
-    router.refresh();
+    setResultado(null);
+    try {
+      setResultado(await procesarDocumentoArchivo(archivoId));
+      router.refresh();
+    } catch {
+      setResultado({ ok: false, texto: "No se pudo leer el documento. Vuelve a intentarlo." });
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div>
-        <button
-          type="button"
-          onClick={leer}
-          disabled={enviando}
-          className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-        >
-          {enviando ? "Leyendo…" : "Leer el documento"}
-        </button>
-      </div>
-      {texto && <p role="status" className="m-0 text-sm">{texto}</p>}
+    <div className="flex flex-col items-center gap-2.5">
+      <Boton onClick={leer} cargando={enviando} textoCargando="Leyendo el documento…">
+        Leer el documento
+      </Boton>
+      <BandaResultado
+        className="text-left"
+        ok={resultado?.ok ? resultado.texto : undefined}
+        error={resultado && !resultado.ok ? resultado.texto : undefined}
+      />
     </div>
   );
 }

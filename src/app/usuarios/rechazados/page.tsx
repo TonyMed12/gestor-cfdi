@@ -1,6 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { IconoEscudo } from "@/components/Iconos";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
+import { IconoArchivo } from "@/components/ui/TarjetaArchivo";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { getArchivosRechazados } from "@/lib/datos-usuarios";
@@ -23,48 +27,62 @@ export default async function RechazadosPage() {
 
   return (
     <AppShell active="/usuarios">
-      <header className="flex flex-col gap-1">
-        <Link href="/usuarios" className="text-sm font-semibold text-accent hover:underline">← Usuarios</Link>
-        <h1 className="m-0 text-[30px] font-bold">Archivos rechazados por seguridad</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Cada archivo se revisa antes de guardarse. Los que aparecen aquí no se guardaron: solo queda su nombre,
-          tamaño y el motivo.
-        </p>
-      </header>
+      <EncabezadoPagina
+        migas={[{ etiqueta: "Usuarios", href: "/usuarios" }, { etiqueta: "Archivos rechazados" }]}
+        titulo="Archivos rechazados por seguridad"
+        descripcion="Consulta qué archivos detuvo la revisión de seguridad, de dónde llegaron y por qué. Esos archivos no se guardaron: solo queda su nombre, tamaño y motivo."
+      />
 
-      <section className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <Tarjeta
+        titulo="Constancia de rechazos"
+        descripcion={
+          rechazados.length === 0
+            ? "Cada archivo se revisa antes de guardarse."
+            : `${rechazados.length === 1 ? "1 archivo" : `${rechazados.length} archivos`}, del más reciente al más antiguo.`
+        }
+        relleno={false}
+      >
         {rechazados.length === 0 ? (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">No se ha rechazado ningún archivo.</p>
+          <EstadoVacio
+            icono={<IconoEscudo size={22} />}
+            titulo="No se ha rechazado ningún archivo"
+            descripcion="Cuando la revisión de seguridad detenga un archivo, aquí quedará la constancia. No tienes que hacer nada."
+          />
         ) : (
-          <table className="w-full min-w-[820px] border-collapse text-[15px]">
+          <Tabla etiqueta="Archivos rechazados por seguridad" minAncho={860}>
             <thead>
-              <tr className="text-left text-[13px] text-text-muted">
-                <th className="px-5 py-3.5 font-semibold">Fecha</th>
-                <th className="px-3 py-3.5 font-semibold">Archivo</th>
-                <th className="px-3 py-3.5 font-semibold">Llegó por</th>
-                <th className="px-3 py-3.5 font-semibold">Cliente</th>
-                <th className="px-3 py-3.5 font-semibold">Quién</th>
-                <th className="px-5 py-3.5 font-semibold">Motivo</th>
+              <tr>
+                <Th>Archivo</Th>
+                <Th>Motivo</Th>
+                <Th>Llegó por</Th>
+                <Th>Cliente</Th>
+                <Th>Quién lo subió</Th>
+                <Th>Fecha</Th>
               </tr>
             </thead>
             <tbody>
               {rechazados.map((r) => (
-                <tr key={r.id} className="border-t border-[#EEF1F4] align-top">
-                  <td className="px-5 py-3.5 whitespace-nowrap">{fecha(r.fecha)}</td>
-                  <td className="px-3 py-3.5">
-                    <span className="font-semibold break-all">{r.nombre}</span>
-                    <span className="block text-[13px] text-text-muted">{tamano(r.tamano)}</span>
-                  </td>
-                  <td className="px-3 py-3.5">{ORIGEN[r.origen] ?? r.origen}</td>
-                  <td className="px-3 py-3.5">{r.cliente ?? "—"}</td>
-                  <td className="px-3 py-3.5">{r.persona ?? "—"}</td>
-                  <td className="px-5 py-3.5">{r.motivo}</td>
-                </tr>
+                <Fila key={r.id}>
+                  <Td>
+                    <span className="flex items-center gap-3">
+                      <IconoArchivo nombre={r.nombre} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-semibold break-all">{r.nombre}</span>
+                        <span className="font-mono text-micro text-text-muted">{tamano(r.tamano)}</span>
+                      </span>
+                    </span>
+                  </Td>
+                  <Td className="text-sm">{r.motivo}</Td>
+                  <Td className="text-sm">{ORIGEN[r.origen] ?? r.origen}</Td>
+                  <Td className="text-sm" atenuada={!r.cliente}>{r.cliente ?? "Sin cliente"}</Td>
+                  <Td className="text-sm" atenuada={!r.persona}>{r.persona ?? "Sin cuenta"}</Td>
+                  <Td className="text-sm whitespace-nowrap">{fecha(r.fecha)}</Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         )}
-      </section>
+      </Tarjeta>
     </AppShell>
   );
 }

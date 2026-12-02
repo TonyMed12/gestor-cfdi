@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { CampoTexto } from "@/components/ui/Campo";
 import { guardarLimiteEfectivo } from "./acciones";
-
-const campo = "h-[46px] rounded-lg border border-[#8A96A3] bg-surface px-3.5 text-[15px]";
 
 // I3: límite de efectivo del despacho. Solo lo ve y lo cambia el administrador.
 export function FormLimiteEfectivo({ limite }: { limite: number }) {
@@ -19,35 +20,28 @@ export function FormLimiteEfectivo({ limite }: { limite: number }) {
   }
 
   return (
-    <form onSubmit={enviar} className="flex flex-wrap items-end gap-3">
-      <div className="flex min-w-[220px] flex-col gap-2">
-        <label htmlFor="limite" className="text-sm font-semibold">Límite de pagos en efectivo (pesos)</label>
-        <input
+    <form onSubmit={enviar} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <CampoTexto
           id="limite"
           name="limite"
+          etiqueta="Nuevo límite, en pesos"
+          ayuda="Por ejemplo 2000.00. Las facturas en efectivo por más de esta cantidad llevarán la alerta."
           required
           inputMode="decimal"
           defaultValue={limite.toFixed(2)}
-          aria-describedby="ayuda-limite"
-          className={campo}
+          className="font-mono tabular-nums"
+          claseCampo="w-full sm:w-[320px]"
         />
+        {/* El margen superior alinea el botón con el campo (la etiqueta mide una línea). */}
+        <Boton type="submit" cargando={enviando} textoCargando="Guardando…" className="sm:mt-[26px]">
+          Guardar límite
+        </Boton>
       </div>
-      <button
-        type="submit"
-        disabled={enviando}
-        className="h-[46px] rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-      >
-        {enviando ? "Guardando…" : "Guardar límite"}
-      </button>
-      <p id="ayuda-limite" className="m-0 w-full text-[13px] text-text-muted">
-        Una factura recibida pagada en efectivo (forma de pago 01) por más de esta cantidad aparece con una alerta en la
-        bandeja y en la revisión. La alerta no bloquea ni aprueba nada.
-      </p>
-      {resultado && (
-        <p role={resultado.ok ? "status" : "alert"} className={`m-0 w-full text-sm ${resultado.ok ? "text-accent-soft-text" : "text-[#B42318]"}`}>
-          {resultado.texto}
-        </p>
-      )}
+      <BandaResultado
+        ok={resultado?.ok ? resultado.texto : undefined}
+        error={resultado && !resultado.ok ? resultado.texto : undefined}
+      />
     </form>
   );
 }

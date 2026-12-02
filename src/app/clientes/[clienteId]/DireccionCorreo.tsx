@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { IconoRecargar } from "@/components/Iconos";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { generarDireccionCorreo } from "./acciones-correo";
 
 // J2: dirección de correo del cliente, con copiar y regenerar. Solo la ven administrador y contador.
@@ -30,73 +34,62 @@ export function DireccionCorreo({ clienteId, direccionInicial, puedeGenerar }: {
 
   async function copiar() {
     if (!direccion) return;
-    await navigator.clipboard.writeText(direccion);
-    setCopiado(true);
+    try {
+      await navigator.clipboard.writeText(direccion);
+      setError("");
+      setCopiado(true);
+    } catch {
+      setError("No se pudo copiar. Selecciona la dirección y cópiala a mano.");
+    }
   }
 
   return (
     <div className="flex flex-col gap-4">
       {direccion ? (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">Dirección</span>
-          <div className="flex flex-wrap items-center gap-3">
-            <code className="min-w-0 flex-1 break-all rounded-lg bg-bg px-3 py-2.5 text-sm">{direccion}</code>
-            <button
-              type="button"
-              onClick={copiar}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
-              {copiado ? "Copiada" : "Copiar"}
-            </button>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Dirección para este cliente</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 rounded-control bg-surface-muted px-3 py-2.5 font-mono text-sm break-all">{direccion}</code>
+            <Boton variante="secundario" tamano="sm" onClick={copiar} aria-label="Copiar la dirección de correo">
+              {copiado ? "Copiada" : "Copiar dirección"}
+            </Boton>
           </div>
+          <span className="text-small text-text-muted">
+            Dásela al cliente o a sus proveedores: lo que manden adjunto a esta dirección llega aquí.
+          </span>
         </div>
       ) : (
         <p className="m-0 text-sm text-text-muted">Aún no se ha generado una dirección para este cliente.</p>
       )}
 
-      {confirmando ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-[#E7C873] bg-[#FFF8E6] p-4">
-          <p className="m-0 text-sm">
-            La dirección actual dejará de recibir facturas: lo que se envíe a ella se descartará. ¿Quieres generar otra?
-          </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={generar}
-              disabled={enviando}
-              className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-            >
-              {enviando ? "Generando…" : "Sí, generar"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmando(false)}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
-              Cancelar
-            </button>
-          </div>
+      {puedeGenerar && (
+        <div>
+          <Boton
+            variante={direccion ? "secundario" : "primario"}
+            onClick={() => (direccion ? setConfirmando(true) : generar())}
+            cargando={enviando}
+            textoCargando="Generando…"
+            icono={direccion ? <IconoRecargar size={16} /> : undefined}
+          >
+            {direccion ? "Generar nueva dirección" : "Generar dirección"}
+          </Boton>
         </div>
-      ) : (
-        puedeGenerar && (
-          <div>
-            <button
-              type="button"
-              onClick={() => (direccion ? setConfirmando(true) : generar())}
-              disabled={enviando}
-              className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-            >
-              {enviando ? "Generando…" : direccion ? "Generar nueva dirección" : "Generar dirección"}
-            </button>
-          </div>
-        )
       )}
 
-      {error && (
-        <p role="alert" className="m-0 rounded-lg border border-[#F3C2BD] bg-[#FDF0EE] px-3.5 py-2.5 text-sm text-[#B42318]">
-          {error}
+      <BandaResultado error={error} />
+
+      <DialogoConfirmacion
+        abierto={confirmando}
+        titulo="¿Generar una dirección nueva?"
+        textoConfirmar="Sí, generar"
+        alConfirmar={generar}
+        alCancelar={() => setConfirmando(false)}
+      >
+        <p className="m-0">
+          La dirección actual dejará de recibir facturas: lo que se envíe a ella se descartará. Tendrás que dar la nueva a
+          quien mande facturas.
         </p>
-      )}
+      </DialogoConfirmacion>
     </div>
   );
 }

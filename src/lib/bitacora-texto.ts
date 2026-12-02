@@ -1,5 +1,6 @@
 // Detalle de la bitácora en palabras (D6). Para exportaciones y cierres de periodo, y para los cambios en un periodo
-// cerrado (D4); lo demás se muestra como antes. Sin dependencias, para probarlo solo (pruebas/bitacora-texto.test.mjs).
+// cerrado (D4); lo demás se muestra como antes. Sin dependencias de Next, para probarlo solo (pruebas/bitacora-texto.test.mjs).
+import { CAMPOS_CORREGIBLES, esCorregible, valorParaEditar } from "./correccion-lectura.ts";
 
 // Nombre de cada acción, para la pantalla y la exportación (D7).
 export const ACCIONES: Record<string, string> = {
@@ -94,6 +95,19 @@ export function describirDetalle(
   if (accion === "cerro_periodo") {
     const cuantas = facturas(detalle.facturas);
     return `${mes(detalle.mes_anio).replace(/^./, (c) => c.toUpperCase())}${de}${cuantas ? ` · ${cuantas}` : ""}`;
+  }
+  // E6 y M3: corrección de un dato leído de un PDF o una imagen, y confirmación de esa lectura
+  // (corregir_lectura y confirmar_lectura, supabase/32-correccion-de-lectura.sql).
+  if (accion === "corrigio" && detalle.lectura === "correccion") {
+    const campo = typeof detalle.campo === "string" ? detalle.campo : "";
+    const etiqueta = esCorregible(campo) ? CAMPOS_CORREGIBLES[campo].etiqueta : campo || "un dato";
+    const valor = (v: unknown) => (typeof v === "string" && v !== "" ? `«${valorParaEditar(campo, v)}»` : "sin dato");
+    const motivo = typeof detalle.motivo_periodo_cerrado === "string"
+      ? ` · Periodo cerrado · Motivo: ${detalle.motivo_periodo_cerrado}` : "";
+    return `Corrigió un dato leído del documento · ${etiqueta}: de ${valor(detalle.anterior)} a ${valor(detalle.nuevo)}${motivo}`;
+  }
+  if (accion === "corrigio" && detalle.lectura === "confirmada") {
+    return "Confirmó la lectura del documento: la factura pasó a «Por revisar»";
   }
   if (typeof detalle.motivo_periodo_cerrado === "string") {
     return `Periodo cerrado (${mes(detalle.periodo_cerrado)}) · Motivo: ${detalle.motivo_periodo_cerrado}`;

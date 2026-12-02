@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { IconoRecargar } from "@/components/Iconos";
+import { Boton } from "@/components/ui/Boton";
 import { reintentarLectura } from "./acciones";
 
 export function ReintentarLectura({ archivoId, nombre }: { archivoId: string; nombre: string }) {
@@ -22,20 +24,21 @@ export function ReintentarLectura({ archivoId, nombre }: { archivoId: string; no
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <button
-        type="button"
+      <Boton
+        variante="secundario"
+        tamano="sm"
         onClick={reintentar}
-        disabled={enviando}
+        cargando={enviando}
+        textoCargando="Leyendo…"
+        icono={<IconoRecargar size={16} />}
         aria-label={`Volver a leer ${nombre}`}
-        className="text-sm font-semibold text-accent enabled:hover:underline disabled:opacity-60"
       >
-        {enviando ? "Leyendo…" : "Reintentar"}
-      </button>
-      {mensaje && (
-        <span role="status" className="max-w-[260px] text-right text-[13px] text-text-muted">
-          {mensaje}
-        </span>
-      )}
+        Reintentar
+      </Boton>
+      {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}
+      <span role="status" className="max-w-[260px] text-right text-small text-text-muted empty:hidden">
+        {mensaje}
+      </span>
     </div>
   );
 }

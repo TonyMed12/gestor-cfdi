@@ -1,6 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { IconoRecargar } from "@/components/Iconos";
+import { Aviso, BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { DialogoConfirmacion } from "@/components/ui/Dialogo";
+import { Insignia } from "@/components/ui/Insignia";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { generarEnlaceEnvio } from "./acciones";
 
 // window solo existe en el navegador. En el servidor el origen queda vacío y React lo completa
@@ -46,107 +52,85 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
   }
 
   async function copiar(texto: string, cual: string) {
-    await navigator.clipboard.writeText(texto);
-    setCopiado(cual);
+    try {
+      await navigator.clipboard.writeText(texto);
+      setError("");
+      setCopiado(cual);
+    } catch {
+      setError("No se pudo copiar. Selecciona el texto y cópialo a mano.");
+    }
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-semibold">Enlace de envío</h2>
-        <p className="m-0 text-[15px] text-text-muted">
-          Permite que el cliente suba sus facturas XML sin crear cuenta.
-        </p>
-      </div>
-
+    <Tarjeta
+      titulo="Enlace de envío"
+      descripcion="Una página donde el cliente sube sus facturas XML sin crear cuenta: entra con el enlace y una contraseña temporal."
+      acciones={enlace ? <Insignia tono="exito">Vigente hasta el {fecha(enlace.venceEn)}</Insignia> : <Insignia tono="neutro">Sin enlace</Insignia>}
+    >
       {enlace ? (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">Enlace</span>
-          <div className="flex flex-wrap items-center gap-3">
-            <code className="min-w-0 flex-1 break-all rounded-lg bg-bg px-3 py-2.5 text-sm">{url}</code>
-            <button
-              type="button"
-              onClick={() => copiar(url, "enlace")}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
-              {copiado === "enlace" ? "Copiado" : "Copiar"}
-            </button>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">1. Manda este enlace al cliente</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 rounded-control bg-surface-muted px-3 py-2.5 font-mono text-sm break-all">{url}</code>
+            <Boton variante="secundario" tamano="sm" onClick={() => copiar(url, "enlace")} aria-label="Copiar el enlace de envío">
+              {copiado === "enlace" ? "Copiado" : "Copiar enlace"}
+            </Boton>
           </div>
-          <p className="m-0 text-sm text-text-muted">Vigente hasta el {fecha(enlace.venceEn)}.</p>
         </div>
       ) : (
-        <p className="m-0 text-sm text-text-muted">Aún no se ha generado un enlace para este cliente.</p>
+        <p className="m-0 text-sm text-text-muted">
+          Aún no se ha generado un enlace para este cliente. Al generarlo verás el enlace y su contraseña temporal.
+        </p>
       )}
 
-      {contrasenaNueva && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg p-4">
-          <span className="text-sm font-semibold">Contraseña temporal</span>
-          <div className="flex flex-wrap items-center gap-3">
-            <code className="rounded-lg bg-surface px-3 py-2 font-mono text-lg tracking-widest">
+      {contrasenaNueva ? (
+        <Aviso tono="aviso" titulo="2. Comparte la contraseña temporal por un medio distinto al enlace">
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="rounded-control border border-border bg-surface px-3 py-2 font-mono text-subtitle tracking-widest">
               {mostrarContrasena ? contrasenaNueva : "•".repeat(contrasenaNueva.length)}
             </code>
-            <button
-              type="button"
-              onClick={() => setMostrarContrasena((v) => !v)}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
+            <Boton variante="secundario" tamano="sm" onClick={() => setMostrarContrasena((v) => !v)} aria-pressed={mostrarContrasena}>
               {mostrarContrasena ? "Ocultar" : "Mostrar"}
-            </button>
-            <button
-              type="button"
-              onClick={() => copiar(contrasenaNueva, "contrasena")}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
-              {copiado === "contrasena" ? "Copiada" : "Copiar"}
-            </button>
+            </Boton>
+            <Boton variante="secundario" tamano="sm" onClick={() => copiar(contrasenaNueva, "contrasena")} aria-label="Copiar la contraseña temporal">
+              {copiado === "contrasena" ? "Copiada" : "Copiar contraseña"}
+            </Boton>
           </div>
-          <p className="m-0 text-sm text-text-muted">
-            Se muestra una sola vez. Compártela por un medio distinto al enlace.
-          </p>
-        </div>
-      )}
-
-      {confirmando ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-[#E7C873] bg-[#FFF8E6] p-4">
-          <p className="m-0 text-sm">
-            El enlace y la contraseña actuales dejarán de funcionar. ¿Quieres generar otros?
-          </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={generar}
-              disabled={enviando}
-              className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-            >
-              {enviando ? "Generando…" : "Sí, generar"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmando(false)}
-              className="h-10 rounded-lg border border-[#8A96A3] bg-surface px-4 text-sm font-semibold"
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
+          <span>Se muestra una sola vez: si sales de esta página sin copiarla, tendrás que generar un enlace nuevo.</span>
+        </Aviso>
       ) : (
-        <div>
-          <button
-            type="button"
-            onClick={() => (enlace ? setConfirmando(true) : generar())}
-            disabled={enviando}
-            className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-          >
-            {enviando ? "Generando…" : enlace ? "Generar nuevo enlace" : "Generar enlace"}
-          </button>
-        </div>
+        enlace && (
+          <p className="m-0 text-sm text-text-muted">
+            2. La contraseña temporal solo se mostró al generar el enlace. Si el cliente la perdió, genera un enlace nuevo.
+          </p>
+        )
       )}
 
-      {error && (
-        <p role="alert" className="m-0 rounded-lg border border-[#F3C2BD] bg-[#FDF0EE] px-3.5 py-2.5 text-sm text-[#B42318]">
-          {error}
+      <div>
+        <Boton
+          variante={enlace ? "secundario" : "primario"}
+          onClick={() => (enlace ? setConfirmando(true) : generar())}
+          cargando={enviando}
+          textoCargando="Generando…"
+          icono={enlace ? <IconoRecargar size={16} /> : undefined}
+        >
+          {enlace ? "Generar nuevo enlace" : "Generar enlace"}
+        </Boton>
+      </div>
+
+      <BandaResultado error={error} />
+
+      <DialogoConfirmacion
+        abierto={confirmando}
+        titulo="¿Generar un enlace y una contraseña nuevos?"
+        textoConfirmar="Sí, generar"
+        alConfirmar={generar}
+        alCancelar={() => setConfirmando(false)}
+      >
+        <p className="m-0">
+          El enlace y la contraseña actuales dejarán de funcionar. Tendrás que mandarle los nuevos al cliente.
         </p>
-      )}
-    </section>
+      </DialogoConfirmacion>
+    </Tarjeta>
   );
 }

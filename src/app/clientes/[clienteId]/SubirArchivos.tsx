@@ -1,7 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { IconoCerrar, IconoFlechaDerecha, IconoGirando, IconoMas, IconoSubir } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Insignia } from "@/components/ui/Insignia";
+import { IndicadorPasos } from "@/components/ui/Pasos";
+import { IconoArchivo, TarjetaArchivo } from "@/components/ui/TarjetaArchivo";
 import { extraerZip, MAX_BYTES, MAX_ZIP_BYTES, type ArchivoLeido } from "@/lib/archivos";
 import { registrarAccion } from "@/lib/bitacora";
 import { revisarZip } from "@/lib/malware";
@@ -11,13 +17,30 @@ import { guardarArchivoDeCliente } from "./subida";
 
 type Resultado = { nombre: string; texto: string; bien: boolean };
 
+const PASOS = [
+  { id: "elegir", titulo: "Elegir archivos" },
+  { id: "revisar", titulo: "Revisar la lista" },
+  { id: "resultado", titulo: "Resultado" },
+];
+
+const tamano = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+const cuantos = (n: number) => (n === 1 ? "1 archivo" : `${n} archivos`);
+
+// Subida de facturas a la ficha de un cliente, en tres pasos: elegir → revisar la lista → resultado.
+// Los mismos pasos que SubidorXml (bandeja de entrada y enlace del cliente); aquí cada archivo se guarda y se lee
+// uno por uno, así que el resultado va apareciendo conforme avanza.
 export function SubirArchivos({ clienteId }: { clienteId: string }) {
   const router = useRouter();
+  const idCampo = useId();
   const entrada = useRef<HTMLInputElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [etapa, setEtapa] = useState(0);
+  const [elegidos, setElegidos] = useState<File[]>([]);
   const [procesando, setProcesando] = useState(false);
   const [arrastrando, setArrastrando] = useState(false);
   const [resultados, setResultados] = useState<Resultado[]>([]);
-  const [aviso, setAviso] = useState("");
 
   async function guardar(archivo: ArchivoLeido, origen?: string): Promise<Resultado> {
     const nombre = origen ? `${origen} › ${archivo.nombre}` : archivo.nombre;
@@ -43,7 +66,6 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
 
   async function procesar(lista: File[]) {
     setProcesando(true);
-    setAviso("");
     const salida: Resultado[] = [];
     const agregar = (r: Resultado) => {
       salida.push(r);
@@ -105,68 +127,228 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
     }
   }
 
+  // Al cambiar de paso el foco va al título del paso, para quien usa teclado o lector de pantalla.
+  function irA(n: number) {
+    setEtapa(n);
+    requestAnimationFrame(() => titulo.current?.focus());
+  }
+
+  function elegir(lista: File[]) {
+    if (lista.length === 0 || procesando) return;
+    // El mismo archivo elegido dos veces cuenta una sola vez.
+    const clave = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+    const vistos = new Set(elegidos.map(clave));
+    setElegidos([...elegidos, ...lista.filter((f) => !vistos.has(clave(f)))]);
+    if (etapa !== 1) irA(1);
+  }
+
+  function quitar(i: number) {
+    const resto = elegidos.filter((_, j) => j !== i);
+    setElegidos(resto);
+    if (resto.length === 0) irA(0);
+  }
+
+  function empezarDeNuevo() {
+    setElegidos([]);
+    setResultados([]);
+    irA(0);
+  }
+
+  function subir() {
+    irA(2);
+    procesar(elegidos);
+  }
+
+  const bien = resultados.filter((r) => r.bien).length;
+  const mal = resultados.length - bien;
+
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6">
-      <h2 className="m-0 text-lg font-semibold">Subir facturas</h2>
-      <div
-        onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
-        onDragLeave={() => setArrastrando(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setArrastrando(false);
-          if (procesando) {
-            setAviso("Espera a que termine la carga actual y vuelve a soltar los archivos.");
-            return;
-          }
-          procesar(Array.from(e.dataTransfer.files));
-        }}
-        aria-busy={procesando}
-        className={`flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center ${
-          arrastrando ? "border-accent bg-accent-soft" : "border-[#8A96A3] bg-bg"
-        } ${procesando ? "cursor-wait opacity-60" : ""}`}
-      >
-        <p className="m-0 text-[15px] text-text-muted">
-          Arrastra aquí los archivos XML, PDF, JPG, PNG o un ZIP con varios documentos.
-        </p>
-        <button
-          type="button"
-          disabled={procesando}
-          onClick={() => entrada.current?.click()}
-          className="h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-60"
-        >
-          {procesando ? "Subiendo…" : "Elegir archivos"}
-        </button>
-        <input
-          ref={entrada}
-          type="file"
-          multiple
-          disabled={procesando}
-          accept=".xml,.pdf,.jpg,.jpeg,.png,.zip"
-          className="hidden"
-          onChange={(e) => {
-            procesar(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
-        <p className="m-0 text-[13px] text-text-muted">
-          El archivo original se conserva sin modificarse. Límite: 20 MB por archivo y 100 MB por ZIP.
-        </p>
-        {aviso && (
-          <p role="status" className="m-0 text-[13px] font-semibold text-warn-soft-text">
-            {aviso}
+    <section
+      id="subir"
+      aria-label="Subir facturas"
+      className="flex flex-col rounded-card border border-border bg-surface shadow-card"
+    >
+      <div className="flex flex-col gap-3 border-b border-border px-5 py-4">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="m-0 text-subtitle font-semibold">Subir facturas</h2>
+          <p className="m-0 text-sm text-text-muted">
+            Súbelas tú mismo desde tu equipo. Cada archivo se revisa, se guarda y se lee en el momento.
           </p>
-        )}
+        </div>
+        <IndicadorPasos pasos={PASOS} actual={etapa} terminado={etapa === 2 && !procesando} etiqueta="Pasos para subir facturas" />
       </div>
 
-      {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}
-      <ul aria-live="polite" className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm empty:hidden">
-        {resultados.map((r, i) => (
-          <li key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-bg px-3 py-2">
-            <span className="font-semibold">{r.nombre}</span>
-            <span className={r.bien ? "text-accent-soft-text" : "text-warn-soft-text"}>{r.texto}</span>
-          </li>
-        ))}
-      </ul>
+      {/* El selector vive fuera de los pasos para no perderse al cambiar de uno a otro. */}
+      <input
+        ref={entrada}
+        id={`${idCampo}-archivos`}
+        type="file"
+        multiple
+        disabled={procesando}
+        accept=".xml,.pdf,.jpg,.jpeg,.png,.zip"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          elegir(Array.from(e.target.files ?? []));
+          e.target.value = "";
+        }}
+      />
+
+      <div className="flex flex-col gap-4 p-5">
+        {etapa === 0 && (
+          <>
+            <h3 ref={titulo} tabIndex={-1} className="m-0 text-body font-semibold outline-none">
+              Paso 1 de 3: elige los archivos
+            </h3>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setArrastrando(true);
+              }}
+              onDragLeave={() => setArrastrando(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setArrastrando(false);
+                elegir(Array.from(e.dataTransfer.files));
+              }}
+              className={`flex flex-col items-center gap-3 rounded-card border-2 border-dashed px-5 py-10 text-center ${
+                arrastrando ? "border-accent bg-accent-soft" : "border-border-strong bg-surface-muted"
+              }`}
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
+                <IconoSubir size={22} />
+              </span>
+              <p className="m-0 text-body">Arrastra aquí los archivos XML, PDF, JPG, PNG o un ZIP con varios documentos.</p>
+              <Boton onClick={() => entrada.current?.click()}>Elegir archivos</Boton>
+              <p className="m-0 text-small text-text-muted">
+                El archivo original se conserva sin modificarse. Límite: 20 MB por archivo y 100 MB por ZIP.
+              </p>
+            </div>
+          </>
+        )}
+
+        {etapa === 1 && (
+          <>
+            <div className="flex flex-col gap-1">
+              <h3 ref={titulo} tabIndex={-1} className="m-0 text-body font-semibold outline-none">
+                Paso 2 de 3: revisa la lista
+              </h3>
+              <p className="m-0 text-sm text-text-muted">
+                Vas a subir {cuantos(elegidos.length)} a este cliente. Quita los que no correspondan antes de subir.
+              </p>
+            </div>
+            <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
+              {elegidos.map((f, i) => {
+                const esZip = f.name.toLowerCase().endsWith(".zip");
+                const pasado = f.size > (esZip ? MAX_ZIP_BYTES : MAX_BYTES);
+                return (
+                  <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-3 py-2">
+                    <IconoArchivo nombre={f.name} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-semibold">{f.name}</span>
+                      <span className="font-mono text-micro text-text-muted">{tamano(f.size)}</span>
+                      {pasado && (
+                        <span className="text-small font-medium text-warn-text">
+                          Pasa del límite de {esZip ? "100 MB por ZIP" : "20 MB por archivo"}: no se va a subir.
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => quitar(i)}
+                      aria-label={`Quitar ${f.name}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-danger-soft hover:text-danger-text"
+                    >
+                      <IconoCerrar size={16} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Boton variante="secundario" onClick={() => entrada.current?.click()} icono={<IconoMas size={16} />}>
+                  Agregar más
+                </Boton>
+                <Boton variante="sutil" onClick={empezarDeNuevo}>
+                  Quitar todos
+                </Boton>
+              </div>
+              <Boton onClick={subir} icono={<IconoSubir size={16} />}>
+                Subir {cuantos(elegidos.length)}
+              </Boton>
+            </div>
+          </>
+        )}
+
+        {etapa === 2 && (
+          <>
+            <div className="flex flex-col gap-1">
+              <h3 ref={titulo} tabIndex={-1} className="m-0 text-body font-semibold outline-none">
+                Paso 3 de 3: resultado
+              </h3>
+              <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
+            </div>
+            {procesando ? (
+              <Aviso tono="info" resultado titulo="Subiendo y leyendo los archivos…">
+                <span className="flex items-center gap-2">
+                  <IconoGirando size={16} />
+                  {resultados.length === 0
+                    ? "No cierres esta página."
+                    : `Van ${cuantos(resultados.length)}. No cierres esta página.`}
+                </span>
+              </Aviso>
+            ) : (
+              <Aviso
+                tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+                resultado
+                titulo={
+                  mal === 0
+                    ? `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)}.`
+                    : bien === 0
+                      ? `No se recibió ${mal === 1 ? "el archivo" : "ningún archivo"}.`
+                      : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
+                }
+              >
+                {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+              </Aviso>
+            )}
+            {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}
+            <ul
+              aria-live="polite"
+              aria-busy={procesando}
+              className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0 empty:hidden"
+            >
+              {resultados.map((r, i) => (
+                <li key={i}>
+                  <TarjetaArchivo
+                    nombre={r.nombre}
+                    detalle={r.bien ? r.texto : undefined}
+                    aviso={r.bien ? undefined : r.texto}
+                    acciones={<Insignia tono={r.bien ? "exito" : "error"}>{r.bien ? "Recibido" : "No se recibió"}</Insignia>}
+                  />
+                </li>
+              ))}
+            </ul>
+            {!procesando && (
+              <div className="flex flex-wrap gap-2">
+                <BotonEnlace href={`/clientes/${clienteId}#archivos`} iconoFinal={<IconoFlechaDerecha size={16} />}>
+                  Ver los archivos del cliente
+                </BotonEnlace>
+                <Boton variante="secundario" onClick={empezarDeNuevo} icono={<IconoMas size={16} />}>
+                  Subir más archivos
+                </Boton>
+                {mal > 0 && (
+                  <Boton variante="sutil" onClick={() => irA(1)}>
+                    Volver a la lista
+                  </Boton>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

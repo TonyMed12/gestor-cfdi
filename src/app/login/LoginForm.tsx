@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Aviso } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
+import { CampoTexto } from "@/components/ui/Campo";
+import { CampoContrasena } from "@/components/ui/CampoContrasena";
 import { supabase } from "@/lib/supabase";
 
 export function LoginForm() {
@@ -32,50 +36,34 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={entrar} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <label htmlFor="correo" className="text-sm font-semibold">
-          Correo
-        </label>
-        <input
-          id="correo"
-          name="correo"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="correo@despacho.mx"
-          className="h-[46px] rounded-lg border border-[#8A96A3] px-3.5 text-[15px]"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="contrasena" className="text-sm font-semibold">
-          Contraseña
-        </label>
-        <input
-          id="contrasena"
-          name="contrasena"
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="Tu contraseña"
-          className="h-[46px] rounded-lg border border-[#8A96A3] px-3.5 text-[15px]"
-        />
-      </div>
-      <p className="m-0 text-sm text-text-muted">
-        Si tu cuenta usa verificación en dos pasos, el código de tu app se pide en la siguiente pantalla.
-      </p>
+    <form onSubmit={entrar} className="flex flex-col gap-4">
+      <CampoTexto
+        id="correo"
+        name="correo"
+        type="email"
+        etiqueta="Correo"
+        required
+        autoComplete="email"
+        placeholder="correo@despacho.mx"
+      />
+      <CampoContrasena
+        id="contrasena"
+        name="contrasena"
+        etiqueta="Contraseña"
+        required
+        autoComplete="current-password"
+      />
       {error && (
-        <p role="alert" className="m-0 text-sm font-semibold text-warn-soft-text">
-          {error}
-        </p>
+        <Aviso tono="error" compacto titulo={error}>
+          Revisa que estén bien escritos y vuelve a intentarlo.
+        </Aviso>
       )}
-      <button
-        type="submit"
-        disabled={cargando}
-        className="flex h-12 items-center justify-center rounded-lg bg-accent text-base font-semibold text-white enabled:hover:bg-accent-hover disabled:opacity-60"
-      >
-        {cargando ? "Entrando…" : "Entrar"}
-      </button>
+      <Boton type="submit" tamano="lg" completo cargando={cargando} textoCargando="Entrando…">
+        Entrar
+      </Boton>
+      <p className="m-0 text-small text-text-muted">
+        Si tu cuenta usa verificación en dos pasos, en la siguiente pantalla se te pedirá el código de tu app.
+      </p>
     </form>
   );
 }

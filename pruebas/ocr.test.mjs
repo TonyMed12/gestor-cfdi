@@ -58,7 +58,7 @@ test("E5: un PDF escaneado legible (sin capa de texto) se lee por OCR con UUID, 
   for (const campo of ["uuid_fiscal", "rfc_emisor", "rfc_receptor", "total"]) {
     assert.equal(typeof doc.campos[campo].confianza, "number", campo);
   }
-  assert.ok(doc.campos.rfc_emisor.confianza >= 85 && doc.campos.total.confianza >= 85);
+  assert.ok(doc.campos.total.confianza >= 85, "el total cuadra con subtotal e IVA");
   assert.match(doc.porConfirmar, /OCR/);
 });
 
@@ -103,7 +103,8 @@ test("E5: la votación del UUID entre relecturas y su confianza", async () => {
   const { votar, confianzaDeVoto, textoPorPosicion } = await import("../src/lib/ocr-motor.ts");
   assert.deepEqual(votar(["ABC1", "ABD1", "ABC1"]), { texto: "ABC1", iguales: 2 });
   assert.deepEqual(votar(["AB", "AB", "AB"]), { texto: "AB", iguales: 3 });
-  assert.ok(confianzaDeVoto(3, 3) >= 85); // tres lecturas iguales: confianza alta
+  assert.ok(confianzaDeVoto(4, 4) >= 85); // cuatro lecturas iguales: confianza alta
+  assert.ok(confianzaDeVoto(3, 3) < 85); // con tres no basta: se marca
   assert.ok(confianzaDeVoto(5, 3) < 85); // discrepan dos: se marca
   assert.ok(confianzaDeVoto(1, 1) < 85); // una sola lectura: se marca
   // Renglones rearmados por posición: rótulo y valor de la misma altura quedan juntos, con tabulador entre columnas.

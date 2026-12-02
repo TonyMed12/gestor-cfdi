@@ -1,40 +1,41 @@
 "use client";
 
 import { useState } from "react";
+import { IconoRecargar } from "@/components/Iconos";
+import { BandaResultado } from "@/components/ui/Aviso";
+import { Boton } from "@/components/ui/Boton";
 import { reconsultarSat } from "../../acciones";
 
+// Vuelve a preguntar al SAT por el estado de la factura. El resultado se dice junto al botón.
 export function BotonSat({ archivoId }: { archivoId: string }) {
-  const [mensaje, setMensaje] = useState("");
+  const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
   const [consultando, setConsultando] = useState(false);
 
   async function consultar() {
-    setMensaje("");
+    setResultado(null);
     setConsultando(true);
     try {
-      const resultado = await reconsultarSat(archivoId);
-      setMensaje(resultado.texto);
+      setResultado(await reconsultarSat(archivoId));
     } catch {
-      setMensaje("No se pudo consultar; vuelve a intentarlo.");
+      setResultado({ ok: false, texto: "No se pudo consultar al SAT. Vuelve a intentarlo en unos minutos." });
     } finally {
       setConsultando(false);
     }
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <button
-        type="button"
+    <div className="flex flex-col gap-2.5">
+      <Boton
+        variante="secundario"
+        tamano="sm"
+        icono={<IconoRecargar size={16} />}
         onClick={consultar}
-        disabled={consultando}
-        className="h-9 rounded-lg border border-accent px-3 text-sm font-semibold text-accent enabled:hover:bg-accent-soft disabled:opacity-60"
+        cargando={consultando}
+        textoCargando="Consultando al SAT…"
       >
-        {consultando ? "Consultando…" : "Consultar de nuevo"}
-      </button>
-      {mensaje && (
-        <span role="status" className="text-[13px] text-text-muted">
-          {mensaje}
-        </span>
-      )}
+        Consultar de nuevo al SAT
+      </Boton>
+      <BandaResultado ok={resultado?.ok ? resultado.texto : undefined} error={resultado && !resultado.ok ? resultado.texto : undefined} />
     </div>
   );
 }

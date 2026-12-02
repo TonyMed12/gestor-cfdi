@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { IconoAbrirExterno } from "@/components/Iconos";
+import { Boton } from "@/components/ui/Boton";
+import { ErrorCampo } from "@/components/ui/Campo";
 import { urlArchivo } from "./acciones";
 
+// Abre el archivo original en otra pestaña (enlace suelto en una fila o en un encabezado).
 export function VerArchivo({ ruta, nombre, etiqueta = "Ver" }: { ruta: string; nombre?: string; etiqueta?: string }) {
   const [error, setError] = useState("");
   const [abriendo, setAbriendo] = useState(false);
@@ -17,7 +21,7 @@ export function VerArchivo({ ruta, nombre, etiqueta = "Ver" }: { ruta: string; n
     setAbriendo(false);
     if (!resultado.url) {
       ventana?.close();
-      setError(resultado.error ?? "No se pudo abrir el archivo.");
+      setError(resultado.error ?? "No se pudo abrir el archivo. Vuelve a intentarlo.");
       return;
     }
     if (ventana) ventana.location.href = resultado.url;
@@ -25,20 +29,17 @@ export function VerArchivo({ ruta, nombre, etiqueta = "Ver" }: { ruta: string; n
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <button
-        type="button"
+      <Boton
+        variante="sutil"
+        tamano="sm"
         onClick={ver}
         disabled={abriendo}
-        aria-label={nombre ? `${etiqueta} ${nombre}` : undefined}
-        className="text-sm font-semibold text-accent enabled:hover:underline disabled:opacity-60"
+        icono={<IconoAbrirExterno size={16} />}
+        aria-label={nombre ? `${etiqueta} ${nombre} (se abre en otra pestaña)` : undefined}
       >
         {etiqueta}
-      </button>
-      {error && (
-        <span role="alert" className="text-[13px] text-warn-soft-text">
-          {error}
-        </span>
-      )}
+      </Boton>
+      {error && <ErrorCampo>{error}</ErrorCampo>}
     </div>
   );
 }

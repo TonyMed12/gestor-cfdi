@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Aviso } from "@/components/ui/Aviso";
+import { MarcoPublico } from "@/components/ui/MarcoPublico";
 import { buscarAcceso, MENSAJE_CLIENTE_INACTIVO, sesionValida, venció } from "@/lib/enlace";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { DesbloquearForm } from "./DesbloquearForm";
@@ -25,13 +27,14 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
   // H2: si el cliente está desactivado, el enlace ya no recibe facturas (ni pide la contraseña).
   const recibe = acceso.cliente_activo && !venció(acceso);
   const cuerpo = !acceso.cliente_activo ? (
-    <p role="alert" className="m-0 rounded-xl border border-border bg-surface p-6 text-[15px]">
-      {MENSAJE_CLIENTE_INACTIVO}
-    </p>
+    <Aviso tono="aviso" titulo="No se pueden enviar facturas por aquí">
+      <span>{MENSAJE_CLIENTE_INACTIVO}</span>
+    </Aviso>
   ) : venció(acceso) ? (
-    <p role="alert" className="m-0 rounded-xl border border-border bg-surface p-6 text-[15px]">
-      Este enlace venció. Pide uno nuevo a tu contador.
-    </p>
+    <Aviso tono="aviso" titulo="Este enlace venció">
+      Por seguridad, los enlaces dejan de funcionar después de un tiempo. Pide uno nuevo a tu contador: te mandará
+      otro enlace y otra contraseña.
+    </Aviso>
   ) : (await sesionValida(token)) ? (
     <EnviarForm token={token} />
   ) : (
@@ -39,19 +42,19 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-[640px] flex-col gap-6 px-4 py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="m-0 text-[26px] font-bold">Envía tus facturas</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Para {cliente.razon_social}. {recibe ? "Selecciona tus archivos XML y envíalos." : ""}
-        </p>
-      </header>
+    <MarcoPublico
+      titulo="Envía tus facturas"
+      descripcion={
+        <>
+          Para <strong className="font-semibold text-text">{cliente.razon_social}</strong>.
+          {recibe && " Tu contador te dio este enlace para que le mandes tus facturas sin crear una cuenta."}
+        </>
+      }
+      ancho="amplio"
+      // L4: el cliente ve el aviso de privacidad antes de enviar sus archivos.
+      notaPie="Tus archivos se usan solo para llevar tu contabilidad. Consulta el"
+    >
       {cuerpo}
-      {/* L4: el cliente ve el aviso de privacidad antes de enviar sus archivos. */}
-      <p className="m-0 text-sm text-text-muted">
-        Tus archivos se usan solo para llevar tu contabilidad. Consulta el{" "}
-        <a href="/privacidad" target="_blank" rel="noreferrer">aviso de privacidad</a>.
-      </p>
-    </main>
+    </MarcoPublico>
   );
 }

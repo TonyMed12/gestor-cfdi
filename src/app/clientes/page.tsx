@@ -1,49 +1,100 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { IconoCarpeta, IconoChevronDerecha } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { Insignia } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { SiguientePaso } from "@/components/ui/Recorrido";
 import { NOMBRE_APP } from "@/lib/config";
 import { getClientes, getPerfil } from "@/lib/datos";
 import { NuevoClienteForm } from "./NuevoClienteForm";
 
 export const metadata = { title: `Clientes · ${NOMBRE_APP}` };
 
+const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+
 export default async function ClientesPage() {
   const [clientes, perfil] = await Promise.all([getClientes(), getPerfil()]);
   // G7: solo el administrador y el contador dan de alta clientes (RLS, script 04).
   const puedeCrear = perfil?.rol === "administrador" || perfil?.rol === "contador";
+  const conPendientes = clientes.filter((c) => c.sinLeer + c.porRevisar + c.conError > 0).length;
 
   return (
     <AppShell active="/clientes">
-      <header className="flex flex-col gap-1">
-        <h1 className="m-0 text-[30px] font-bold">Clientes del despacho</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Cada cliente tiene su propio repositorio aislado.
-        </p>
-      </header>
-      {puedeCrear && <NuevoClienteForm />}
-      <section className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-        {clientes.map((c) => (
-          <Link
-            key={c.id}
-            href={`/clientes/${c.id}`}
-            className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5 no-underline hover:border-accent focus-visible:border-accent"
-          >
-            <span className="flex flex-wrap items-center gap-2 font-semibold text-text">
-              {c.razonSocial}
-              {/* H2: un cliente desactivado ya no recibe facturas nuevas. */}
-              {c.activo === false && (
-                <span className="rounded-full bg-[#EEF1F4] px-2 py-0.5 text-[12px] font-semibold text-text-muted">Inactivo</span>
-              )}
-            </span>
-            <span className="font-mono text-sm text-text-muted">{c.rfc}</span>
-            <span className="text-sm text-text-muted">
-              {c.porRevisar} por revisar · {c.sinLeer} sin leer · {c.conError} con error
-            </span>
-          </Link>
-        ))}
-        {clientes.length === 0 && (
-          <p className="m-0 text-sm text-text-muted">Aún no hay clientes.</p>
+      <EncabezadoPagina
+        contexto={perfil?.despacho || "Sin despacho"}
+        titulo="Clientes y archivos"
+        descripcion="Abre un cliente para ver sus facturas, subirle archivos y consultar sus periodos. Cada cliente tiene su propio repositorio, separado de los demás."
+      >
+        {clientes.length > 0 && (
+          <span>
+            {cuantos(clientes.length, "cliente", "clientes")} ·{" "}
+            {conPendientes === 0 ? "ninguno con pendientes" : `${conPendientes} con pendientes`}
+          </span>
         )}
-      </section>
+      </EncabezadoPagina>
+
+      {puedeCrear ? (
+        <NuevoClienteForm abiertoAlEntrar={clientes.length === 0} />
+      ) : (
+        <Aviso tono="info" titulo="Solo consulta">
+          El administrador o el contador dan de alta a los clientes. Tú puedes abrir los que tienes asignados y subir sus
+          facturas.
+        </Aviso>
+      )}
+
+      {clientes.length === 0 ? (
+        <section aria-label="Clientes" className="rounded-card border border-border bg-surface shadow-card">
+          <EstadoVacio
+            icono={<IconoCarpeta size={22} />}
+            titulo="Aún no hay clientes"
+            descripcion={
+              puedeCrear
+                ? "Agrega el primer cliente con el formulario de arriba: solo necesitas su razón social y su RFC."
+                : "Cuando el administrador o el contador den de alta clientes y te los asignen, aparecerán aquí."
+            }
+          />
+        </section>
+      ) : (
+        <ul aria-label="Clientes" className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 p-0">
+          {clientes.map((c) => {
+            const pendientes = c.sinLeer + c.porRevisar + c.conError;
+            return (
+              <li key={c.id}>
+                <Link
+                  href={`/clientes/${c.id}`}
+                  className="flex h-full flex-col gap-2.5 rounded-card border border-border bg-surface p-5 text-text no-underline shadow-card hover:border-accent hover:text-text"
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="font-semibold break-words">{c.razonSocial}</span>
+                    <span className="mt-0.5 shrink-0 text-text-muted">
+                      <IconoChevronDerecha size={16} />
+                    </span>
+                  </span>
+                  <span className="font-mono text-sm text-text-muted">{c.rfc}</span>
+                  <span className="mt-auto flex flex-wrap gap-1.5">
+                    {/* H2: un cliente desactivado ya no recibe facturas nuevas. */}
+                    {c.activo === false && <Insignia tono="neutro">Inactivo</Insignia>}
+                    {c.conError > 0 && <Insignia tono="error">{c.conError} con error</Insignia>}
+                    {c.porRevisar > 0 && <Insignia tono="aviso">{c.porRevisar} por revisar</Insignia>}
+                    {c.sinLeer > 0 && <Insignia tono="info">{c.sinLeer} sin leer</Insignia>}
+                    {pendientes === 0 && <Insignia tono="exito">Al día</Insignia>}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {clientes.length > 0 && (
+        <SiguientePaso
+          texto="Sube facturas sin elegir cliente"
+          detalle="En la bandeja de entrada cada factura se lee y va sola al repositorio de su emisor o receptor."
+          href="/entrada"
+          etiqueta="Ir a la bandeja de entrada"
+        />
+      )}
     </AppShell>
   );
 }

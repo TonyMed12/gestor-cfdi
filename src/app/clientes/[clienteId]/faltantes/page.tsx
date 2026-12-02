@@ -1,10 +1,19 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { IconoCheckCirculo } from "@/components/Iconos";
+import { Aviso } from "@/components/ui/Aviso";
+import { AyudaTermino } from "@/components/ui/Ayuda";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { Insignia } from "@/components/ui/Insignia";
+import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
+import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
+import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
+import { Tarjeta } from "@/components/ui/Tarjeta";
 import { getDatosAviso } from "@/lib/avisos-datos";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { ETIQUETA_FALTANTE, fechaEnPalabras } from "@/lib/faltantes";
+import { PestanasCliente } from "../PestanasCliente";
 import { AvisoCliente } from "./AvisoCliente";
 
 export const metadata = { title: `Faltantes del cliente · ${NOMBRE_APP}` };
@@ -22,76 +31,137 @@ export default async function FaltantesClientePage({ params }: { params: Promise
 
   return (
     <AppShell active="/clientes">
-      <header className="flex flex-col gap-1">
-        <span className="text-sm text-text-muted">
-          <Link href="/dashboard">Tablero</Link> / <Link href={`/clientes/${cliente.id}`}>{cliente.razonSocial}</Link>
-        </span>
-        <h1 className="m-0 text-[30px] font-bold">Faltantes de {cliente.razonSocial}</h1>
-        <p className="m-0 text-[15px] text-text-muted">
-          Documentos que aún no están en el repositorio: facturas leídas de PDF sin su XML, comprobantes relacionados
-          cuyo original no ha llegado y facturas PPD sin complemento de pago.
-        </p>
-      </header>
+      <EncabezadoPagina
+        migas={[
+          { etiqueta: "Clientes", href: "/clientes" },
+          { etiqueta: cliente.razonSocial, href: `/clientes/${cliente.id}` },
+          { etiqueta: "Faltantes" },
+        ]}
+        titulo={`Faltantes de ${cliente.razonSocial}`}
+        descripcion="Mira qué documentos de este cliente aún no llegan y avísale para que los mande."
+      />
+
+      <RecorridoProceso
+        actual="leer"
+        enlaces={{ revisar: `/bandeja?cliente=${cliente.id}`, resumir: `/resumen?cliente=${cliente.id}`, cerrar: `/resumen?cliente=${cliente.id}` }}
+      />
+
+      <PestanasCliente clienteId={cliente.id} activa="faltantes" conAjustes={puedeAvisar} faltantes={faltantes.length} />
 
       {fallos.length > 0 && (
-        <p role="status" className="m-0 rounded-lg border border-border bg-warn-soft px-4 py-2.5 text-sm text-warn-soft-text">
-          La lista puede estar incompleta: no se pudo consultar una parte ({fallos.join(", ")}).
-        </p>
+        <Aviso tono="aviso" titulo="La lista puede estar incompleta">
+          No se pudo consultar una parte ({fallos.join(", ")}). Vuelve a cargar la página en unos minutos antes de avisar
+          al cliente.
+        </Aviso>
       )}
 
-      <section className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[720px] border-collapse text-[15px]">
-          <thead>
-            <tr className="text-left text-[13px] text-text-muted">
-              <th className="px-5 py-3.5 font-semibold">Tipo</th>
-              <th className="px-3 py-3.5 font-semibold">Motivo</th>
-              <th className="px-3 py-3.5 font-semibold">Folio fiscal que falta</th>
-              <th className="px-3 py-3.5 font-semibold">Fecha</th>
-              <th className="px-5 py-3.5"><span className="sr-only">Acción</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {faltantes.map((f) => (
-              <tr key={`${f.tipo}-${f.facturaId}-${f.uuid}`} className="border-t border-[#EEF1F4] align-top">
-                <td className="px-5 py-3.5 font-semibold whitespace-nowrap">{ETIQUETA_FALTANTE[f.tipo] ?? f.tipo}</td>
-                <td className="px-3 py-3.5">{f.motivo}</td>
-                <td className="px-3 py-3.5 font-mono text-[13px] break-all">{f.tipo === "ppd_sin_pago" ? "Complemento de pago" : (f.uuid ?? "—")}</td>
-                <td className="px-3 py-3.5 whitespace-nowrap">{fechaEnPalabras(f.fecha)}</td>
-                <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                  {f.archivoId ? (
-                    <Link href={`/clientes/${cliente.id}/archivos/${f.archivoId}`} className="text-sm font-semibold">Ver factura</Link>
-                  ) : f.facturaId ? (
-                    <Link href={`/revision/${f.facturaId}`} className="text-sm font-semibold">Ver factura</Link>
-                  ) : null}
-                </td>
+      <Tarjeta
+        titulo={`Documentos que faltan (${faltantes.length})`}
+        descripcion="Facturas leídas de PDF sin su XML, comprobantes relacionados cuyo original no ha llegado y facturas PPD sin complemento de pago."
+        acciones={
+          <>
+            <AyudaTermino termino="faltante" etiqueta="¿Qué es un faltante?" alinear="derecha" />
+            <AyudaTermino termino="ppd" etiqueta="¿Qué es PPD?" alinear="derecha" />
+          </>
+        }
+        relleno={false}
+      >
+        {faltantes.length === 0 ? (
+          <EstadoVacio
+            icono={<IconoCheckCirculo size={22} />}
+            titulo="A este cliente no le falta ningún documento"
+            descripcion="Cuando llegue una factura en PDF sin su XML, un comprobante relacionado sin su original o una factura PPD sin complemento de pago, aparecerá aquí."
+            accion={
+              <BotonEnlace href={`/clientes/${cliente.id}`} variante="secundario">
+                Volver a sus archivos
+              </BotonEnlace>
+            }
+          />
+        ) : (
+          <Tabla etiqueta="Documentos que faltan" minAncho={760}>
+            <thead>
+              <tr>
+                <Th>Qué falta</Th>
+                <Th>Motivo</Th>
+                <Th>Folio fiscal que falta</Th>
+                <Th>Fecha</Th>
+                <ThAcciones />
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {faltantes.length === 0 && (
-          <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">A este cliente no le falta ningún documento.</p>
+            </thead>
+            <tbody>
+              {faltantes.map((f) => {
+                const href = f.archivoId
+                  ? `/clientes/${cliente.id}/archivos/${f.archivoId}`
+                  : f.facturaId
+                    ? `/revision/${f.facturaId}`
+                    : undefined;
+                return (
+                  <Fila key={`${f.tipo}-${f.facturaId}-${f.uuid}`}>
+                    <Td className="align-top">
+                      <Insignia tono="aviso">{ETIQUETA_FALTANTE[f.tipo] ?? f.tipo}</Insignia>
+                    </Td>
+                    <Td className="align-top text-sm">{f.motivo}</Td>
+                    <Td mono className="align-top break-all">
+                      {f.tipo === "ppd_sin_pago" ? <span className="font-sans">Complemento de pago</span> : (f.uuid ?? "—")}
+                    </Td>
+                    <Td className="align-top whitespace-nowrap">{fechaEnPalabras(f.fecha)}</Td>
+                    <Td alinear="derecha" className="align-top">
+                      {href && (
+                        <BotonEnlace href={href} variante="sutil" tamano="sm" aria-label={`Ver la factura: ${f.motivo}`}>
+                          Ver factura
+                        </BotonEnlace>
+                      )}
+                    </Td>
+                  </Fila>
+                );
+              })}
+            </tbody>
+          </Tabla>
         )}
-      </section>
+      </Tarjeta>
 
       {ilegibles.length > 0 && (
-        <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-6">
-          <h2 className="m-0 text-lg font-semibold">Archivos que no se pudieron leer ({ilegibles.length})</h2>
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px]">
+        <Tarjeta
+          titulo={`Archivos que no se pudieron leer (${ilegibles.length})`}
+          descripcion="Así se le dice al cliente. El motivo técnico de cada archivo está en su lista de archivos."
+          acciones={
+            <BotonEnlace href={`/clientes/${cliente.id}?estado=error#archivos`} variante="secundario" tamano="sm">
+              Ver los archivos con error
+            </BotonEnlace>
+          }
+        >
+          <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-sm">
             {ilegibles.map((a) => (
               <li key={a.archivoId}>{a.paraCliente}</li>
             ))}
           </ul>
-          <span className="text-[13px] text-text-muted">
-            Así se le dice al cliente. El motivo técnico de cada archivo está en su repositorio.
-          </span>
-        </section>
+        </Tarjeta>
       )}
 
-      {aviso && puedeAvisar && <AvisoCliente clienteId={cliente.id} asunto={aviso.asunto} texto={aviso.texto} />}
+      {aviso && puedeAvisar && (
+        <AvisoCliente
+          clienteId={cliente.id}
+          cliente={cliente.razonSocial}
+          asunto={aviso.asunto}
+          texto={aviso.texto}
+          faltantes={faltantes.length}
+          ilegibles={ilegibles.length}
+        />
+      )}
       {aviso && !puedeAvisar && (
-        <p role="note" className="m-0 rounded-lg border border-border bg-[#F6F8FA] px-3.5 py-3 text-sm">
-          <span className="font-semibold">Solo consulta.</span> El aviso al cliente lo generan el administrador o el contador.
-        </p>
+        <Aviso tono="info" titulo="Solo consulta">
+          El aviso al cliente lo generan el administrador o el contador. Tú puedes consultar la lista.
+        </Aviso>
+      )}
+
+      {!aviso && (
+        <SiguientePaso
+          listo
+          texto="No hay nada que pedirle a este cliente"
+          detalle="Sigue con la revisión de sus facturas o mira el resumen de su periodo."
+          href={`/resumen?cliente=${cliente.id}`}
+          etiqueta="Ver el resumen del periodo"
+        />
       )}
     </AppShell>
   );
