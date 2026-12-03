@@ -8,7 +8,7 @@ import { CampoTexto } from "@/components/ui/Campo";
 import { CampoContrasena } from "@/components/ui/CampoContrasena";
 import { supabase } from "@/lib/supabase";
 
-export function LoginForm() {
+export function LoginForm({ alVerContrasena }: { alVerContrasena?: (visible: boolean) => void }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
@@ -52,6 +52,7 @@ export function LoginForm() {
         etiqueta="Contraseña"
         required
         autoComplete="current-password"
+        alCambiarVisibilidad={alVerContrasena}
       />
       {error && (
         <Aviso tono="error" compacto titulo={error}>

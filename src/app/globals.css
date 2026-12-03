@@ -214,47 +214,76 @@ body {
   }
 }
 
-/* Escena animada del inicio de sesión (src/app/login/EscenaLogin.tsx): tres facturas entran, se clasifican y se aprueban,
-   en un ciclo de 12 s. Solo CSS; con «reducir movimiento» se queda quieta y completa. */
+/* Escena animada del inicio de sesión (src/app/login/EscenaLogin.tsx): tres facturas entran, se clasifican y se aprueban;
+   después se juntan en el resumen del periodo. Ciclo de 14 s, solo CSS. Con «reducir movimiento» queda quieta y completa. */
 @keyframes escena-fila {
   0% { opacity: 0; transform: translateX(-28px); }
-  7%, 80% { opacity: 1; transform: translateX(0); }
-  92%, 100% { opacity: 0; transform: translateX(14px); }
+  6%, 54% { opacity: 1; transform: translateX(0) scale(1); }
+  62%, 90% { opacity: 0.4; transform: translateX(0) scale(0.97); }
+  97%, 100% { opacity: 0; transform: translateX(14px) scale(0.97); }
 }
 @keyframes escena-etiqueta {
-  0%, 14% { opacity: 0; transform: translateY(4px); }
-  22%, 100% { opacity: 1; transform: translateY(0); }
+  0%, 12% { opacity: 0; transform: translateY(4px); }
+  19%, 100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes escena-palomita {
-  0%, 26% { opacity: 0; transform: scale(0.4); }
-  32% { opacity: 1; transform: scale(1.18); }
-  38%, 100% { opacity: 1; transform: scale(1); }
+  0%, 22% { opacity: 0; transform: scale(0.4); }
+  27% { opacity: 1; transform: scale(1.18); }
+  32%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes escena-resumen {
+  0%, 56% { opacity: 0; transform: translateY(18px) scale(0.96); }
+  64%, 90% { opacity: 1; transform: translateY(0) scale(1); }
+  97%, 100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
 }
 @keyframes escena-flota {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
 .escena-fila {
-  animation: escena-fila 12s ease-in-out infinite both;
+  animation: escena-fila 14s ease-in-out infinite both;
   animation-delay: var(--retraso, 0s);
 }
 .escena-fila .escena-etiqueta {
-  animation: escena-etiqueta 12s ease-out infinite both;
+  animation: escena-etiqueta 14s ease-out infinite both;
   animation-delay: var(--retraso, 0s);
 }
 .escena-fila .escena-palomita {
-  animation: escena-palomita 12s ease-out infinite both;
+  animation: escena-palomita 14s ease-out infinite both;
   animation-delay: var(--retraso, 0s);
 }
+.escena-resumen {
+  animation: escena-resumen 14s ease-in-out infinite both;
+}
 .escena-flota {
-  animation: escena-flota 6s ease-in-out infinite;
+  animation: escena-flota 7s ease-in-out infinite;
+}
+/* Mascota del inicio de sesión: parpadea y, al mostrar la contraseña, se tapa los ojos con las manos. */
+@keyframes mascota-parpadeo {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mascota-respira {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.mascota { animation: mascota-respira 4s ease-in-out infinite; }
+.mascota-ojos {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascota-parpadeo 5s ease-in-out infinite;
+}
+.mascota-mano {
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .escena-fila,
   .escena-fila .escena-etiqueta,
-  .escena-fila .escena-palomita {
+  .escena-fila .escena-palomita,
+  .escena-resumen {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+  .escena-fila { opacity: 1 !important; }
 }

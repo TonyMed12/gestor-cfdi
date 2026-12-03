@@ -7,7 +7,7 @@ import { Campo, clasesControl } from "./Campo";
 // Campo de contraseña con botón «Mostrar / Ocultar». Mismas props que CampoTexto (sin `type`).
 // Para volver a ocultarla después de enviar el formulario, cambia su `key`.
 export function CampoContrasena({
-  id, etiqueta, ayuda, error, opcional, extra, claseCampo, className, ...resto
+  id, etiqueta, ayuda, error, opcional, extra, claseCampo, className, alCambiarVisibilidad, ...resto
 }: {
   id: string;
   etiqueta: ReactNode;
@@ -16,6 +16,7 @@ export function CampoContrasena({
   opcional?: boolean;
   extra?: ReactNode;
   claseCampo?: string; // clases de la envoltura (ancho, flex)
+  alCambiarVisibilidad?: (visible: boolean) => void; // por ejemplo, para animar algo mientras se ve la contraseña
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type">) {
   const [visible, setVisible] = useState(false);
   return (
@@ -31,7 +32,10 @@ export function CampoContrasena({
         />
         <Boton
           variante="secundario"
-          onClick={() => setVisible((v) => !v)}
+          onClick={() => {
+            setVisible(!visible);
+            alCambiarVisibilidad?.(!visible);
+          }}
           aria-pressed={visible}
           aria-controls={id}
           aria-label={visible ? "Ocultar la contraseña" : "Mostrar la contraseña"}
