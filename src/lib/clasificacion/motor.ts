@@ -36,6 +36,19 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
   return lista;
 }
 
+// «La clave» o «la descripción»: de dónde sale cada propuesta, para explicar una duda.
+const fuente = (c: Candidata) => (c.capa === 3 || c.capa === 7 ? "la descripción" : "la clave");
+
+// Sección 5: dudoso si otra capa de confianza 65 o más propone otra categoría, o si la descripción contradice a la
+// regla elegida y ninguna palabra la respalda. Devuelve la propuesta que causa la duda.
+function contradiccion(primera: Candidata, resto: Candidata[]): Candidata | undefined {
+  if (primera.capa <= 2) return undefined; // una decisión del contador nunca es dudosa
+  const fuerte = resto.find((c) => c.categoria !== primera.categoria && c.confianza >= CONFIANZA_DECENTE);
+  if (fuerte || primera.capa === 7) return fuerte;
+  const palabras = resto.filter((c) => c.capa === 7);
+  return palabras.some((c) => c.categoria === primera.categoria) ? undefined : palabras[0];
+}
+
 function deducibilidad(categoria: string | undefined, lado: Lado): ResultadoClasificacion["deducible"] {
   if (lado === "ingreso") return { porcentaje: 0, motivo: "No aplica a un ingreso" };
   if (!categoria) return { porcentaje: 0, motivo: "Sin categoría" };
@@ -72,10 +85,16 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
   if (!primera) {
     return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado) };
   }
-  const distintas = resto.filter((c) => c.categoria !== primera.categoria);
-  // Una decisión del contador (capas 1 y 2) nunca es dudosa. Las demás suben de confianza si otra capa coincide.
+  const distintas = resto.filter((c, i) => c.categoria !== primera.categoria && resto.findIndex((x) => x.categoria === c.categoria) === i);
+  const duda = contradiccion(primera, resto);
+  if (duda) {
+    alertas.push(`Clasificación dudosa: ${fuente(primera)} sugiere «${primera.categoria}» y ${fuente(duda)} sugiere «${duda.categoria}»`);
+  }
+  // Una decisión del contador no cambia de confianza; las demás suben si otra capa coincide.
   const delContador = primera.capa <= 2;
-  const igual = delContador ? undefined : resto.find((c) => c.categoria === primera.categoria);
+  // Si varias coinciden, se nombra la descripción antes que la clave.
+  const iguales = delContador ? [] : resto.filter((c) => c.categoria === primera.categoria);
+  const igual = iguales.find((c) => c.capa === 7) ?? iguales[0];
   const coincide = Boolean(igual);
   return {
     categoria: primera.categoria,
@@ -83,7 +102,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
     origen: primera.origen,
     confianza: coincide ? Math.min(99, primera.confianza + 5) : primera.confianza,
     motivo: igual ? `${primera.motivo}; ${igual.nivel ?? "otra regla"} coincide` : primera.motivo,
-    dudoso: !delContador && distintas.some((c) => c.confianza >= CONFIANZA_DECENTE),
+    dudoso: Boolean(duda),
     alternativas: distintas.map(({ categoria, capa, motivo }) => ({ categoria, capa, motivo })),
     deducible: deducibilidad(primera.categoria, n.lado),
     alertas,

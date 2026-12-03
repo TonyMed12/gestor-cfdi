@@ -9,6 +9,7 @@ import { detectarAnomalias } from "../src/lib/anomalias.ts";
 import { criterioParaLaBase, filtrosParaLaBase, reglasParaLaBase } from "../src/lib/bandeja-parametros.ts";
 import { formasDeFragmento, interpretarBusquedaUuid } from "../src/lib/busqueda.ts";
 import { elegirCategoria } from "../src/lib/categorias-por-defecto.ts";
+import { clasificarConcepto } from "../src/lib/clasificacion/motor.ts";
 import { ordenarBandeja, ORDENES } from "../src/lib/filtros.ts";
 import { MOTIVOS_DE_PRIORIDAD, motivoDePrioridad } from "../src/lib/prioridad.ts";
 import { REGLAS_BASE } from "../src/lib/reglas-base-claves.ts";
@@ -87,7 +88,8 @@ async function preparar() {
   }
   // Se pueden repetir: la bandeja y las alertas quedan como en el último.
   for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas",
-    "60-prefijos-de-clave", "61-palabras-de-la-descripcion"]) {
+    "60-prefijos-de-clave", "61-palabras-de-la-descripcion",
+    "62-clasificacion-dudosa"]) {
     await db.exec(readFileSync(join(dir, `${f}.sql`), "utf8"));
   }
   FACTURAS = generar();
@@ -178,9 +180,13 @@ function enTypeScript(pasa, orden) {
       deEmisor: REGLA_EMISOR[f.contraparte]?.nombre, base: REGLAS_BASE[f.clave],
     });
     const sinCategoria = !e.categoria;
+    const { dudoso: dudosa } = clasificarConcepto({
+      clave: f.clave, descripcion: f.descripcion, relacion: f.relacion, manual: MANUAL[f.clave]?.nombre,
+      deEmisor: REGLA_EMISOR[f.contraparte]?.nombre, base: REGLAS_BASE[f.clave],
+    });
     const emisorNuevo = conteo.get(clave(f)) === 1;
     const motivo = urgentes().get(f.id);
-    return { id: f.id, alta: Boolean(motivo), motivo, sinCategoria, emisorNuevo, origen: e.origen, fecha: f.fecha, total: f.total };
+    return { id: f.id, alta: Boolean(motivo), motivo, sinCategoria, dudosa, emisorNuevo, origen: e.origen, fecha: f.fecha, total: f.total };
   });
   return ordenarBandeja(filas, orden);
 }
@@ -190,7 +196,7 @@ function comparar(r, esperadas, pagina) {
   assert.equal(r.por_regla, esperadas.filter((f) => ["regla", "emisor", "base"].includes(f.origen)).length);
   assert.deepEqual(r.ids, esperadas.map((f) => f.id));
   assert.deepEqual(r.filas, esperadas.slice((pagina - 1) * 10, pagina * 10).map((f) => ({
-    id: f.id, sin_categoria: f.sinCategoria, emisor_nuevo: f.emisorNuevo, motivo_alta: f.motivo ?? null,
+    id: f.id, sin_categoria: f.sinCategoria, emisor_nuevo: f.emisorNuevo, motivo_alta: f.motivo ?? null, dudosa: f.dudosa,
   })));
 }
 
@@ -205,7 +211,7 @@ test("T19: con 1,500 pendientes la base cuenta, ordena y pagina igual que el cá
     assert.ok(ms < 2000, `la primera página tardó ${Math.round(ms)} ms`);
     const esperadas = enTypeScript(() => true, "prioridad");
     // Los casos que importan están presentes en los datos.
-    assert.ok(esperadas.some((f) => f.alta) && esperadas.some((f) => !f.alta && f.sinCategoria) && esperadas.some((f) => !f.alta && f.emisorNuevo));
+    assert.ok(esperadas.some((f) => f.dudosa) && esperadas.some((f) => f.alta) && esperadas.some((f) => !f.alta && f.sinCategoria) && esperadas.some((f) => !f.alta && f.emisorNuevo));
     comparar(primera, esperadas, 1);
     for (const orden of ORDENES) comparar(await bandeja({}, orden, 3), enTypeScript(() => true, orden), 3);
     // Una página que ya no existe se ajusta a la última.

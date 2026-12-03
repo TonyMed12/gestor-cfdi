@@ -6,7 +6,6 @@ import { supabaseAdmin } from "./supabase-admin";
 import {
   categoriaDeIngresoDeClave,
   categoriaSugeridaDeClave,
-  elegirCategoria,
   origenDeResultado,
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
@@ -370,7 +369,7 @@ export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number
 type BandejaDeLaBase = {
   total: number; por_regla: number; ids: string[];
   // motivo_alta: por qué es de prioridad alta (supabase/59); sin ese script no viene.
-  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean; motivo_alta?: string | null }[];
+  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean; motivo_alta?: string | null; dudosa?: boolean }[];
 };
 type FilaDePagina = { id: string; alta: boolean; motivo?: string; emisorNuevo: boolean };
 
@@ -488,13 +487,13 @@ export async function getFacturasPorRevisar(
 
   // 3) Prioridad (RF-31) de todas: primero las alertas urgentes, luego lo que bloquea el resumen.
   type Prioridad = {
-    id: string; alta: boolean; sinCategoria: boolean; motivo?: string; emisorNuevo: boolean; origen?: OrigenClasificacion;
+    id: string; alta: boolean; sinCategoria: boolean; dudosa: boolean; motivo?: string; emisorNuevo: boolean; origen?: OrigenClasificacion;
     fecha: string; total: number;
   };
   const prioridades: Prioridad[] = ligeras.map((f) => {
     const deEmisor = porEmisor.get(contraparteDe(f));
     const elegidas = f.concepto.map((c) =>
-      elegirCategoria({
+      clasificarConcepto({
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
         manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id),
       }),
@@ -502,14 +501,16 @@ export async function getFacturasPorRevisar(
     // Los pagos y traslados no se clasifican: no les falta categoría.
     const sinCategoria = seClasifica(f.tipo_comprobante) && elegidas.some((e) => !e.categoria);
     const emisorNuevo = conteo.get(`${f.cliente_id}|${f.relacion}|${contraparteDe(f)}`) === 1;
+    const dudosa = elegidas.some((e) => e.dudoso);
     const motivo = f.estado_sat === "cancelada" ? MOTIVOS_DE_PRIORIDAD.cancelada : alertas.urgentes?.[f.id];
     return {
       id: f.id,
       alta: Boolean(motivo),
       motivo,
       sinCategoria,
+      dudosa,
       emisorNuevo,
-      origen: origenDeFactura(new Set(elegidas.map((e) => e.origen))),
+      origen: origenDeFactura(new Set(elegidas.map(origenDeResultado))),
       fecha: f.emitido_en,
       total: Number(f.total),
     };
@@ -990,6 +991,7 @@ function conCategoria(
           ? [...nombres][0]
           : "Varias categorías";
 
+  factura.clasificacionDudosa = factura.conceptos.some((c) => c.dudoso);
   factura.origenClasificacion = origenDeFactura(new Set(factura.conceptos.map((c) => c.origen)));
   return factura;
 }

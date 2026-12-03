@@ -105,6 +105,7 @@ export interface Factura {
   periodoCerrado?: string | null; // D4: AAAA-MM si su periodo está cerrado; entonces decidir pide motivo
   deducible?: boolean | null; // A7: null = según la categoría; true o false = marca del contador (solo recibidas)
   prioridad: "alta" | "normal";
+  clasificacionDudosa?: boolean; // algún concepto tiene dos reglas en conflicto
   motivoPrioridad?: string;
   categoriaPropuesta: string;
   origenClasificacion?: OrigenClasificacion; // aún no se guarda en la base (S3-05)
