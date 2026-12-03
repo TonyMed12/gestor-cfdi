@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { IconoBuscar, IconoCarpeta, IconoFlechaDerecha } from "@/components/Iconos";
+import { IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoFlechaDerecha } from "@/components/Iconos";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
 import { Insignia } from "@/components/ui/Insignia";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
-import { SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
@@ -31,6 +30,24 @@ const saludo = () => {
   const hora = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hour12: false, timeZone: "America/Mexico_City" }).format(new Date()));
   return hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 };
+
+// Una etapa del trabajo con sus cifras: el título dice en qué momento del flujo estás.
+function EtapaTablero({ numero, titulo, descripcion, children }: { numero: string; titulo: string; descripcion: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={titulo} className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-small font-bold text-accent-soft-text">
+          {numero}
+        </span>
+        <div className="flex flex-col">
+          <h2 className="m-0 text-subtitle font-semibold">{titulo}</h2>
+          <p className="m-0 text-sm text-text-muted">{descripcion}</p>
+        </div>
+      </div>
+      <RejillaCifras etiqueta={titulo}>{children}</RejillaCifras>
+    </section>
+  );
+}
 
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n.toLocaleString("es-MX")} ${varios}`);
 
@@ -139,83 +156,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Aviso>
       )}
 
-      {alertas && (
-        <RejillaCifras etiqueta="Alertas por revisar">
-          <TarjetaCifra
-            etiqueta="Con alertas"
-            valor={alertas.anomalias.length}
-            tono={alertas.anomalias.length > 0 ? "aviso" : "neutro"}
-            nota="Monto atípico, repetida o efectivo sobre el límite"
-            href={alertas.anomalias.length > 0 ? "/bandeja?alerta=anomalias" : undefined}
-          />
-          <TarjetaCifra
-            etiqueta="Emisores en la lista 69-B"
-            valor={alertas.lista69b.length}
-            tono={alertas.lista69b.length > 0 ? "aviso" : "neutro"}
-            nota="Facturas por revisar de esos emisores"
-            href={alertas.lista69b.length > 0 ? "/bandeja?alerta=69b" : undefined}
-          />
-        </RejillaCifras>
-      )}
-
-      {alertas && (alertas.anomalias.length > 0 || alertas.lista69b.length > 0) && (
-        <Tarjeta titulo="Alertas por cliente">
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-            {clientes
-              .filter((c) => delCliente(alertas.anomalias, c.id) + delCliente(alertas.lista69b, c.id) > 0)
-              .map((c) => (
-                <li key={c.id} className="flex flex-wrap gap-x-3">
-                  <span className="font-semibold">{c.razonSocial}</span>
-                  <Link href={`/bandeja?cliente=${c.id}&alerta=anomalias`}>Con alertas: {delCliente(alertas.anomalias, c.id)}</Link>
-                  <Link href={`/bandeja?cliente=${c.id}&alerta=69b`}>Lista 69-B: {delCliente(alertas.lista69b, c.id)}</Link>
-                </li>
-              ))}
-          </ul>
-        </Tarjeta>
-      )}
-
-      <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
-
-      <RejillaCifras etiqueta="Resumen de pendientes">
-        <TarjetaCifra
-          etiqueta="Archivos sin leer"
-          valor={total.sinLeer}
-          tono={total.sinLeer > 0 ? "aviso" : "neutro"}
-          nota={total.sinLeer > 0 ? "Recibidos o en lectura" : "Todo lo recibido ya se leyó"}
-          href={total.sinLeer > 0 ? aSinLeer.href : undefined}
-        />
-        <TarjetaCifra
-          etiqueta="Por revisar o confirmar"
-          valor={total.porRevisar}
-          tono={total.porRevisar > 0 ? "aviso" : "neutro"}
-          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas pendientes"}
-          href="/bandeja"
-        />
-        <TarjetaCifra
-          etiqueta="Con error"
-          valor={total.conError}
-          tono={total.conError > 0 ? "error" : "neutro"}
-          nota={total.conError > 0 ? "Revisa el motivo en cada cliente" : "Todo se pudo leer"}
-          href={total.conError > 0 ? aConError.href : undefined}
-        />
-        <TarjetaCifra
-          etiqueta="Sin cliente"
-          valor={total.sinCliente}
-          tono={total.sinCliente > 0 ? "aviso" : "neutro"}
-          nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
-          href="/entrada"
-        />
-        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
-        <TarjetaCifra
-          etiqueta="Faltantes"
-          valor={total.faltantes}
-          tono={total.faltantes > 0 ? "aviso" : "neutro"}
-          nota={total.faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento"}
-          href={total.faltantes > 0 ? aFaltantes.href : undefined}
-        />
-      </RejillaCifras>
-
-      {tareas.length > 0 && (
+      {/* La historia del día, en el orden del trabajo: qué hacer → recibir → revisar → vigilar → clientes. */}
+      {tareas.length > 0 ? (
         <Tarjeta titulo="Qué hacer hoy" descripcion="En el orden en que conviene hacerlo." relleno={false}>
           <ol className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
             {tareas.map((t, i) => (
@@ -236,6 +178,95 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </li>
             ))}
           </ol>
+        </Tarjeta>
+      ) : (
+        clientes.length > 0 && (
+          <Tarjeta titulo="Qué hacer hoy">
+            <EstadoVacio
+              compacto
+              tono="exito"
+              icono={<IconoCheckCirculo size={22} />}
+              titulo="Todo está al día"
+              descripcion="No hay pendientes con las facturas de tus clientes. Cuando lleguen nuevas aparecerán aquí."
+              accion={<BotonEnlace href="/resumen" variante="secundario">Ir al resumen del periodo</BotonEnlace>}
+            />
+          </Tarjeta>
+        )
+      )}
+
+      <EtapaTablero numero="1" titulo="Recibir" descripcion="Lo que llega de tus clientes y si se pudo leer.">
+        <TarjetaCifra
+          etiqueta="Archivos sin leer"
+          valor={total.sinLeer}
+          tono={total.sinLeer > 0 ? "aviso" : "neutro"}
+          nota={total.sinLeer > 0 ? "Recibidos o en lectura" : "Todo lo recibido ya se leyó"}
+          href={total.sinLeer > 0 ? aSinLeer.href : undefined}
+        />
+        <TarjetaCifra
+          etiqueta="Con error"
+          valor={total.conError}
+          tono={total.conError > 0 ? "error" : "neutro"}
+          nota={total.conError > 0 ? "Revisa el motivo en cada cliente" : "Todo se pudo leer"}
+          href={total.conError > 0 ? aConError.href : undefined}
+        />
+        <TarjetaCifra
+          etiqueta="Sin cliente"
+          valor={total.sinCliente}
+          tono={total.sinCliente > 0 ? "aviso" : "neutro"}
+          nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
+          href="/entrada"
+        />
+      </EtapaTablero>
+
+      <EtapaTablero numero="2" titulo="Revisar" descripcion="Lo que espera tu decisión, lo que falta pedir y lo que conviene mirar con más cuidado.">
+        <TarjetaCifra
+          etiqueta="Por revisar o confirmar"
+          valor={total.porRevisar}
+          tono={total.porRevisar > 0 ? "aviso" : "neutro"}
+          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas pendientes"}
+          href="/bandeja"
+        />
+        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
+        <TarjetaCifra
+          etiqueta="Faltantes"
+          valor={total.faltantes}
+          tono={total.faltantes > 0 ? "aviso" : "neutro"}
+          nota={total.faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento"}
+          href={total.faltantes > 0 ? aFaltantes.href : undefined}
+        />
+        {alertas && (
+          <>
+            <TarjetaCifra
+              etiqueta="Con alertas"
+              valor={alertas.anomalias.length}
+              tono={alertas.anomalias.length > 0 ? "aviso" : "neutro"}
+              nota="Monto atípico, repetida o efectivo sobre el límite"
+              href={alertas.anomalias.length > 0 ? "/bandeja?alerta=anomalias" : undefined}
+            />
+            <TarjetaCifra
+              etiqueta="Emisores en la lista 69-B"
+              valor={alertas.lista69b.length}
+              tono={alertas.lista69b.length > 0 ? "aviso" : "neutro"}
+              nota="Facturas por revisar de esos emisores"
+              href={alertas.lista69b.length > 0 ? "/bandeja?alerta=69b" : undefined}
+            />
+          </>
+        )}
+      </EtapaTablero>
+
+      {alertas && (alertas.anomalias.length > 0 || alertas.lista69b.length > 0) && (
+        <Tarjeta titulo="Alertas por cliente">
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {clientes
+              .filter((c) => delCliente(alertas.anomalias, c.id) + delCliente(alertas.lista69b, c.id) > 0)
+              .map((c) => (
+                <li key={c.id} className="flex flex-wrap gap-x-3">
+                  <span className="font-semibold">{c.razonSocial}</span>
+                  <Link href={`/bandeja?cliente=${c.id}&alerta=anomalias`}>Con alertas: {delCliente(alertas.anomalias, c.id)}</Link>
+                  <Link href={`/bandeja?cliente=${c.id}&alerta=69b`}>Lista 69-B: {delCliente(alertas.lista69b, c.id)}</Link>
+                </li>
+              ))}
+          </ul>
         </Tarjeta>
       )}
 
@@ -374,17 +405,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         )}
       </Tarjeta>
 
-      {tareas.length > 0 ? (
-        <SiguientePaso texto={tareas[0].texto} detalle={tareas[0].detalle} href={tareas[0].href} etiqueta={tareas[0].etiqueta} />
-      ) : clientes.length > 0 ? (
-        <SiguientePaso
-          listo
-          texto="No hay pendientes con las facturas de tus clientes"
-          detalle="Cuando lleguen facturas nuevas aparecerán aquí. Mientras tanto puedes ver el resumen de cada periodo."
-          href="/resumen"
-          etiqueta="Ir al resumen"
-        />
-      ) : null}
+      <details className="group rounded-card border border-border bg-surface shadow-card">
+        <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-5 py-3">
+          <span className="text-subtitle font-semibold">Qué tan bien propone el sistema</span>
+          <span className="text-small text-text-muted">Categorías propuestas que se aprobaron sin corregir</span>
+        </summary>
+        <div className="border-t border-border p-4">
+      <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
+        </div>
+      </details>
     </AppShell>
   );
 }
