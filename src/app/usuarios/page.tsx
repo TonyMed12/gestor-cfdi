@@ -13,8 +13,6 @@ import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { getClientesParaAsignar, getUsuariosAcceso } from "@/lib/datos-usuarios";
 import { NOMBRE_ROL } from "@/lib/usuarios";
-import { AccesoUsuario } from "./AccesoUsuario";
-import { BotonEstadoUsuario } from "./BotonEstadoUsuario";
 import { MenuUsuario } from "./MenuUsuario";
 import { NuevoUsuarioForm } from "./NuevoUsuarioForm";
 
@@ -34,11 +32,11 @@ export default async function UsuariosPage() {
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Usuarios del despacho"
-        descripcion="Decide quién entra a la aplicación, con qué rol, qué clientes atiende y si se le pide la verificación en dos pasos."
+        descripcion="Aquí das de alta a las personas de tu despacho y decides qué hace cada una y qué clientes ve."
         acciones={
           <>
             <BotonEnlace href="/usuarios/rechazados" variante="secundario" icono={<IconoEscudo size={16} />}>
-              Archivos rechazados
+              Archivos bloqueados al subir
             </BotonEnlace>
             <BotonEnlace href="/verificacion" variante="sutil">
               Mi verificación en dos pasos
@@ -57,7 +55,7 @@ export default async function UsuariosPage() {
           }
         >
           Pueden entrar, pero no verán ninguna factura hasta que les asignes clientes. Hazlo en la columna «Clientes»
-          de la lista.
+          de la lista, con «Asignar clientes».
         </Aviso>
       )}
 
@@ -68,21 +66,20 @@ export default async function UsuariosPage() {
         descripcion={usuarios.length === 1 ? "1 persona" : `${usuarios.length} personas`}
         relleno={false}
         acciones={
-          <Ayuda titulo="Verificación en dos pasos" etiqueta="¿Qué es «dos pasos»?" alinear="derecha">
-            Además de la contraseña, la persona escribe un código que le da una app de su teléfono. Si marcas
-            «Exigida», no puede entrar sin configurarla. «Restablecer» quita su app actual (por ejemplo, si perdió el
-            teléfono) para que dé de alta una nueva; no cambia su contraseña.
+          <Ayuda titulo="Verificación en dos pasos" etiqueta="¿Qué son los dos pasos?" alinear="derecha">
+            Además de la contraseña, la persona escribe un código que le da una app de su teléfono. Si le pones
+            «Obligatorios», no puede entrar sin configurarla. En «Acciones» puedes quitarle su app actual (por ejemplo,
+            si perdió el teléfono) para que dé de alta una nueva; eso no cambia su contraseña.
           </Ayuda>
         }
       >
-        <Tabla etiqueta="Usuarios del despacho" minAncho={880}>
+        <Tabla etiqueta="Usuarios del despacho" minAncho={720}>
           <thead>
             <tr>
               <Th>Persona</Th>
               <Th>Rol</Th>
               <Th>Clientes</Th>
               <Th>Dos pasos</Th>
-              <Th>Estado</Th>
               <ThAcciones />
             </tr>
           </thead>
@@ -95,6 +92,11 @@ export default async function UsuariosPage() {
                     {u.id === perfil.id && <span className="font-normal text-text-muted"> (tú)</span>}
                   </span>
                   <span className="block text-small break-all text-text-muted">{u.correo}</span>
+                  {!u.activo && (
+                    <Insignia tono="neutro" icono={false} className="mt-1">
+                      Sin acceso
+                    </Insignia>
+                  )}
                 </Td>
                 <Td>
                   <Insignia tono={u.rol === "cliente" ? "info" : "neutro"} icono={false}>
@@ -126,25 +128,22 @@ export default async function UsuariosPage() {
                   )}
                 </Td>
                 <Td>
-                  <AccesoUsuario id={u.id} nombre={u.nombre} exigir={u.exigirDosPasos} soyYo={u.id === perfil.id} />
-                </Td>
-                <Td>
-                  <Insignia tono={u.activo ? "exito" : "neutro"}>{u.activo ? "Activo" : "Inactivo"}</Insignia>
+                  {u.exigirDosPasos ? (
+                    <Insignia tono="exito" icono={<IconoEscudo size={14} />}>Obligatorios</Insignia>
+                  ) : (
+                    <Insignia tono="neutro" icono={false}>Opcionales</Insignia>
+                  )}
                 </Td>
                 <Td alinear="derecha">
-                  {u.id === perfil.id ? (
-                    <span className="text-sm text-text-muted">Tu cuenta</span>
-                  ) : (
-                    <div className="flex flex-col items-end gap-1">
-                      <BotonEstadoUsuario id={u.id} activo={u.activo} nombre={u.nombre} />
-                      <MenuUsuario
-                        id={u.id}
-                        nombre={u.nombre}
-                        rol={u.rol}
-                        clientes={clientes.filter((c) => c.activo)}
-                      />
-                    </div>
-                  )}
+                  <MenuUsuario
+                    id={u.id}
+                    nombre={u.nombre}
+                    rol={u.rol}
+                    activo={u.activo}
+                    exigirDosPasos={u.exigirDosPasos}
+                    soyYo={u.id === perfil.id}
+                    clientes={clientes.filter((c) => c.activo)}
+                  />
                 </Td>
               </Fila>
             ))}

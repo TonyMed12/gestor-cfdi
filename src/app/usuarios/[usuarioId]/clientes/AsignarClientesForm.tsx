@@ -140,7 +140,7 @@ export function AsignarClientesForm({ usuarioId, clientes, asignados }: { usuari
           <BandaResultado ok={mensaje?.bien ? mensaje.texto : undefined} error={mensaje && !mensaje.bien ? mensaje.texto : undefined} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-text-muted" aria-live="polite">
-              {hayCambios ? "Hay cambios sin guardar." : "Sin cambios por guardar."}
+              {hayCambios ? "Hay cambios sin guardar." : mensaje?.bien ? "" : "Sin cambios por guardar."}
             </span>
             <div className="flex flex-wrap gap-2">
               <BotonEnlace href="/usuarios" variante="secundario">Volver a usuarios</BotonEnlace>

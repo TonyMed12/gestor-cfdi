@@ -22,6 +22,7 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
   const [creado, setCreado] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [vuelta, setVuelta] = useState(0); // cambia al crear: el campo de contraseña vuelve a ocultarse
+  const [abierto, setAbierto] = useState(false); // plegado de inicio: primero se ve a las personas con acceso
   const [rol, setRol] = useState("");
   // G2: se propone exigir los dos pasos a administradores y contadores; el administrador puede cambiarlo.
   const [dosPasos, setDosPasos] = useState(false);
@@ -58,10 +59,26 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
     setVuelta((v) => v + 1);
   }
 
+  if (!abierto) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        {creado && <BandaResultado ok={creado} />}
+        <Boton icono={<IconoMas size={16} />} onClick={() => setAbierto(true)}>
+          Agregar un usuario
+        </Boton>
+      </div>
+    );
+  }
+
   return (
     <Tarjeta
       titulo="Agregar un usuario"
       descripcion="Crea la cuenta con una contraseña temporal y entrégasela a la persona."
+      acciones={
+        <Boton variante="sutil" tamano="sm" onClick={() => setAbierto(false)}>
+          Cerrar
+        </Boton>
+      }
     >
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4">
