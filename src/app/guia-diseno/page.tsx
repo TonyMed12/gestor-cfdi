@@ -16,7 +16,7 @@ import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { TarjetaArchivo } from "@/components/ui/TarjetaArchivo";
 import { VistaFactura, type DatosVistaFactura } from "@/components/ui/VistaFactura";
 import { NOMBRE_APP } from "@/lib/config";
-import { DemoAsistente, DemoAvisosBreves, DemoDialogo, DemoPestanas, DemoVistasPrevias } from "./Demos";
+import { DemoAsistente, DemoAvisosBreves, DemoDialogo, DemoDialogoAviso, DemoPestanas, DemoVistasPrevias } from "./Demos";
 
 // Galería viva del sistema de diseño: todos los componentes con datos inventados, sin tocar la base.
 // Es la referencia visual de docs/20-guia-de-diseno.md. No está en el menú: se entra por /guia-diseno.
@@ -247,7 +247,7 @@ export default function GuiaDisenoPage() {
         </div>
       </Tarjeta>
 
-      <Bloque titulo="Pestañas, pasos y diálogo" archivo="src/components/ui/Pestanas.tsx · Pasos.tsx · Dialogo.tsx">
+      <Bloque titulo="Pestañas, pasos y diálogos" archivo="src/components/ui/Pestanas.tsx · Pasos.tsx · Dialogo.tsx · DialogoAviso.tsx">
         <PestanasEnlace
           etiqueta="Pestañas con enlace"
           pestanas={[
@@ -258,6 +258,7 @@ export default function GuiaDisenoPage() {
         <DemoPestanas />
         <IndicadorPasos pasos={[{ id: "a", titulo: "Elegir" }, { id: "b", titulo: "Revisar" }, { id: "c", titulo: "Resultado" }]} actual={1} />
         <DemoDialogo />
+        <DemoDialogoAviso />
       </Bloque>
 
       <DemoAsistente />

@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto, Casilla } from "@/components/ui/Campo";
 import { DialogoConfirmacion } from "@/components/ui/Dialogo";
+import { DialogoAviso, type TonoAviso } from "@/components/ui/DialogoAviso";
 import { Pestanas } from "@/components/ui/Pestanas";
 import { avisar } from "@/components/ui/Toast";
 import { VistaPreviaArchivo } from "@/components/ui/VistaPreviaArchivo";
@@ -33,6 +34,57 @@ export function DemoDialogo() {
         <p className="m-0">Las facturas de este emisor volverán a clasificarse por la clave de cada concepto.</p>
       </DialogoConfirmacion>
     </>
+  );
+}
+
+const EJEMPLOS_AVISO: Record<TonoAviso, { boton: string; titulo: string; mensaje: string; accion?: string }> = {
+  aviso: {
+    boton: "Aviso con acción",
+    titulo: "Faltan 7 facturas por revisar",
+    mensaje: "Para cerrar el periodo es necesario aprobar o rechazar todas las facturas pendientes.",
+    accion: "Ver en la bandeja",
+  },
+  error: {
+    boton: "Aviso de error",
+    titulo: "No se pudo consultar el SAT",
+    mensaje: "El servicio del SAT no respondió. Se puede volver a intentar en unos minutos.",
+    accion: "Reintentar",
+  },
+  info: {
+    boton: "Aviso informativo",
+    titulo: "La sesión está por vencer",
+    mensaje: "Conviene guardar los cambios antes de continuar.",
+  },
+};
+
+export function DemoDialogoAviso() {
+  const [tono, setTono] = useState<TonoAviso>("aviso");
+  const [abierto, setAbierto] = useState(false);
+  const ejemplo = EJEMPLOS_AVISO[tono];
+  return (
+    <div className="flex flex-wrap gap-2">
+      {(Object.keys(EJEMPLOS_AVISO) as TonoAviso[]).map((t) => (
+        <Boton
+          key={t}
+          variante="secundario"
+          onClick={() => {
+            setTono(t);
+            setAbierto(true);
+          }}
+        >
+          {EJEMPLOS_AVISO[t].boton}
+        </Boton>
+      ))}
+      <DialogoAviso
+        abierto={abierto}
+        tono={tono}
+        titulo={ejemplo.titulo}
+        accion={ejemplo.accion ? { etiqueta: ejemplo.accion, onClick: () => avisar(`Acción: ${ejemplo.accion}.`) } : undefined}
+        alCerrar={() => setAbierto(false)}
+      >
+        <p className="m-0">{ejemplo.mensaje}</p>
+      </DialogoAviso>
+    </div>
   );
 }
 
