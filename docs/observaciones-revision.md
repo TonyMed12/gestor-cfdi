@@ -34,7 +34,7 @@ Niveles de automatización:
 ## 1. Observaciones del dueño
 
 ### O-01. Botones: animaciones y transiciones suaves, con colores que se distingan
-- **Estado:** Pendiente.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`).
 - **Dónde:** `src/components/ui/Boton.tsx` (`clasesBoton`, `Boton`, `BotonEnlace`, hoy solo con `transition-colors`). También los botones sueltos que no usan ese componente: `src/components/Sidebar.tsx` (botón «Menú»), `src/components/BotonSalir.tsx`, `src/components/ui/Pestanas.tsx`, `src/components/ui/Ayuda.tsx`, `src/components/BuscadorUuid.tsx`, `src/app/usuarios/MenuUsuario.tsx` (elementos del menú «Acciones»), «Agregar un usuario», «Agregar cliente» y los botones de las tarjetas.
 - **Observación:** los botones cambian de golpe y entre sus estados casi no se nota la diferencia.
 - **Cambio a realizar:**
@@ -46,7 +46,7 @@ Niveles de automatización:
 - **Criterio a cumplir:** en cada variante se distinguen a simple vista los cinco estados; la transición dura entre 150 y 200 ms; no hay cambio de tamaño ni salto de diseño; con «reducir movimiento» no hay animación; la altura mínima sigue siendo 40, 44 o 48 px según el tamaño; el contraste del texto es de al menos 4.5:1 en todos los estados.
 
 ### O-02. Indicaciones bajo el título de cada pantalla: más formales y entendibles para cualquier persona
-- **Estado:** Pendiente. Voz decidida: **impersonal** (D-01).
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). Voz decidida: **impersonal** (D-01).
 - **Dónde:** la propiedad `descripcion` de `<EncabezadoPagina>` en cada pantalla (`src/app/**/page.tsx`). Ejemplo citado: `src/app/usuarios/page.tsx`, hoy «Aquí das de alta a las personas de tu despacho y decides qué hace cada una y qué clientes ve.».
 - **Observación:** el tono es demasiado coloquial («tu despacho», «Aquí das de alta…»). Debe ser más formal, sin perder claridad para quien no sabe de contabilidad ni de sistemas.
 - **Cambio a realizar:** reescribir todas las indicaciones de encabezado con un registro formal y sencillo: frases cortas, sin tecnicismos, sin diminutivos ni modismos, una o dos oraciones. Propuestas (impersonales, para no depender de la decisión D-01):
@@ -72,49 +72,49 @@ Niveles de automatización:
 - **Criterio a cumplir:** ninguna indicación usa modismos ni dirige al lector con un «tú» coloquial (según D-01); cada una tiene como máximo dos oraciones y 30 palabras; se entiende sin conocer el sistema; no cambia el tamaño ni el color del texto (`text-body`, `text-text-muted`); las pruebas que comparen textos se actualizan.
 
 ### O-03. Tablero: fecha y hora visibles, con presentación estética
-- **Estado:** Pendiente.
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre).
 - **Dónde:** `src/app/dashboard/page.tsx`. Hoy el encabezado solo muestra «ITMorelia · Mes en curso: diciembre 2026» (`contexto` de `<EncabezadoPagina>`, con la función `mesEnCurso`).
 - **Observación:** no hay una fecha clara ni la hora; se pide algo más vistoso, del estilo «Hoy es jueves 2 de diciembre · 8:30 p. m.».
 - **Cambio a realizar:** agregar a la derecha del saludo una insignia o tarjeta pequeña con un ícono de calendario, el día de la semana, el día y el mes en letras, y la hora en formato de 12 horas («8:30 p. m.»), en la zona horaria `America/Mexico_City`. La hora se actualiza cada minuto en el navegador (componente de cliente) y la fecha cambia sola a medianoche. En pantallas angostas pasa debajo del saludo. El mes en curso se conserva en el contexto o se integra en la misma insignia.
 - **Criterio a cumplir:** la fecha y la hora coinciden con las de la Ciudad de México; no aparece aviso de hidratación en consola; se actualiza sin recargar; usa un elemento `<time datetime="…">`; usa los colores `accent-soft` / `accent-soft-text` y el tamaño `text-small` o `text-body`; no desplaza ni comprime el saludo.
 
 ### O-04. Tablero: reescribir el texto «Tu tablero: mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy.»
-- **Estado:** Pendiente (se resuelve junto con O-02).
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre). (se resuelve junto con O-02).
 - **Dónde:** `src/app/dashboard/page.tsx`, `descripcion` de `<EncabezadoPagina>`.
 - **Observación:** el texto empieza repitiendo «Tu tablero», es largo y coloquial.
 - **Cambio a realizar:** sustituirlo por una frase formal y corta (propuesta en O-02): «Resumen del trabajo pendiente con las facturas de los clientes y orden sugerido para atenderlo.»
 - **Criterio a cumplir:** una sola oración de menos de 20 palabras, sin repetir el nombre de la pantalla, mismo tamaño y color que el resto de las indicaciones.
 
 ### O-05. Tablero: «Qué hacer hoy» se ve muy tenue y no se distingue que lleva prioridad
-- **Estado:** Pendiente.
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre).
 - **Dónde:** `src/app/dashboard/page.tsx`, la tarjeta «Qué hacer hoy» (usa `<Tarjeta>` con fondo y borde iguales a los de las demás tarjetas).
 - **Observación:** al abrir el tablero no se ve que «Qué hacer hoy» es lo primero que hay que atender; tiene el mismo peso visual que el resto.
 - **Cambio a realizar:** destacar la tarjeta con un borde o franja del color de acento (`accent`), fondo `accent-tint`, título más grande (`text-title`) y un indicador de prioridad (por ejemplo, «Prioridad 1» en la primera tarea y los números en círculos rellenos con el color de su urgencia: error, aviso o información). El botón de la primera tarea pasa a variante `primario` y los demás quedan `secundario`.
 - **Criterio a cumplir:** a primera vista (sin leer) se identifica «Qué hacer hoy» como el bloque principal y la primera tarea como la más urgente; solo hay un botón primario en el bloque; contraste del texto de al menos 4.5:1; mismos tamaños de la escala del sistema.
 
 ### O-06. Registrar en la bitácora «quitar la app de códigos» y «exigir o dejar opcionales los dos pasos» (antes C-03)
-- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). **Confirmada por el dueño.**
 - **Dónde:** `src/app/usuarios/acciones.ts` (`restablecerDosPasos`, `exigirDosPasos`), `src/lib/bitacora.ts`, `src/lib/bitacora-texto.ts` y un script nuevo de `supabase/` que amplíe el tipo `accion_bitacora`.
 - **Observación:** esas dos acciones bajan la seguridad de una cuenta y no dejan rastro, a diferencia de restablecer contraseña y cambiar rol.
 - **Cambio a realizar:** registrar ambas en la bitácora, con la persona afectada y quién las hizo, antes de ejecutar el cambio (como se hace con la contraseña). Agregar los textos legibles y los filtros de la bitácora.
 - **Criterio a cumplir:** cada acción aparece en la bitácora con fecha, administrador y persona afectada; si la bitácora no puede registrarla, la acción no se hace; el filtro por acción de la bitácora las incluye; hay prueba automática de permisos (solo administrador).
 
 ### O-07. Facturas canceladas contadas como «Con error» (antes C-04)
-- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre). **Confirmada por el dueño.**
 - **Dónde:** `src/app/dashboard/page.tsx` (tarjeta «Con error» y la tarea «Resuelve N archivos con error»), `src/app/clientes/[clienteId]/page.tsx` (filtro `estado=error`, lista y «Siguiente paso»), `src/lib/datos.ts` (cómo se asigna el estado).
 - **Observación:** los 3 archivos «Con error» de AGRO CONCENTRADORA ALCANTAR son XML bien leídos de facturas **canceladas ante el SAT**. El tablero dice «No se pudieron leer» y el siguiente paso sugiere «Reintentar» o pedir el archivo de nuevo, que no aplica.
 - **Cambio a realizar:** mostrar las canceladas con su propio estado («Cancelada ante el SAT»; tono aviso o neutro), no contarlas en «Con error» y limitar «Con error» a fallos reales de lectura. Separar el texto de ayuda según el motivo.
 - **Criterio a cumplir:** una factura cancelada no aumenta la cifra «Con error» ni genera la tarea «Resuelve archivos con error»; su insignia dice «Cancelada»; el texto no pide reintentar ni reenviar; el filtro de la ficha permite ver las canceladas aparte.
 
 ### O-08. Contradicción «SAT: Sin consultar» y «Cancelada ante el SAT» (antes C-05)
-- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre). **Confirmada por el dueño.**
 - **Dónde:** lista de archivos de la ficha del cliente (insignia `SAT:`) y el dato guardado de estado SAT de esas facturas.
 - **Observación:** el mismo archivo muestra «SAT: Sin consultar» y, a la vez, «Cancelada ante el SAT».
 - **Cambio a realizar:** que la insignia refleje el estado guardado (cancelada) y, si la cancelación vino de otra fuente, que se indique cuál; si el dato falta, completarlo al reconsultar.
 - **Criterio a cumplir:** la insignia SAT y el motivo del archivo nunca se contradicen.
 
 ### O-09. Descripciones de las tarjetas y títulos de sección: más serias, igualmente entendibles
-- **Estado:** Pendiente. Voz decidida: **impersonal** (D-01). Se resuelve junto con O-02.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). Voz decidida: **impersonal** (D-01). Se resuelve junto con O-02.
 - **Dónde:** el texto bajo el título de cada tarjeta y de cada sección (`<Tarjeta descripcion=…>` y encabezados numerados). Ejemplo citado: pantalla de revisión, `src/app/revision/[facturaId]/RevisionClient.tsx`, sección «3. Tu decisión» con la descripción «Aprueba si todo está bien, corrige las categorías o rechaza la factura.».
 - **Observación:** el tono es coloquial y se dirige al lector con «tú» («Tu decisión»). Se pide un registro más serio y claro. Se **interpretó** que el título «3. Tu decisión» debe pasar a «3. Decisión sobre la factura», como en la pantalla de resultado, que ya dice «3. Decisión»; confirmar si se quería otro título.
 - **Cambio a realizar:** reescribir los títulos y descripciones de tarjetas con el mismo criterio de O-02. Propuesta para este ejemplo: título «3. Decisión sobre la factura»; descripción «Apruebe la clasificación si es correcta, corrija las categorías o rechace la factura.» (o, impersonal: «Aprobación de la clasificación, corrección de las categorías o rechazo de la factura.»).
@@ -123,56 +123,56 @@ Niveles de automatización:
 ### Paréntesis del 2 de diciembre (noche)
 
 ### O-10. Ficha del cliente, tarjeta «Por categoría»: texto más específico
-- **Estado:** Pendiente.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`).
 - **Dónde:** `src/app/clientes/[clienteId]/page.tsx` (línea 290, `descripcion` de la tarjeta «Por categoría»). Texto actual: «Solo facturas aprobadas, de todos los periodos. Es una versión preliminar: los totales de cada mes están en el resumen del periodo.»
 - **Observación:** el texto es vago («versión preliminar») y no dice qué se suma, qué se deja fuera ni dónde están las cifras oficiales.
 - **Cambio a realizar:** reescribirlo diciendo qué contiene y qué no. Propuesta: «Suma por categoría de las facturas aprobadas de este cliente en todos sus meses, antes de impuestos. No incluye las pendientes, rechazadas ni canceladas. Los totales oficiales de cada mes están en el resumen del periodo.»
 - **Criterio a cumplir:** el texto responde qué se suma, qué se excluye y dónde ver los totales de un mes; el enlace «Ver el resumen» queda junto a él; mismo tamaño y color (`text-body`, `text-text-muted`).
 
 ### O-11. Bandeja: «Empieza por esta: es la más urgente» por un rótulo formal
-- **Estado:** Pendiente.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`).
 - **Dónde:** `src/app/bandeja/page.tsx` (línea 231, la tarjeta destacada de la primera factura; también su `aria-label` «Empieza por esta factura» en la línea 225).
 - **Observación:** el texto es coloquial.
 - **Cambio a realizar:** «Prioridad urgente» cuando el orden es por prioridad. Cuando el orden lo elige la persona, en lugar de «Empieza por esta: es la primera de la lista», usar «Primera de la lista». El `aria-label` pasa a «Factura de mayor prioridad».
 - **Criterio a cumplir:** los rótulos coinciden con los pedidos, mantienen el estilo `text-micro` en mayúsculas con color `accent-soft-text`, y no aparece «Empieza por esta» en ninguna pantalla.
 
 ### O-12. Comillas: cambiar «…» por "…" en todo el sistema
-- **Estado:** Pendiente.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`).
 - **Dónde:** textos de pantalla, exportaciones y bitácora. Hay unas **181 líneas en 84 archivos** de `src/` con « ». Los que más tienen: `src/app/clientes/[clienteId]/archivos/[archivoId]/page.tsx` (15), `src/app/revision/[facturaId]/RevisionClient.tsx` (13), `src/lib/pdf-resumen.ts` (8), `src/lib/exportar-resumen.ts` (6), `src/components/ui/Asistente.tsx` (6), `CorregirLectura.tsx` (5), `src/app/bandeja/page.tsx` (5), `src/lib/bitacora-texto.ts` (4), `VistaFactura.tsx` (4), `Boton.tsx` (4), `src/app/entrada/ArchivoSinCliente.tsx` (4) y `src/app/clientes/[clienteId]/page.tsx` (4).
 - **Observación:** el sistema usa comillas angulares («Honorarios y servicios profesionales»). Se pidió usar comillas dobles.
 - **Cambio a realizar:** reemplazar cada « y » por comillas dobles rectas `"`: `Categoría propuesta: «Honorarios y servicios profesionales»` pasa a `Categoría propuesta: "Honorarios y servicios profesionales"`. En JSX usar `&quot;` o `{'"'}` para no romper la regla de lint de entidades sin escapar; en cadenas de código, escaparlas. Si se prefiere la comilla tipográfica curva (“ ”), decirlo antes de aplicar. Actualizar las pruebas que comparan textos.
 - **Criterio a cumplir:** `grep -rn "«\|»" src` no devuelve resultados; ningún texto queda con una sola comilla; `tsc`, `eslint`, las pruebas y la compilación pasan; las exportaciones (PDF, Excel, CSV) y la bitácora también muestran las comillas nuevas.
 
 ### O-13. Subcategorías y grupos: que se distinga dónde termina una y empieza otra
-- **Estado:** Pendiente. **Confirmar pantalla:** se entendió que se refiere a las listas agrupadas por categoría o por motivo.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). **Confirmar pantalla:** se entendió que se refiere a las listas agrupadas por categoría o por motivo.
 - **Dónde:** (1) `src/app/resumen/page.tsx`, «Totales por categoría» (el detalle de facturas de cada categoría) y «Excluidas del resumen», donde los grupos «Pendiente de aprobar · 7 facturas» y «Excluida del resumen: Cancelada ante el SAT · 3 facturas» quedan pegados, sin separación; (2) `src/app/revision/[facturaId]/RevisionClient.tsx`, «Conceptos de la factura y su categoría»; (3) `src/app/clientes/[clienteId]/page.tsx`, «Por categoría».
 - **Observación:** al leer, no se nota dónde acaba un grupo y empieza el siguiente.
 - **Cambio a realizar:** darle a cada grupo una cabecera propia (nombre y conteo en una insignia), un borde o fondo suave que lo encierre, separación vertical de 16 a 24 px entre grupos y filas con separador fino. Usar solo `border-border`, `surface-muted` y el acento del sistema.
 - **Criterio a cumplir:** en cada una de esas pantallas se identifica a simple vista el inicio y el final de cada grupo; las filas de un grupo no se mezclan con las del siguiente; sin cambios de tamaño de letra ni colores nuevos.
 
 ### O-14. Cerrar un periodo: la consulta al SAT debe ser obligatoria
-- **Estado:** Pendiente. **Decisión recomendada:** sí, obligatoria.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). **Decisión recomendada:** sí, obligatoria.
 - **Dónde:** `src/app/resumen/CerrarPeriodo.tsx` (paso 1; la casilla «Continuar sin consultar ahora», línea 258), `src/lib/cierre.ts`, la acción de servidor que cierra y la función de base de datos de `supabase/22-cierre-de-periodo.sql`.
 - **Observación:** hoy se puede cerrar «sin consultar» marcando una casilla. Una factura cancelada después del cierre rompe un resumen ya fijo (RN-01, RF-22).
 - **Cambio a realizar:** quitar la casilla. El cierre exige que todas las facturas incluidas tengan una consulta al SAT con menos de 24 horas (valor configurable) y se valida **en el servidor** (y, de ser posible, en la función de base de datos), no solo en pantalla. Única excepción: si el servicio del SAT falla tras los reintentos, se permite «Cerrar con la consulta pendiente» pidiendo un motivo de al menos 5 letras, que se guarda en la bitácora y en el registro del cierre.
 - **Criterio a cumplir:** sin consulta reciente no se puede cerrar (ni llamando directamente a la acción); con el servicio caído, el cierre con excepción exige motivo y queda registrado; la bitácora muestra la consulta y, en su caso, la excepción; hay pruebas automáticas de ambos caminos.
 
 ### O-15. Mensajes urgentes como ventana emergente
-- **Estado:** Pendiente. Decisión D-05: componente propio sobre `<dialog>`.
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre). Decisión D-05: componente propio sobre `<dialog>`.
 - **Dónde:** mensajes bloqueantes como «Faltan 7 facturas por revisar: apruébalas o recházalas antes de cerrar» (`src/lib/cierre.ts`, líneas 27 y 45), el aviso «Quedan 7 facturas por revisar en octubre 2026» del resumen (`src/app/resumen/page.tsx`), el paso 2 de `src/app/resumen/CerrarPeriodo.tsx`, y otros que impiden continuar (sesión vencida, servicio del SAT caído, error al guardar).
 - **Observación:** esos mensajes salen como un recuadro dentro de la página y pasan desapercibidos.
 - **Cambio a realizar:** crear un componente `DialogoAviso` (ventana modal estilo SweetAlert, con el mismo patrón de `DialogoConfirmacion`: `<dialog>` nativo, foco atrapado, Esc para cerrar) con ícono según el tono, título, una o dos frases y un botón principal con la acción (por ejemplo «Ver en la bandeja»). Se abre solo al intentar una acción bloqueada y al entrar a un paso que no se puede cumplir. El aviso en la página se conserva como recordatorio. Los avisos informativos siguen siendo en línea o breves (toast).
 - **Criterio a cumplir:** al intentar cerrar con pendientes aparece la ventana con la cifra exacta, un botón que lleva a resolverlas y otro para cerrar; no se puede pasar por alto; accesible con teclado y lector de pantalla; mismos tamaños y colores del sistema.
 
 ### O-16. Resumen del periodo: ordenar la pantalla para que cuente una historia (y cantidades verificadas)
-- **Estado:** Pendiente.
+- **Estado:** Aplicada (comprobada en pantalla el 3 de diciembre).
 - **Dónde:** `src/app/resumen/page.tsx` (captura del dueño: AGRO CONCENTRADORA ALCANTAR, octubre 2026).
 - **Observación:** la pantalla no tiene un hilo claro. Hoy el orden es: selector, aviso de pendientes, cifras, estimación de IVA, aciertos, totales por categoría, excluidas, exportar y cerrar, y las ayudas «¿Qué significa cada cifra?» quedan sueltas. **Las cantidades sí coinciden** (ver V-01).
 - **Cambio a realizar:** ordenar así: (1) selector de cliente y periodo con el estado «Abierto» o «Cerrado»; (2) tres tarjetas del estado del periodo: incluidas, pendientes y excluidas; (3) cifras del periodo; (4) totales por categoría; (5) facturas que quedan fuera, agrupadas (O-13); (6) estimación de IVA (secundaria); (7) aciertos de categorías, plegados; (8) exportar; (9) cerrar el periodo. El aviso de pendientes sale como ventana (O-15) y se conserva en línea. Las ayudas de cada cifra van junto a la cifra.
 - **Criterio a cumplir:** de arriba abajo se lee: qué periodo, en qué estado, cuánto suma, de dónde sale, qué quedó fuera, cómo exportarlo y cómo cerrarlo; las tres tarjetas de estado suman el total de facturas del periodo; sin colores ni tamaños nuevos.
 
 ### O-17. Aprobación automática de facturas con interruptor (nivel 3, decisión D-03)
-- **Estado:** Pendiente. **Autorizada por el dueño.** Es una función nueva, distinta del interruptor de confirmación automática de lectura (T5, ya hecho): aquel confirma que un PDF o foto se **leyó** bien; este aprueba la **clasificación** de una factura.
+- **Estado:** Pendiente de comprobar en pantalla (programada y en `main`). **Autorizada por el dueño.** Es una función nueva, distinta del interruptor de confirmación automática de lectura (T5, ya hecho): aquel confirma que un PDF o foto se **leyó** bien; este aprueba la **clasificación** de una factura.
 - **Dónde:** `src/app/configuracion/` (nueva tarjeta y formulario, a imitación de `FormLimiteEfectivo.tsx`), `src/app/clientes/[clienteId]/acciones.ts` (lugar donde se guarda una factura leída del XML), `src/lib/datos.ts` (reglas de clasificación y alertas), `src/app/revision/[facturaId]/acciones.ts` (aprobar), `src/lib/bitacora.ts` y `src/lib/bitacora-texto.ts`, y un script nuevo de `supabase/` (desde el 52).
 - **Observación:** el objetivo del proyecto es que el contador solo apruebe; el nivel 3 reduce todavía más su intervención en los casos de bajo riesgo, sin quitarle el control.
 - **Cambio a realizar:**
@@ -263,6 +263,8 @@ Aclaraciones que el dueño no contestó (se aplican por omisión, corregir si no
 **V-01. Cantidades del resumen verificadas (AGRO CONCENTRADORA ALCANTAR, octubre 2026):** 12 facturas = 2 incluidas + 7 pendientes + 3 canceladas ante el SAT (7 + 3 = 10 excluidas). Gastos $151,695.00 = $151,195.00 (Compras de mercancía) + $500.00 (Honorarios). IVA acreditable $80.00 = IVA de la factura de honorarios; la de mercancía va a tasa 0 %. Gastos deducibles $151,695.00 (ambas categorías son deducibles). Estimación preliminar: $0.00 − $80.00 = −$80.00. La tarjeta «Por categoría» de la ficha del cliente muestra las mismas dos filas. **Todo coincide.** Aparece además una factura de JOSE GUADALUPE MARTINEZ TINAJERO por $20,301.00 como pendiente y otra igual como cancelada: podría ser una sustitución; revisar con el contador si es un caso de «factura repetida con otro UUID».
 
 ---
+
+**Comprobadas en pantalla el 3 de diciembre (cuenta de contador):** O-03, O-04, O-05, O-07, O-08, O-15 y O-16; C-08, C-09 (a 1366 × 900) y C-10; de C-13, las teclas `C` y `R`. Falta lo que requiere cuenta de administrador (O-06, O-17, C-16) y lo que guarda datos (aprobar, rechazar, cerrar un periodo y subir archivos).
 
 ## 3.2 Cobertura estimada (2 de diciembre, noche)
 

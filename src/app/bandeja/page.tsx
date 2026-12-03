@@ -287,6 +287,7 @@ export default async function BandejaPage({
             />
           )
         ) : (
+          <div className="[&_td]:px-3 [&_th]:px-3">
           <Tabla etiqueta="Facturas por revisar" minAncho={conCasillas ? 900 : 840}>
             <thead>
               <tr>
@@ -399,6 +400,7 @@ export default async function BandejaPage({
               })}
             </tbody>
           </Tabla>
+          </div>
         )}
         {facturas.length > 0 && (
           <div className="border-t border-border">
