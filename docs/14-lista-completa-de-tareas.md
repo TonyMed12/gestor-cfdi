@@ -596,4 +596,6 @@ Hechas en código y con pruebas automáticas; **ninguna se ha comprobado en pant
 | T10 y T11 | e27d82b |
 | T12, T13, T15, T19 | ver `git log` («T13, T15 y T19…») |
 | T16 y T21 | ver `git log` («T16 y T21…») |
-| T14 | este commit |
+| T14 | ver `git log` («T12 y T14…») |
+| T17 | ver `git log` («T17…») |
+| T22 a T25 | ver `git log` («T22 a T25…») |
