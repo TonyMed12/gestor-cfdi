@@ -4,7 +4,7 @@ Fecha: 2 de diciembre de 2026. Rama `tareas-pendientes`. No se ha hecho ningún 
 
 ## 1. Antes de usarlo
 
-Ejecutar en Supabase, **en orden**, los scripts `44` a `50` de `supabase/`. El 44 y el 48 van solos (sin `begin`/`commit`). El proyecto de Supabase es compartido: avisar al equipo.
+Ejecutar en Supabase, **en orden**, los scripts `44` a `51` de `supabase/`. El 44 y el 48 van solos (sin `begin`/`commit`). El proyecto de Supabase es compartido: avisar al equipo.
 
 ## 2. Recorrido en pantalla (T1): no se hizo
 
@@ -26,12 +26,12 @@ El recorrido completo necesita iniciar sesión y los scripts ejecutados. La tabl
 | T10 nombres unificados | Hecha, por probar | Revisión visual |
 | T11 mensajes sin términos técnicos | Hecha, por probar | Los nombres de scripts siguen solo en comentarios del código |
 | T12 dependencias | Hecha | `npm audit`: 0 vulnerabilidades |
-| T13 búsqueda por folio | Parcial | Mide menos de 2 s y los casos en pantalla. El mínimo de un fragmento sigue en 4 caracteres |
-| T14 documentación | Hecha en parte | Capturas y repaso de texto del manual; el script 40 y `backlog-scrum.md` conservan menciones históricas |
+| T13 búsqueda por folio | Hecha, por probar | Los casos y el tiempo (menos de 100 ms con 2,200 facturas) se probaron en una base simulada; falta en pantalla |
+| T14 documentación | Hecha | Manual cotejado contra el código, no contra la pantalla (capturas: T20). El script 40 y `backlog-scrum.md` conservan menciones históricas |
 | T15 bitácora | Hecha, por probar | Con filtro de cliente o texto, se filtra en el servidor de la aplicación |
 | T16 categorías | Parcial | Ver nota 2 |
-| T19 más de 1000 pendientes | Parcial | Se leen por tandas de 1000; el orden y la página no se calculan en la base, y no se generó la prueba con 1500 ni se midió el tiempo |
-| T17 cifras de alertas en el tablero | Parcial | El conteo se calcula en el servidor de la aplicación, no con una consulta agregada; solo cuenta facturas «Por revisar» |
+| T19 más de 1000 pendientes | Hecha, por probar | Con el script 51 la base filtra, ordena y pagina. Probada con 1,500 pendientes en una base simulada (primera página: unos 0.2 s); falta medir en Supabase |
+| T17 cifras de alertas en el tablero | Hecha, por probar | Con el script 51 se cuentan en la base; solo facturas «Por revisar» |
 | T18 vista previa del archivo original | No comprobada | La política de contenido ya permite el dominio de Supabase en imágenes y marcos; falta abrirlo con sesión y revisar la consola |
 | T22 aciertos de categoría | Hecha, por probar | El origen de la propuesta se calcula con las reglas de hoy (no se guardaba el de entonces) |
 | T23 fotos giradas | Hecha | Probada con escaneos sintéticos a 90, 180 y 270 grados (`PRUEBAS_OCR=1`); falta con fotos reales |

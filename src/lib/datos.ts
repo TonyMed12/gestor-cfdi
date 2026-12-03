@@ -1,5 +1,5 @@
 import type { Cliente, Concepto, Factura, Impuesto, OrigenClasificacion } from "./types";
-import { describirPagina, paginaDe, rangoDePagina, type Pagina } from "./paginacion";
+import { describirPagina, paginaDe, POR_PAGINA, rangoDePagina, type Pagina } from "./paginacion";
 import { ordenarBandeja, type FiltrosBandeja } from "./filtros";
 import { supabaseServidor } from "./supabase-servidor";
 import { supabaseAdmin } from "./supabase-admin";
@@ -10,6 +10,7 @@ import {
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
 import { REGLAS_BASE } from "./reglas-base-claves";
+import { faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
 import { getFacturasConAlerta } from "./alertas-datos";
 import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
@@ -336,14 +337,75 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
 
 export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number; porRegla: number; ids: string[] };
 
+type BandejaDeLaBase = {
+  total: number; por_regla: number; ids: string[];
+  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean }[];
+};
+type FilaDePagina = { id: string; alta: boolean; motivo?: string; emisorNuevo: boolean };
+
+const motivoDePrioridad = (sinCategoria: boolean, emisorNuevo: boolean) =>
+  sinCategoria ? "Hay conceptos sin categoría" : emisorNuevo ? "Primera factura de este proveedor" : undefined;
+
+// Datos completos solo de las facturas de la página (B4), en el orden recibido.
+async function facturasDePagina(
+  supabase: Awaited<ReturnType<typeof supabaseServidor>>,
+  enPagina: FilaDePagina[],
+  porClave: Map<string, string>,
+  porEmisor: Map<string, string>,
+): Promise<Factura[]> {
+  if (enPagina.length === 0) return [];
+  const { data, error } = await supabase.from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
+  if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
+  const porId = new Map((data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
+  return enPagina.flatMap((p) => {
+    const fila = porId.get(p.id);
+    if (!fila) return [];
+    const factura = conCategoria(aFactura(fila), porClave, porEmisor);
+    factura.emisorNuevo = p.emisorNuevo;
+    if (p.alta) {
+      factura.prioridad = "alta";
+      factura.motivoPrioridad = p.motivo;
+    }
+    return [factura];
+  });
+}
+
 // Bandeja de revisión (RF-31) paginada de 10 en 10 (B4), con los filtros generales y el orden de B2 (RF-08).
-// Los filtros se aplican en la base; el orden por prioridad se calcula aquí sobre las que coinciden.
+// T19: la base filtra, ordena, cuenta y pagina (supabase/51); aquí solo se piden los datos de la página.
 export async function getFacturasPorRevisar(
   opciones: { filtros?: FiltrosBandeja; pagina?: number } = {},
 ): Promise<PaginaBandeja> {
   const supabase = await supabaseServidor();
   const { filtros = { orden: "prioridad" }, pagina: paginaPedida = 1 } = opciones;
 
+  // T17: ?alerta= deja solo las que cuenta la cifra del tablero.
+  let idsConAlerta: string[] | undefined;
+  if (filtros.alerta) {
+    const conAlerta = await getFacturasConAlerta();
+    idsConAlerta = (filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id);
+  }
+  const enLaBase = await supabase.rpc("bandeja_pendientes", {
+    p_filtros: filtrosParaLaBase(filtros, idsConAlerta), p_reglas: reglasParaLaBase(),
+    p_orden: filtros.orden, p_pagina: paginaPedida, p_por_pagina: POR_PAGINA,
+  });
+  if (!enLaBase.error) {
+    const b = enLaBase.data as BandejaDeLaBase;
+    const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
+    const enPagina = b.filas.map((f) => ({
+      id: f.id, alta: f.sin_categoria || f.emisor_nuevo, emisorNuevo: f.emisor_nuevo,
+      motivo: motivoDePrioridad(f.sin_categoria, f.emisor_nuevo),
+    }));
+    return {
+      facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor),
+      pagina: describirPagina(paginaPedida, b.total),
+      ids: b.ids,
+      porIa: 0, // todavía no hay sugerencias de IA
+      porRegla: b.por_regla,
+    };
+  }
+  if (!faltaLaFuncion(enLaBase.error.code)) throw new Error(`No se pudieron leer las facturas: ${enLaBase.error.message}`);
+
+  // Sin el script 51 se calcula aquí, como antes.
   // 1) Todas las pendientes que coinciden con los filtros, pero solo lo necesario para ordenarlas: claves de sus
   //    conceptos, contraparte, fecha y total. Los datos completos se piden solo para la página (paso 4).
   // T19: la API entrega como máximo 1000 filas por consulta; se piden por tandas para que ninguna pendiente se quede
@@ -375,12 +437,7 @@ export async function getFacturasPorRevisar(
   return consulta.order("id");
   };
   const data = await todasLasFilas(armar, "No se pudieron leer las facturas");
-  // T17: ?alerta= deja solo las que cuenta la cifra del tablero.
-  let soloIds: Set<string> | null = null;
-  if (filtros.alerta) {
-    const conAlerta = await getFacturasConAlerta();
-    soloIds = new Set((filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id));
-  }
+  const soloIds = idsConAlerta ? new Set(idsConAlerta) : null;
   const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
     tipo_comprobante: string; emitido_en: string; total: string; concepto: { clave_prod_serv: string }[];
@@ -411,7 +468,7 @@ export async function getFacturasPorRevisar(
     return {
       id: f.id,
       alta: sinCategoria || emisorNuevo,
-      motivo: sinCategoria ? "Hay conceptos sin categoría" : emisorNuevo ? "Primera factura de este proveedor" : undefined,
+      motivo: motivoDePrioridad(sinCategoria, emisorNuevo),
       emisorNuevo,
       origen: origenDeFactura(new Set(elegidas.map((e) => e.origen))),
       fecha: f.emitido_en,
@@ -423,25 +480,7 @@ export async function getFacturasPorRevisar(
 
   // 4) La página: datos completos solo de sus facturas (B4).
   const pagina = describirPagina(paginaPedida, ordenadas.length);
-  const enPagina = paginaDe(ordenadas, pagina.pagina);
-  let facturas: Factura[] = [];
-  if (enPagina.length > 0) {
-    const { data: completas, error: errorPagina } = await supabase
-      .from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
-    if (errorPagina) throw new Error(`No se pudieron leer las facturas: ${errorPagina.message}`);
-    const porId = new Map((completas as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
-    facturas = enPagina.flatMap((p) => {
-      const fila = porId.get(p.id);
-      if (!fila) return [];
-      const factura = conCategoria(aFactura(fila), porClave, porEmisor);
-      factura.emisorNuevo = p.emisorNuevo;
-      if (p.alta) {
-        factura.prioridad = "alta";
-        factura.motivoPrioridad = p.motivo;
-      }
-      return [factura];
-    });
-  }
+  const facturas = await facturasDePagina(supabase, paginaDe(ordenadas, pagina.pagina), porClave, porEmisor);
 
   return {
     facturas,

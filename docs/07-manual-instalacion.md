@@ -121,9 +121,10 @@ La base se arma ejecutando los scripts de la carpeta `supabase/` **uno por uno y
 | 48 | `48-bitacora-mas-acciones.sql` | Más acciones en la bitácora | Sin `begin`/`commit`: ejecútalo solo |
 | 49 | `49-editar-y-eliminar-categorias.sql` | Borrar categorías | |
 | 50 | `50-nomina.sql` | Datos del complemento de nómina | |
+| 51 | `51-bandeja-y-alertas-en-la-base.sql` | La bandeja se ordena y pagina en la base; las alertas se cuentan ahí | Sin él, la aplicación lo calcula como antes |
 | 99 | `99-limpiar-pruebas.sql` | **No ejecutar** | Borra todo; solo para pruebas |
 
-Son 51 archivos por ejecutar (del 01 al 50, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
+Son 52 archivos por ejecutar (del 01 al 51, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
 
 Comprobación: en Supabase, **Table Editor** debe mostrar, entre otras, las tablas `despacho`, `usuario`, `clientes`, `archivo`, `factura`, `concepto`, `periodo`, `bitacora`; y en **Storage**, el bucket `facturas`.
 

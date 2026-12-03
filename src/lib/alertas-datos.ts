@@ -1,6 +1,7 @@
 // T17 (RF-35, RF-24, RF-48): qué facturas por revisar tienen alertas o un emisor en la lista 69-B. Lo usan el
 // tablero (cifras) y la bandeja (filtro ?alerta=), para que los dos cuenten lo mismo.
 import { detectarAnomalias, type FacturaAnalizable } from "./anomalias";
+import { criterioParaLaBase, faltaLaFuncion } from "./bandeja-parametros";
 import { getLimiteEfectivo } from "./configuracion-datos";
 import { avisoLista69b } from "./lista-69b";
 import { supabaseServidor } from "./supabase-servidor";
@@ -12,8 +13,14 @@ type Fila = {
   rfc_receptor: string; total: string; moneda: string; emitido_en: string; forma_pago: string | null; estado_revision: string;
 };
 
-export async function getFacturasConAlerta(): Promise<{ anomalias: FacturaConAlerta[]; lista69b: FacturaConAlerta[] }> {
+type Alertas = { anomalias: FacturaConAlerta[]; lista69b: FacturaConAlerta[] };
+
+export async function getFacturasConAlerta(): Promise<Alertas> {
   const supabase = await supabaseServidor();
+  // La base cuenta y entrega solo las que tienen alerta (supabase/51).
+  const enLaBase = await supabase.rpc("alertas_pendientes", { p_criterio: criterioParaLaBase(await getLimiteEfectivo()) });
+  if (!enLaBase.error) return enLaBase.data as Alertas;
+  if (!faltaLaFuncion(enLaBase.error.code)) throw new Error(`No se pudieron revisar las alertas: ${enLaBase.error.message}`);
   // Solo las columnas que miran las reglas, de todas las facturas no excluidas, por tandas de 1000.
   const filas: Fila[] = [];
   for (let desde = 0; ; desde += 1000) {

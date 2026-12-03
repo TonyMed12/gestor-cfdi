@@ -599,3 +599,4 @@ Hechas en código y con pruebas automáticas; **ninguna se ha comprobado en pant
 | T14 | ver `git log` («T12 y T14…») |
 | T17 | ver `git log` («T17…») |
 | T22 a T25 | ver `git log` («T22 a T25…») |
+| T13, T14, T17 y T19 (completadas) | ver `git log` («T13, T14, T17 y T19…»); script 51 |
