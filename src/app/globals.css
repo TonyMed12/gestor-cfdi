@@ -213,3 +213,48 @@ body {
     }
   }
 }
+
+/* Escena animada del inicio de sesión (src/app/login/EscenaLogin.tsx): tres facturas entran, se clasifican y se aprueban,
+   en un ciclo de 12 s. Solo CSS; con «reducir movimiento» se queda quieta y completa. */
+@keyframes escena-fila {
+  0% { opacity: 0; transform: translateX(-28px); }
+  7%, 80% { opacity: 1; transform: translateX(0); }
+  92%, 100% { opacity: 0; transform: translateX(14px); }
+}
+@keyframes escena-etiqueta {
+  0%, 14% { opacity: 0; transform: translateY(4px); }
+  22%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes escena-palomita {
+  0%, 26% { opacity: 0; transform: scale(0.4); }
+  32% { opacity: 1; transform: scale(1.18); }
+  38%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes escena-flota {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.escena-fila {
+  animation: escena-fila 12s ease-in-out infinite both;
+  animation-delay: var(--retraso, 0s);
+}
+.escena-fila .escena-etiqueta {
+  animation: escena-etiqueta 12s ease-out infinite both;
+  animation-delay: var(--retraso, 0s);
+}
+.escena-fila .escena-palomita {
+  animation: escena-palomita 12s ease-out infinite both;
+  animation-delay: var(--retraso, 0s);
+}
+.escena-flota {
+  animation: escena-flota 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .escena-fila,
+  .escena-fila .escena-etiqueta,
+  .escena-fila .escena-palomita {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
