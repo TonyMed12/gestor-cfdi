@@ -398,10 +398,10 @@ export default async function ClienteDetallePage({
             {/* L7 y C9: completar tipo de cambio y complementos de pago de facturas ya guardadas. */}
             <CompletarDesdeXml clienteId={cliente.id} />
 
-            {/* D5, L5 y L4: exportar o eliminar sus datos, retención y aviso de privacidad. */}
+            {/* D5 y L5: exportar o eliminar sus datos y retención. */}
             <Tarjeta
               titulo="Exportar o eliminar sus datos"
-              descripcion="La aceptación del aviso de privacidad, la retención de cinco años, la exportación completa y la eliminación de los datos del cliente."
+              descripcion="La retención de cinco años, la exportación completa y la eliminación de los datos del cliente."
             >
               <div>
                 <BotonEnlace

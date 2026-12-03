@@ -11,8 +11,7 @@ export const RUTA_INICIO = "/dashboard";
 //   /enviar/<token>   enlace del cliente (token + contraseña)
 //   /api/correo/…     webhook del correo entrante (secreto compartido, J2)
 //   /api/salud        estado del servicio para el monitor (L3)
-//   /privacidad       aviso de privacidad
-const PUBLICAS = ["/enviar/", "/api/correo/", "/api/salud", "/privacidad"];
+const PUBLICAS = ["/enviar/", "/api/correo/", "/api/salud"];
 
 const dentroDe = (ruta: string, base: string) => ruta === base || ruta.startsWith(`${base}/`);
 

@@ -21,7 +21,7 @@ const RUTAS_DEL_DESPACHO = [
 test("sin sesión solo se entra a /login y a las rutas públicas", () => {
   for (const ruta of [...RUTAS_DEL_DESPACHO, "/portal", "/verificacion", "/"]) assert.equal(redireccionPara(ruta, null), "/login", ruta);
   assert.equal(redireccionPara("/login", null), null);
-  for (const publica of ["/enviar/abcdef", "/api/correo/entrante", "/api/correo/x/y", "/api/salud", "/privacidad"]) {
+  for (const publica of ["/enviar/abcdef", "/api/correo/entrante", "/api/correo/x/y", "/api/salud"]) {
     assert.equal(esRutaPublica(publica), true, publica);
     assert.equal(redireccionPara(publica, null), null, publica);
     // Con sesión, de cualquier rol y aunque falte el segundo paso, siguen abiertas: no dependen de la cuenta.
@@ -29,7 +29,7 @@ test("sin sesión solo se entra a /login y a las rutas públicas", () => {
     assert.equal(redireccionPara(publica, sesion("contador", { exigeDosPasos: true })), null, publica);
   }
   // Parecidas, pero no públicas.
-  for (const no of ["/enviar", "/api/correo", "/api/saludos", "/api/salud-x", "/privacidades", "/enviarx/abc"]) assert.equal(esRutaPublica(no), false, no);
+  for (const no of ["/enviar", "/api/correo", "/api/saludos", "/api/salud-x", "/enviarx/abc"]) assert.equal(esRutaPublica(no), false, no);
 });
 
 test("G2: si se le exige el segundo paso y la sesión no lo ha pasado, no sale de /verificacion", () => {

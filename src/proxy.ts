@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { esRutaPublica, nivelDeToken, redireccionPara, type SesionAcceso } from "@/lib/acceso";
 
 // Protege las rutas. Las reglas están en src/lib/acceso.ts (probadas en pruebas/acceso.test.mjs):
-//   - sin sesión solo se entra a /login y a las rutas públicas (enlace del cliente, webhook de correo, salud, privacidad);
+//   - sin sesión solo se entra a /login y a las rutas públicas (enlace del cliente, webhook de correo, salud);
 //   - G2: si a la persona se le exige la verificación en dos pasos (o ya la activó) y la sesión no la ha pasado,
 //     no sale de /verificacion;
 //   - G8: el rol cliente solo ve /portal, y el personal del despacho no entra a /portal.

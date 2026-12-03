@@ -24,7 +24,6 @@ import {
   LIMITE_RESULTADOS_UUID,
 } from "@/lib/datos";
 import { aParametros, hayFiltros, leerFiltros, type Parametros } from "@/lib/filtros";
-import { getPeriodoActual } from "@/lib/mock-data";
 import { AprobacionEnLote } from "./AprobacionEnLote";
 import { FiltrosBandeja } from "./FiltrosBandeja";
 import { idsPpdSinComplemento } from "@/lib/datos-pagos";
@@ -56,6 +55,12 @@ const ORIGEN: Record<OrigenClasificacion, string> = {
   regla: "Clave asignada a mano",
   division: "Sugerida por la clave del SAT",
 };
+
+// Mes en curso en hora del centro de México, por ejemplo «diciembre 2026».
+const mesEnCurso = () =>
+  new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "America/Mexico_City" })
+    .format(new Date())
+    .replace(" de ", " ");
 
 const fechaCorta = (iso: string) =>
   new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
@@ -122,7 +127,7 @@ export default async function BandejaPage({
   ]);
   // Solo administrador y contador aprueban (RN-05); el auxiliar ve la bandeja sin casillas.
   const puedeDecidir = perfil?.rol === "administrador" || perfil?.rol === "contador";
-  const { facturas, porIa, porRegla } = bandeja;
+  const { facturas, porRegla } = bandeja;
   // C9: de las facturas de esta página, las PPD que no tienen complemento de pago.
   const sinComplemento = await idsPpdSinComplemento(facturas.map((f) => f.id));
   // I3: alertas (monto atípico, repetida con otro UUID, efectivo sobre el límite) de las facturas de esta página.
@@ -155,7 +160,7 @@ export default async function BandejaPage({
   return (
     <AppShell active="/bandeja">
       <EncabezadoPagina
-        contexto={`${perfil?.despacho || "Todos los clientes"} · ${getPeriodoActual()}`}
+        contexto={`${perfil?.despacho || "Todos los clientes"} · ${mesEnCurso()}`}
         titulo="Bandeja de revisión"
         descripcion="Revisa cada factura leída y decide: aprobar, corregir o rechazar. Ninguna clasificación queda firme hasta que la apruebes."
       />
@@ -177,7 +182,6 @@ export default async function BandejaPage({
           icono={<IconoRevisar size={16} />}
         />
         <TarjetaCifra etiqueta="Con categoría por regla" valor={porRegla} nota="Propuesta por una regla o clave del despacho" />
-        <TarjetaCifra etiqueta="Con sugerencia automática" valor={porIa} nota="Conviene mirarlas con más cuidado" />
       </RejillaCifras>
 
       {buscador}

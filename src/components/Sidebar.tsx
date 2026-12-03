@@ -135,12 +135,6 @@ export function Sidebar({ active }: { active: string }) {
             {PIE_MENU.verificacion.etiqueta}
           </Link>
           <BotonSalir />
-          <Link
-            href={PIE_MENU.privacidad.href}
-            className="inline-flex min-h-10 items-center px-2.5 text-small text-text-muted hover:text-text"
-          >
-            {PIE_MENU.privacidad.etiqueta}
-          </Link>
         </div>
       </div>
     </div>

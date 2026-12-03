@@ -185,7 +185,6 @@ const ACCIONES = {
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5
-  "src/app/arco/acciones.ts": { registrarSolicitudArco: "administrador", actualizarSolicitudArco: "administrador" }, // L4
   "src/app/clientes/[clienteId]/archivos/[archivoId]/acciones.ts": { corregirCampoLectura: "decisor", confirmarLecturaArchivo: "decisor" }, // E6 y M3
 };
 // Cómo se ve, en el código, que una acción revisa el rol al inicio (directo o con su función de apoyo).

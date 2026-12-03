@@ -51,8 +51,7 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
         </>
       }
       ancho="amplio"
-      // L4: el cliente ve el aviso de privacidad antes de enviar sus archivos.
-      notaPie="Tus archivos se usan solo para llevar tu contabilidad. Consulta el"
+      notaPie="Tus archivos se usan solo para llevar tu contabilidad."
     >
       {cuerpo}
     </MarcoPublico>

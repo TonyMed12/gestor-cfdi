@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { IconoDescargar } from "@/components/Iconos";
@@ -8,7 +7,6 @@ import { Insignia } from "@/components/ui/Insignia";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
-import { VERSION_AVISO } from "@/lib/aviso-privacidad";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCliente, getPerfil } from "@/lib/datos";
 import { DIAS_VIGENCIA_EXPORTACION, exportacionVigente } from "@/lib/eliminacion";
@@ -22,7 +20,7 @@ export const metadata = { title: `Datos del cliente · ${NOMBRE_APP}` };
 const fechaHora = (iso: string) =>
   new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 
-// Datos del cliente (D5, L5, L4): aceptación del aviso de privacidad, retención de sus facturas, exportación completa
+// Datos del cliente (D5, L5): retención de sus facturas, exportación completa
 // y eliminación de sus datos. La exportación la hacen el administrador y el contador; eliminar, solo el administrador.
 export default async function DatosClientePage({ params }: { params: Promise<{ clienteId: string }> }) {
   const { clienteId } = await params;
@@ -31,13 +29,6 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
   const esAdmin = perfil?.rol === "administrador";
   const puedeExportar = esAdmin || perfil?.rol === "contador";
   const supabase = await supabaseServidor();
-
-  // L4: qué versión del aviso aceptó, cuándo y quién lo registró. Si falta el script 40, se muestra como pendiente.
-  const { data: aviso } = await supabase
-    .from("clientes").select("aviso_version, aviso_aceptado_en, aviso_aceptado_por").eq("id", cliente.id).maybeSingle();
-  const { data: quienAcepto } = aviso?.aviso_aceptado_por
-    ? await supabase.from("usuario").select("nombre").eq("id", aviso.aviso_aceptado_por).maybeSingle()
-    : { data: null };
 
   // L5: fechas de emisión de todas sus facturas, por lotes (Supabase entrega 1000 filas por consulta).
   const fechas: string[] = [];
@@ -71,7 +62,6 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           : ""
       }${vigente ? "" : ` Ya pasaron más de ${DIAS_VIGENCIA_EXPORTACION} días: para eliminar hay que exportar de nuevo.`}`
     : "Aún no hay una exportación completa de este cliente.";
-  const avisoAlDia = aviso?.aviso_version === VERSION_AVISO;
 
   return (
     <AppShell active="/clientes">
@@ -82,7 +72,7 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           { etiqueta: "Datos" },
         ]}
         titulo={`Datos de ${cliente.razonSocial}`}
-        descripcion="Consulta su aviso de privacidad y cuánto tiempo hay que conservar sus facturas; exporta todo lo suyo o elimínalo al terminar la relación."
+        descripcion="Consulta cuánto tiempo hay que conservar sus facturas; exporta todo lo suyo o elimínalo al terminar la relación."
       >
         <span className="font-mono">{cliente.rfc}</span>
       </EncabezadoPagina>
@@ -95,38 +85,6 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           cliente.
         </Aviso>
       )}
-
-      <Tarjeta
-        titulo="Aviso de privacidad"
-        acciones={
-          aviso?.aviso_version ? (
-            avisoAlDia ? (
-              <Insignia tono="exito">Aceptado</Insignia>
-            ) : (
-              <Insignia tono="aviso">Aceptó una versión anterior</Insignia>
-            )
-          ) : (
-            <Insignia tono="aviso">Sin aceptación registrada</Insignia>
-          )
-        }
-      >
-        {aviso?.aviso_version ? (
-          <p className="m-0 text-body">
-            Aceptó la versión <strong>{aviso.aviso_version}</strong>
-            {aviso.aviso_aceptado_en ? ` el ${fechaHora(aviso.aviso_aceptado_en)}` : ""}
-            {quienAcepto?.nombre ? `; lo registró ${quienAcepto.nombre}` : ""}.
-            {aviso.aviso_version !== VERSION_AVISO && ` La versión vigente es ${VERSION_AVISO}: hay que pedir la aceptación de nuevo.`}
-          </p>
-        ) : (
-          <p className="m-0 text-body">
-            No hay aceptación registrada del aviso de privacidad (el cliente se dio de alta antes de que se pidiera).
-          </p>
-        )}
-        <p className="m-0 text-sm text-text-muted">
-          <Link href="/privacidad">Ver el aviso de privacidad</Link>
-          {esAdmin && <> · <Link href="/arco">Solicitudes ARCO</Link></>}
-        </p>
-      </Tarjeta>
 
       <Tarjeta
         titulo="Retención de cinco años"
