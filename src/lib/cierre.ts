@@ -37,7 +37,7 @@ export function sinConsultaReciente(
 // Única excepción: el servicio del SAT no responde. Se cierra con un motivo, que queda en la bitácora.
 export function leerMotivoSinSat(texto: string | undefined): { motivo: string } | { error: string } {
   const motivo = (texto ?? "").replace(/\s+/g, " ").trim();
-  if (motivo.length < MOTIVO_MINIMO) return { error: `Escribe el motivo para cerrar con la consulta pendiente (al menos ${MOTIVO_MINIMO} letras).` };
+  if (motivo.length < MOTIVO_MINIMO) return { error: `Falta el motivo para cerrar con la consulta pendiente (al menos ${MOTIVO_MINIMO} letras).` };
   if (motivo.length > MOTIVO_MAXIMO) return { error: `El motivo no puede pasar de ${MOTIVO_MAXIMO} caracteres.` };
   return { motivo };
 }

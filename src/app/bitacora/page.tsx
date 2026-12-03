@@ -28,7 +28,7 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
       <AppShell active="/bitacora">
         <EncabezadoPagina titulo="Bitácora" descripcion="Registro de las acciones realizadas, con la persona y la fecha en que se hicieron." />
         <Aviso tono="info" titulo="Solo el administrador puede consultar la bitácora">
-          Si necesitas revisar un registro, pídeselo al administrador de tu despacho.
+          La revisión de un registro se solicita al administrador del despacho.
         </Aviso>
       </AppShell>
     );

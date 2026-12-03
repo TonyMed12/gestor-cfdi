@@ -202,7 +202,7 @@ export function MenuUsuario({
           </CampoSeleccion>
           {nuevoRol === "cliente" && rol !== "cliente" && (
             <CampoSeleccion id={`cliente-${id}`} etiqueta="Cliente del portal" value={cliente} onChange={(e) => setCliente(e.target.value)}>
-              <option value="">Elige un cliente</option>
+              <option value="">Elegir un cliente</option>
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>{c.razonSocial}</option>
               ))}
@@ -226,7 +226,7 @@ export function MenuUsuario({
         alConfirmar={() => void hacer(() => cambiarEstadoUsuario(id, false), `Se desactivó a ${nombre}: ya no puede iniciar sesión.`)}
         alCancelar={cerrar}
       >
-        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y puedes reactivarla cuando quieras.</p>
+        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y la cuenta se puede reactivar en cualquier momento.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion
@@ -247,14 +247,14 @@ export function MenuUsuario({
 
       <DialogoConfirmacion
         abierto={dialogo === "exigirme"}
-        titulo="¿Exigir la verificación en dos pasos a tu propia cuenta?"
+        titulo="¿Exigir la verificación en dos pasos a la cuenta propia?"
         textoConfirmar="Sí, exigírmela"
         cargando={enviando}
         error={dialogo === "exigirme" ? error || undefined : undefined}
-        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Se te exigirán los dos pasos.")}
+        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Los dos pasos serán obligatorios para esta cuenta.")}
         alCancelar={cerrar}
       >
-        <p className="m-0">En la siguiente pantalla se te pedirá activarla con una app de códigos en tu teléfono.</p>
+        <p className="m-0">En la siguiente pantalla se pedirá activarla con una app de códigos en el teléfono.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion

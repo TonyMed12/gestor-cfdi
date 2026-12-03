@@ -1,0 +1,80 @@
+// Motor de clasificación por capas, sin dependencias de Next ni de la base (CL-01 y CL-04).
+// Decide la primera capa que aplica, de la más específica a la más general, y compara con las demás.
+// Capas que faltan por construir: 3 (clave y palabra), 5 (uso del CFDI) y 7 (palabra sola).
+import { naturaleza, type Lado } from "./naturaleza.ts";
+import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, categoriaSugeridaDeClave, esCategoriaDeIngreso } from "./tablas.ts";
+import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
+
+const CONFIANZA_DECENTE = 65; // desde aquí, una categoría distinta vuelve dudoso el resultado
+
+type Candidata = { categoria: string; capa: Capa; origen: OrigenMotor; confianza: number; motivo: string };
+
+// En cada capa solo cuenta una categoría del lado correcto (ingreso o gasto).
+function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
+  const lista: Candidata[] = [];
+  const probar = (categoria: string | null | undefined, capa: Capa, origen: OrigenMotor, confianza: number, motivo: string) => {
+    if (categoria && esCategoriaDeIngreso(categoria) === (lado === "ingreso")) lista.push({ categoria, capa, origen, confianza, motivo });
+  };
+  probar(e.manual, 1, "mano", 100, `Clave ${e.clave}: asignada a mano`);
+  probar(e.deEmisor, 2, "emisor", 95, "Regla por emisor");
+  probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`);
+  const segmento = e.clave.slice(0, 2);
+  probar(
+    lado === "ingreso" ? categoriaDeIngresoDeClave(e.clave) : categoriaSugeridaDeClave(e.clave),
+    6, "prefijo", 50, `Segmento ${segmento} de la clave ${e.clave}`,
+  );
+  return lista;
+}
+
+function deducibilidad(categoria: string | undefined, lado: Lado): ResultadoClasificacion["deducible"] {
+  if (lado === "ingreso") return { porcentaje: 0, motivo: "No aplica a un ingreso" };
+  if (!categoria) return { porcentaje: 0, motivo: "Sin categoría" };
+  if (categoria === CATEGORIA_NO_DEDUCIBLE) return { porcentaje: 0, motivo: "Categoría no deducible" };
+  return { porcentaje: 100, motivo: "Valor inicial de la categoría" };
+}
+
+export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
+  const tipo = e.tipoComprobante ?? "I";
+  const n = naturaleza(tipo, e.relacion);
+  const base = { dudoso: false, alternativas: [], alertas: [] as string[] };
+
+  if (!n.clasifica) {
+    return { ...base, capa: 0, origen: "base", confianza: 0, motivo: n.motivo, deducible: { porcentaje: 0, motivo: "No se clasifica" } };
+  }
+  if (n.categoriaFija) {
+    return { ...base, categoria: n.categoriaFija, capa: 0, origen: "base", confianza: 100, motivo: n.motivo ?? "", deducible: deducibilidad(n.categoriaFija, n.lado) };
+  }
+  const h = tipo === "E" ? e.heredada : undefined;
+  if (h && esCategoriaDeIngreso(h.categoria) === (n.lado === "ingreso")) {
+    const motivo = `Nota de crédito: hereda la categoría de la factura ${h.uuid}`;
+    return {
+      ...base, categoria: h.categoria, capa: 0, origen: "base", confianza: 90, motivo,
+      dudoso: h.otras.length > 0,
+      alternativas: h.otras.map((categoria) => ({ categoria, capa: 0 as const, motivo: "Otra categoría de la factura corregida" })),
+      deducible: deducibilidad(h.categoria, n.lado),
+    };
+  }
+  const alertas = tipo === "E"
+    ? ["Nota de crédito sin factura relacionada con categoría: se clasifica como una factura normal y resta"]
+    : [];
+
+  const [primera, ...resto] = candidatas(e, n.lado);
+  if (!primera) {
+    return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado) };
+  }
+  const distintas = resto.filter((c) => c.categoria !== primera.categoria);
+  // Una decisión del contador (capas 1 y 2) nunca es dudosa. Las demás suben de confianza si otra capa coincide.
+  const delContador = primera.capa <= 2;
+  const coincide = !delContador && resto.some((c) => c.categoria === primera.categoria);
+  return {
+    categoria: primera.categoria,
+    capa: primera.capa,
+    origen: primera.origen,
+    confianza: coincide ? Math.min(99, primera.confianza + 5) : primera.confianza,
+    motivo: coincide ? `${primera.motivo}; el segmento coincide` : primera.motivo,
+    dudoso: !delContador && distintas.some((c) => c.confianza >= CONFIANZA_DECENTE),
+    alternativas: distintas.map(({ categoria, capa, motivo }) => ({ categoria, capa, motivo })),
+    deducible: deducibilidad(primera.categoria, n.lado),
+    alertas,
+  };
+}
