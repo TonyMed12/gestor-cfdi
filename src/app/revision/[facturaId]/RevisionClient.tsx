@@ -2,6 +2,7 @@
 
 import { sinPuntoFinal } from "@/lib/motivo";
 import { esCategoriaDeIngreso } from "@/lib/categorias-por-defecto";
+import { ladoDeFactura, naturaleza } from "@/lib/clasificacion/naturaleza";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -104,8 +105,11 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
   const valorCategoria = (conceptoId: string | undefined, categoria: string | undefined) =>
     (conceptoId && corregidas[conceptoId]) || (categoria ? idPorNombre.get(categoria) ?? "" : "");
+  // Los pagos y traslados no se clasifican. La nómina que emite el cliente es un gasto, aunque sea emitida.
+  const comprobante = naturaleza(factura.tipoComprobante, factura.relacion);
+  const lado = ladoDeFactura(factura.tipoComprobante, factura.relacion);
   // Algún concepto sin categoría (contando lo que se esté corrigiendo): no se puede aprobar.
-  const faltaCategoria = factura.conceptos.some((c) => !valorCategoria(c.id, c.categoria));
+  const faltaCategoria = comprobante.clasifica && factura.conceptos.some((c) => !valorCategoria(c.id, c.categoria));
 
   async function aprobar() {
     setError("");
@@ -118,7 +122,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setCambiandoCerrada(false);
     setCorregidas({});
     setOferta(resultado.ofrecerRegla ?? null);
-    avisar("Se aprobó la clasificación. Quedó en la bitácora.");
+    avisar(`Se aprobó la ${comprobante.clasifica ? "clasificación" : "factura"}. Quedó en la bitácora.`);
     router.refresh();
   }
 
@@ -208,6 +212,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     }
     if (enviando) return;
     if (accion === "corregir") {
+      if (!comprobante.clasifica) return avisar("Este comprobante no lleva categoría.");
       if (modo !== "corregir") iniciarCorreccion();
     } else if (accion === "rechazar") {
       setError("");
@@ -259,7 +264,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       : [];
   });
   const gruposDeConceptos = [...factura.conceptos.reduce((mapa, c) => {
-    const grupo = c.categoria ?? "Sin categoría";
+    const grupo = c.categoria ?? (comprobante.clasifica ? "Sin categoría" : "No se clasifica");
     return mapa.set(grupo, [...(mapa.get(grupo) ?? []), c]);
   }, new Map<string, Factura["conceptos"]>())];
   const consultaSat = factura.fechaConsultaSat ? new Date(factura.fechaConsultaSat) : null;
@@ -372,7 +377,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           <Tarjeta titulo="Más datos de la factura">
             <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 text-body">
               <Dato etiqueta="Relación con tu cliente">
-                {recibida ? "Recibida: es un gasto del cliente" : "Emitida: es un ingreso del cliente"}
+                {recibida ? "Recibida" : "Emitida"}
+                {comprobante.clasifica ? `: es un ${lado} del cliente` : " por tu cliente"}
               </Dato>
               <Dato etiqueta="Tipo de comprobante">{describir(TIPO_COMPROBANTE, factura.tipoComprobante)}</Dato>
               <Dato etiqueta="Emisión">{fechaHoraMx(factura.fechaEmision)}</Dato>
@@ -433,7 +439,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             className="scroll-mt-6"
             titulo={paso("Categoría de cada concepto")}
             descripcion={
-              modo === "corregir"
+              !comprobante.clasifica
+                ? `${comprobante.motivo}.`
+                : modo === "corregir"
                 ? "Selección de la categoría correcta de cada concepto. Se guarda al aprobar."
                 : aprobada
                   ? "Las categorías con las que se aprobó."
@@ -442,7 +450,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             acciones={
               <>
                 <AyudaTermino termino="categoria" etiqueta="¿Qué es una categoría?" alinear="derecha" />
-                {editable && modo !== "corregir" && (
+                {editable && comprobante.clasifica && modo !== "corregir" && (
                   <Boton variante="secundario" tamano="sm" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
                     Corregir categorías
                   </Boton>
@@ -502,7 +510,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                               className={clasesControl({ compacto: true, invalido: !elegida, className: "w-full min-w-[150px] px-2.5" })}
                             >
                               <option value="">Elige una categoría</option>
-                              {categorias.filter((k) => k.id === elegida || esCategoriaDeIngreso(k.nombre) !== recibida).map((k) => (
+                              {categorias.filter((k) => k.id === elegida || esCategoriaDeIngreso(k.nombre) === (lado === "ingreso")).map((k) => (
                                 <option key={k.id} value={k.id}>{k.nombre}</option>
                               ))}
                             </select>
@@ -517,8 +525,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                               {aprobada ? "Aprobada" : etiquetaOrigen[c.origen ?? "division"]}
                             </span>
                           </>
-                        ) : (
+                        ) : comprobante.clasifica ? (
                           <Insignia tono="aviso">Sin categoría</Insignia>
+                        ) : (
+                          <Insignia tono="neutro" icono={false}>No se clasifica</Insignia>
                         )}
                       </Td>
                     </Fila>
@@ -529,7 +539,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             </Tabla>
           </Tarjeta>
 
-          {recibida && (
+          {recibida && comprobante.clasifica && (
             <Tarjeta
               titulo={paso("Deducibilidad")}
               descripcion="Indica si el gasto puede deducirse de los ingresos del cliente y acreditar su IVA."
@@ -592,9 +602,11 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           <Tarjeta
             titulo={paso("Decisión sobre la factura")}
             descripcion={
-              editable
-                ? "Aprobación de la clasificación, corrección de las categorías o rechazo de la factura."
-                : undefined
+              !editable
+                ? undefined
+                : comprobante.clasifica
+                  ? "Aprobación de la clasificación, corrección de las categorías o rechazo de la factura."
+                  : "Aprobación o rechazo de la factura."
             }
             acciones={
               factura.sugerencia ? <Insignia tono="info">Confianza de la sugerencia: {factura.sugerencia.confianza} %</Insignia> : undefined
@@ -607,7 +619,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               </div>
             </dl>
 
-            {!recibida && (
+            {lado === "ingreso" && comprobante.clasifica && (
               <p className="m-0 text-sm text-text-muted">
                 Factura emitida: es un ingreso, así que no tiene deducciones ni IVA acreditable.
               </p>
@@ -615,7 +627,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
             {aprobada && (
               <Aviso tono="exito" resultado titulo="Clasificación aprobada">
-                <p className="m-0">Quedó registrada en la bitácora y ya cuenta en el resumen de {nombreMes(mesFactura)}.</p>
+                <p className="m-0">
+                  Quedó registrada en la bitácora{comprobante.clasifica ? ` y ya cuenta en el resumen de ${nombreMes(mesFactura)}` : ""}.
+                </p>
               </Aviso>
             )}
 
@@ -770,7 +784,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 aria-keyshortcuts="A"
                 aria-describedby={faltaCategoria || faltaMotivoCierre ? "motivo-no-aprobar" : undefined}
               >
-                {cambios.length > 0 ? "Guardar la corrección y aprobar" : aprobadaCerrada ? "Sin cambios que guardar" : "Aprobar la clasificación"} <Tecla>A</Tecla>
+                {cambios.length > 0 ? "Guardar la corrección y aprobar" : aprobadaCerrada ? "Sin cambios que guardar" : comprobante.clasifica ? "Aprobar la clasificación" : "Aprobar la factura"} <Tecla>A</Tecla>
               </Boton>
               {(faltaCategoria || faltaMotivoCierre) && (
                 <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
@@ -782,7 +796,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                {modo === "vista" ? (
+                {!comprobante.clasifica ? null : modo === "vista" ? (
                   <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
                     Corregir categorías <Tecla>C</Tecla>
                   </Boton>
@@ -867,14 +881,18 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
       <DialogoConfirmacion
         abierto={confirmando === "aprobar"}
-        titulo={cambios.length > 0 ? "¿Guardar la corrección y aprobar esta factura?" : "¿Aprobar la clasificación de esta factura?"}
+        titulo={cambios.length > 0 ? "¿Guardar la corrección y aprobar esta factura?" : comprobante.clasifica ? "¿Aprobar la clasificación de esta factura?" : "¿Aprobar esta factura?"}
         textoConfirmar={cambios.length > 0 ? "Sí, corregir y aprobar" : "Sí, aprobar la factura"}
         cargando={enviando}
         alConfirmar={aprobar}
         alCancelar={() => setConfirmando(null)}
       >
         <ul className="m-0 flex flex-col gap-1 pl-5">
-          <li>Las categorías quedan fijas y la factura entra al resumen de {nombreMes(mesFactura)}.</li>
+          <li>
+            {comprobante.clasifica
+              ? `Las categorías quedan fijas y la factura entra al resumen de ${nombreMes(mesFactura)}.`
+              : `${comprobante.motivo}.`}
+          </li>
           <li>Una factura aprobada ya no se puede corregir.</li>
           {periodoCerrado && <li>El periodo está cerrado: tu motivo queda en la bitácora.</li>}
         </ul>
