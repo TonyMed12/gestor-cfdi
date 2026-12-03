@@ -29,7 +29,7 @@ export default async function EntradaPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Bandeja de entrada"
-        descripcion="Sube facturas en XML, PDF o foto sin elegir cliente: cada una se lee y va sola al repositorio de su emisor o receptor."
+        descripcion="Carga de facturas en XML, PDF o foto sin elegir cliente: cada una se lee y se envía al repositorio que le corresponde según su RFC."
       />
 
       <RecorridoProceso actual="recibir" />
@@ -83,7 +83,7 @@ export default async function EntradaPage() {
       {descartados.length > 0 && (
         <Tarjeta
           titulo={`Descartados (${descartados.length})`}
-          descripcion="Archivos sin cliente que alguien descartó. No se borran."
+          descripcion="Archivos sin cliente que se descartaron. No se borran."
           relleno={false}
         >
           <details className="px-5 py-3">

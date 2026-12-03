@@ -9,7 +9,7 @@ export function TablaAciertos({ filas, clientes }: { filas: FilaAciertos[]; clie
   return (
     <Tarjeta
       titulo="Categorías propuestas que se aprobaron sin corregir"
-      descripcion="Por cliente y mes de las facturas aprobadas. El origen se calcula con las reglas que hay hoy."
+      descripcion="Facturas aprobadas por cliente y mes. El origen se calcula con las reglas vigentes."
       relleno={false}
     >
       <Tabla etiqueta="Aciertos de la categoría propuesta" minAncho={640}>

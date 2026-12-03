@@ -113,7 +113,7 @@ export default async function ClienteDetallePage({
       <EncabezadoPagina
         migas={[{ etiqueta: "Clientes", href: "/clientes" }, { etiqueta: cliente.razonSocial }]}
         titulo={cliente.razonSocial}
-        descripcion="Los archivos de este cliente, cómo recibir sus facturas y lo que falta por hacer con ellas."
+        descripcion="Archivos del cliente, formas de recibir sus facturas y pendientes por atender."
         acciones={
           vista !== "recibir" ? (
             <BotonEnlace href={`${base}?vista=recibir`} icono={<IconoSubir size={16} />}>
@@ -168,7 +168,7 @@ export default async function ClienteDetallePage({
           <Tarjeta
             id="archivos"
             titulo="Archivos del cliente"
-            descripcion="Todo lo que se ha recibido de este cliente, con su estado. Abre un archivo para ver los datos leídos."
+            descripcion="Archivos recibidos de este cliente, con su estado. Cada archivo muestra los datos que se leyeron de él."
             relleno={false}
           >
             {sinArchivos && !buscando ? (
@@ -371,7 +371,7 @@ export default async function ClienteDetallePage({
       {vista === "ajustes" &&
         (puedeEditar ? (
           <>
-            <Tarjeta titulo="Datos del cliente" descripcion="Su nombre y si sigue recibiendo facturas.">
+            <Tarjeta titulo="Datos del cliente" descripcion="Nombre del cliente y recepción de nuevas facturas.">
               <EditarCliente
                 clienteId={cliente.id}
                 razonSocial={cliente.razonSocial}
@@ -383,7 +383,7 @@ export default async function ClienteDetallePage({
 
             <Tarjeta
               titulo="Categorías propias"
-              descripcion="Categorías que solo usa este cliente, además de las del despacho."
+              descripcion="Categorías exclusivas de este cliente, adicionales a las del despacho."
               acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
             >
               <CategoriasDelCliente clienteId={cliente.id} categorias={categoriasCliente} delDespacho={categoriasDespacho} />
@@ -391,7 +391,7 @@ export default async function ClienteDetallePage({
 
             <Tarjeta
               titulo="Consulta al SAT"
-              descripcion="Pregunta al SAT si las facturas del periodo siguen vigentes, para detectar cancelaciones antes de cerrarlo."
+              descripcion="Consulta al SAT sobre la vigencia de las facturas del periodo, para detectar cancelaciones antes del cierre."
               acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué es el estado ante el SAT?" alinear="derecha" />}
             >
               {periodoAbierto ? (
@@ -416,7 +416,7 @@ export default async function ClienteDetallePage({
             {/* D5 y L5: exportar o eliminar sus datos y retención. */}
             <Tarjeta
               titulo="Exportar o eliminar sus datos"
-              descripcion="La retención de cinco años, la exportación completa y la eliminación de los datos del cliente."
+              descripcion="Retención de cinco años, exportación completa y eliminación de los datos del cliente."
             >
               <div>
                 <BotonEnlace

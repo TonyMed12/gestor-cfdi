@@ -274,8 +274,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
         }
         descripcion={
           editable
-            ? "Compara el documento con la clasificación propuesta y decide: aprobar, corregir o rechazar."
-            : "El documento, su clasificación y lo que se decidió sobre esta factura."
+            ? "Comparación del documento con la clasificación propuesta, para aprobarla, corregirla o rechazar la factura."
+            : "Documento, clasificación y decisión registrada sobre esta factura."
         }
       >
         <InsigniaEstado tipo="revision" estado={factura.estadoRevision} />
@@ -336,8 +336,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             titulo="El documento"
             descripcion={
               original
-                ? "«Factura leída» muestra los datos que se extrajeron; «Archivo original» es el archivo tal como llegó."
-                : "Los datos que se extrajeron de la factura."
+                ? "«Factura leída» muestra los datos extraídos; «Archivo original», el archivo tal como llegó."
+                : "Datos extraídos de la factura."
             }
           >
             {original ? (
@@ -424,10 +424,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             titulo={paso("Categoría de cada concepto")}
             descripcion={
               modo === "corregir"
-                ? "Elige la categoría correcta de cada concepto. Se guarda cuando apruebas."
+                ? "Seleccione la categoría correcta de cada concepto. Se guarda al aprobar."
                 : aprobada
-                  ? "Las categorías con las que se aprobó."
-                  : "Así se propone clasificar cada concepto. Si alguna no es correcta, corrígela antes de aprobar."
+                  ? "Categorías con las que se aprobó."
+                  : "Clasificación propuesta para cada concepto. Las categorías incorrectas se corrigen antes de aprobar."
             }
             acciones={
               <>
@@ -512,7 +512,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           {recibida && (
             <Tarjeta
               titulo={paso("Deducibilidad")}
-              descripcion="Si este gasto se puede restar de los ingresos del cliente y acreditar su IVA."
+              descripcion="Indica si este gasto se puede restar de los ingresos del cliente y acreditar su IVA."
               acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
             >
               {editable ? (
@@ -570,10 +570,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           </div>
 
           <Tarjeta
-            titulo={paso(aprobada || rechazada ? "Decisión" : "Tu decisión")}
+            titulo={paso("Decisión sobre la factura")}
             descripcion={
               editable
-                ? "Aprueba si todo está bien, corrige las categorías o rechaza la factura."
+                ? "Apruebe la clasificación si es correcta, corrija las categorías o rechace la factura."
                 : undefined
             }
             acciones={
@@ -768,7 +768,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
           <Tarjeta
             titulo="Historial de categorías"
-            descripcion="Cada vez que alguien cambió la categoría de un concepto de esta factura."
+            descripcion="Cambios de categoría de los conceptos de esta factura."
           >
             {historial.length === 0 ? (
               <p className="m-0 text-sm text-text-muted">Nadie ha cambiado la categoría propuesta de esta factura.</p>

@@ -284,7 +284,7 @@ export default async function DetalleArchivoPage({
         titulo={<span className="break-all">{nombre || "Archivo"}</span>}
         descripcion={
           conLectura
-            ? `Compara ${documento} original con lo que se leyó de él y corrige lo que no coincida.`
+            ? `Comparación de ${documento} original con los datos leídos, para corregir lo que no coincida.`
             : `${documento.charAt(0).toUpperCase()}${documento.slice(1)} tal como llegó y los datos que se leyeron de él.`
         }
         acciones={
@@ -386,7 +386,7 @@ export default async function DetalleArchivoPage({
             titulo="El documento"
             descripcion={
               leida
-                ? "«Archivo original» es el archivo tal como llegó; «Factura leída» muestra los datos que se extrajeron de él."
+                ? "«Archivo original» muestra el archivo tal como llegó; «Factura leída», los datos extraídos de él."
                 : "El archivo tal como llegó."
             }
           >
@@ -453,8 +453,8 @@ export default async function DetalleArchivoPage({
                 titulo="Datos de la factura"
                 descripcion={
                   esPdf
-                    ? "Todo lo que se leyó del documento. Lo que no se pudo leer aparece como «Sin leer»."
-                    : "Todo lo que trae el XML, con las claves del SAT en palabras."
+                    ? "Datos leídos del documento. Los que no se pudieron leer aparecen como «Sin leer»."
+                    : "Datos incluidos en el XML, con las claves del SAT descritas en palabras."
                 }
               >
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-10 gap-y-6">
@@ -570,7 +570,7 @@ export default async function DetalleArchivoPage({
 
               <Tarjeta
                 titulo={d.conceptos.length === 1 ? "Concepto (1)" : `Conceptos (${d.conceptos.length})`}
-                descripcion="Lo que se vendió en la factura, con su clave del SAT y sus impuestos."
+                descripcion="Conceptos facturados, con su clave del SAT y sus impuestos."
                 acciones={<AyudaTermino termino="claveSat" etiqueta="¿Qué es la clave?" alinear="derecha" />}
                 relleno={false}
               >
@@ -617,7 +617,7 @@ export default async function DetalleArchivoPage({
           {sat && (
             <Tarjeta
               titulo="Estado ante el SAT"
-              descripcion="Lo que respondió el SAT la última vez que se le preguntó por esta factura."
+              descripcion="Última respuesta del SAT sobre esta factura."
               acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué significa?" alinear="derecha" />}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -637,7 +637,7 @@ export default async function DetalleArchivoPage({
           {relaciones.length > 0 && (
             <Tarjeta
               titulo="CFDI relacionados"
-              descripcion="Los comprobantes que esta factura menciona: por ejemplo, la factura que corrige una nota de crédito."
+              descripcion="Comprobantes que esta factura menciona; por ejemplo, la factura que corrige una nota de crédito."
               acciones={<AyudaTermino termino="notaCredito" etiqueta="¿Qué es una nota de crédito?" alinear="derecha" />}
               relleno={false}
             >
@@ -678,7 +678,7 @@ export default async function DetalleArchivoPage({
           {vinculos && vinculos.relacionadaPor.length > 0 && (
             <Tarjeta
               titulo="Facturas que relacionan a esta"
-              descripcion="Otros comprobantes del repositorio que mencionan a esta factura: sus notas de crédito, sustituciones o pagos."
+              descripcion="Comprobantes del repositorio que mencionan esta factura: notas de crédito, sustituciones o pagos."
               relleno={false}
             >
               <Tabla etiqueta="Facturas que relacionan a esta" minAncho={520}>
@@ -709,7 +709,7 @@ export default async function DetalleArchivoPage({
           {vinculos && (vinculos.reemplazadoPor || vinculos.documentos.length > 0) && (
             <Tarjeta
               titulo="Documentos vinculados"
-              descripcion="Otros archivos de la misma factura: su XML o su PDF."
+              descripcion="Archivos adicionales de la misma factura: XML o PDF."
               relleno={false}
             >
               <ul className="m-0 flex list-none flex-col p-0">
@@ -741,8 +741,8 @@ export default async function DetalleArchivoPage({
             titulo="Historial"
             descripcion={
               conLectura
-                ? "Lo que ha pasado con este archivo, del más antiguo al más reciente: su lectura, las correcciones y la confirmación."
-                : "Lo que ha pasado con este archivo desde que se recibió, del más antiguo al más reciente."
+                ? "Movimientos del archivo, del más antiguo al más reciente: lectura, correcciones y confirmación."
+                : "Movimientos del archivo desde su recepción, del más antiguo al más reciente."
             }
           >
             {eventos.length === 0 ? (

@@ -44,7 +44,7 @@ export default async function ClientesEliminadosPage() {
         <EncabezadoPagina
           migas={MIGAS}
           titulo="Clientes eliminados"
-          descripcion="El registro de los clientes cuyos datos se borraron."
+          descripcion="Registro de los clientes cuyos datos fueron eliminados."
         />
         <Aviso
           tono="info"
@@ -74,7 +74,7 @@ export default async function ClientesEliminadosPage() {
       <EncabezadoPagina
         migas={MIGAS}
         titulo="Clientes eliminados"
-        descripcion="Consulta qué clientes se borraron al terminar la relación, quién lo hizo y por qué. De ellos solo queda este registro y la bitácora."
+        descripcion="Clientes eliminados al terminar la relación, con la persona responsable y el motivo. Solo se conservan este registro y la bitácora."
       />
 
       {error ? (

@@ -24,7 +24,7 @@ export default async function ClientesPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Clientes y archivos"
-        descripcion="Abre un cliente para ver sus facturas, subirle archivos y consultar sus periodos. Cada cliente tiene su propio repositorio, separado de los demás."
+        descripcion="Consulta de facturas, archivos y periodos de cada cliente. Cada cliente cuenta con un repositorio propio, separado de los demás."
       >
         {clientes.length > 0 && (
           <span>

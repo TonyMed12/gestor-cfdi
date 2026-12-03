@@ -64,7 +64,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
   return (
     <Tarjeta
       titulo="Enlace de envío"
-      descripcion="Una página donde el cliente sube sus facturas XML sin crear cuenta: entra con el enlace y una contraseña temporal."
+      descripcion="Página para que el cliente suba sus facturas XML sin crear cuenta, con el enlace y una contraseña temporal."
       acciones={enlace ? <Insignia tono="exito">Vigente hasta el {fecha(enlace.venceEn)}</Insignia> : <Insignia tono="neutro">Sin enlace</Insignia>}
     >
       {enlace ? (

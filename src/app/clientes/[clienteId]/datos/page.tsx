@@ -72,7 +72,7 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           { etiqueta: "Datos" },
         ]}
         titulo={`Datos de ${cliente.razonSocial}`}
-        descripcion="Consulta cuánto tiempo hay que conservar sus facturas; exporta todo lo suyo o elimínalo al terminar la relación."
+        descripcion="Plazo de conservación de las facturas, exportación completa y eliminación de los datos al terminar la relación."
       >
         <span className="font-mono">{cliente.rfc}</span>
       </EncabezadoPagina>
@@ -88,7 +88,7 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
 
       <Tarjeta
         titulo="Retención de cinco años"
-        descripcion="Cada factura se conserva cinco años contados desde el 30 de abril del año siguiente al de su emisión (fecha límite de la declaración anual). Antes de esa fecha no se puede borrar, salvo que el cliente lo pida al terminar la relación."
+        descripcion="Cinco años desde el 30 de abril siguiente a la emisión (límite de la declaración anual). Antes no se borra, salvo petición del cliente al terminar la relación."
         relleno={false}
       >
         {retencion.length === 0 ? (

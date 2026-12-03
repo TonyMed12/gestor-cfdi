@@ -150,7 +150,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Sin despacho"} · Mes en curso: ${mesEnCurso()}`}
         titulo={perfil?.nombre ? `${saludo()}, ${perfil.nombre.split(/\s+/)[0]}` : "Tablero"}
-        descripcion="Tu tablero: mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy."
+        descripcion="Resumen del trabajo pendiente con las facturas de los clientes y orden sugerido para atenderlo."
       />
 
       {fallos.length > 0 && (
@@ -178,7 +178,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         )
       )}
 
-      <EtapaTablero numero="1" titulo="Recibir" descripcion="Lo que llega de tus clientes y si se pudo leer.">
+      <EtapaTablero numero="1" titulo="Recibir" descripcion="Archivos recibidos de los clientes y resultado de su lectura.">
         <TarjetaCifra
           etiqueta="Archivos sin leer"
           valor={total.sinLeer}
@@ -202,7 +202,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
       </EtapaTablero>
 
-      <EtapaTablero numero="2" titulo="Revisar" descripcion="Lo que espera tu decisión, lo que falta pedir y lo que conviene mirar con más cuidado.">
+      <EtapaTablero numero="2" titulo="Revisar" descripcion="Facturas por decidir, documentos por pedir y casos que requieren más atención.">
         <TarjetaCifra
           etiqueta="Por revisar o confirmar"
           valor={total.porRevisar}
@@ -257,7 +257,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <Tarjeta
         id="clientes"
         titulo="Pendientes por cliente"
-        descripcion="Abre un cliente para ver sus archivos. El número de faltantes lleva a la lista para avisarle."
+        descripcion="Archivos y pendientes de cada cliente. El número de faltantes abre la lista para avisarle."
         relleno={false}
       >
         {clientes.length === 0 ? (

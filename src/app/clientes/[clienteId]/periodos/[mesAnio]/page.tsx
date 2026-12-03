@@ -60,7 +60,7 @@ export default async function PeriodoClientePage({
           { etiqueta: conMayuscula(mes) },
         ]}
         titulo={conMayuscula(mes)}
-        descripcion="Las facturas emitidas en este mes y en qué estado de revisión está cada una."
+        descripcion="Facturas emitidas en este mes y estado de revisión de cada una."
         acciones={
           <BotonEnlace href={hrefResumen} icono={<IconoResumen size={16} />}>
             Ver resumen del periodo
@@ -106,7 +106,7 @@ export default async function PeriodoClientePage({
       {puedeEditar && abierto && (
         <Tarjeta
           titulo="Consulta al SAT"
-          descripcion="Antes de cerrar el periodo, vuelve a consultar al SAT sus facturas para detectar cancelaciones. Las canceladas salen del resumen con su motivo."
+          descripcion="Consulta al SAT antes de cerrar el periodo para detectar cancelaciones. Las facturas canceladas salen del resumen con su motivo."
           acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué es el estado ante el SAT?" alinear="derecha" />}
         >
           <ReconsultarPeriodo clienteId={cliente.id} mesAnio={periodo.mesAnio} />
@@ -115,7 +115,7 @@ export default async function PeriodoClientePage({
 
       <Tarjeta
         titulo="Facturas del periodo"
-        descripcion="Todas las facturas emitidas en este mes, en cualquier estado de revisión."
+        descripcion="Facturas emitidas en este mes, en cualquier estado de revisión."
         relleno={false}
       >
         {facturas.length > 0 ? (

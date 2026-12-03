@@ -52,10 +52,10 @@ export function LecturaDocumento({
       titulo="Lectura del documento"
       descripcion={
         porOcr
-          ? "Se leyó con reconocimiento de texto (OCR) sobre un escaneo o una foto: se equivoca más que la lectura de un XML."
+          ? "Lectura con reconocimiento de texto (OCR) de un escaneo o una foto, con más errores posibles que un XML."
           : tipo === "imagen"
-            ? "Lo que se leyó de la imagen, campo por campo."
-            : "Lo que se leyó del texto del PDF, campo por campo."
+            ? "Datos leídos de la imagen, campo por campo."
+            : "Datos leídos del texto del PDF, campo por campo."
       }
       acciones={
         <Ayuda titulo="Confianza de la lectura" etiqueta="¿Qué es la confianza?" alinear="derecha">

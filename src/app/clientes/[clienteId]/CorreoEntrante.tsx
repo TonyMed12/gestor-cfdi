@@ -27,7 +27,7 @@ export async function CorreoEntrante({ clienteId, clienteActivo }: { clienteId: 
   return (
     <Tarjeta
       titulo="Correo para facturas"
-      descripcion="Las facturas (XML, PDF, imágenes o ZIP) que se envíen adjuntas a esta dirección llegan al repositorio de este cliente. Solo entran las facturas donde su RFC es el emisor o el receptor."
+      descripcion="Los adjuntos (XML, PDF, imágenes o ZIP) enviados a esta dirección llegan a este repositorio. Solo entran facturas con su RFC como emisor o receptor."
     >
       {correo.error ? (
         <Aviso tono="error">{correo.error}</Aviso>

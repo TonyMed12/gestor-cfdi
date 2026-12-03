@@ -175,7 +175,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-subtitle font-semibold">Subir facturas</h2>
           <p className="m-0 text-sm text-text-muted">
-            Súbelas tú mismo desde tu equipo. Cada archivo se revisa, se guarda y se lee en el momento.
+            Carga desde el equipo. Cada archivo se revisa, se guarda y se lee en el momento.
           </p>
         </div>
         <IndicadorPasos pasos={PASOS} actual={etapa} terminado={etapa === 2 && !procesando} etiqueta="Pasos para subir facturas" />

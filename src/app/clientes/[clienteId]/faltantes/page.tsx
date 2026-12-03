@@ -38,7 +38,7 @@ export default async function FaltantesClientePage({ params }: { params: Promise
           { etiqueta: "Faltantes" },
         ]}
         titulo={`Faltantes de ${cliente.razonSocial}`}
-        descripcion="Mira qué documentos de este cliente aún no llegan y avísale para que los mande."
+        descripcion="Documentos de este cliente que aún no llegan, con el aviso para solicitarlos."
       />
 
       <RecorridoProceso
@@ -123,7 +123,7 @@ export default async function FaltantesClientePage({ params }: { params: Promise
       {ilegibles.length > 0 && (
         <Tarjeta
           titulo={`Archivos que no se pudieron leer (${ilegibles.length})`}
-          descripcion="Así se le dice al cliente. El motivo técnico de cada archivo está en su lista de archivos."
+          descripcion="Texto dirigido al cliente. El motivo técnico de cada archivo aparece en su lista de archivos."
           acciones={
             <BotonEnlace href={`/clientes/${cliente.id}?estado=error#archivos`} variante="secundario" tamano="sm">
               Ver los archivos con error

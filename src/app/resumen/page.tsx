@@ -75,7 +75,7 @@ export default async function ResumenPage({
         <EncabezadoPagina
           contexto={perfil?.despacho || undefined}
           titulo="Resumen del periodo"
-          descripcion="Elige un cliente y uno de sus meses para ver sus totales por categoría, exportarlos y cerrar el periodo."
+          descripcion="Totales por categoría de un cliente y un mes, con opción de exportarlos y cerrar el periodo."
         />
 
         <RecorridoProceso actual="resumir" />
@@ -101,7 +101,7 @@ export default async function ResumenPage({
 
         {selector}
 
-        <Tarjeta titulo="Clientes" descripcion="Abre el resumen del mes más reciente de cada cliente." relleno={false}>
+        <Tarjeta titulo="Clientes" descripcion="Resumen del mes más reciente de cada cliente." relleno={false}>
           {clientes.length === 0 ? (
             <EstadoVacio
               icono={<IconoCarpeta size={22} />}
@@ -194,7 +194,7 @@ export default async function ResumenPage({
           { etiqueta: "Resumen" },
         ]}
         titulo={`Resumen de ${mes}`}
-        descripcion={`Los totales de ${cliente.razonSocial} en este mes. Solo cuentan las facturas aprobadas que no están canceladas.`}
+        descripcion={`Totales de ${cliente.razonSocial} en este mes. Solo cuentan las facturas aprobadas y no canceladas.`}
         acciones={
           abierto && puedeEditar ? (
             <BotonEnlace href="#cerrar-periodo">Cerrar el periodo</BotonEnlace>
@@ -304,7 +304,7 @@ export default async function ResumenPage({
 
       <Tarjeta
         titulo="Por categoría"
-        descripcion="Elige una categoría para ver las facturas que la componen. Importes antes de impuestos; las notas de crédito restan."
+        descripcion="Cada categoría muestra las facturas que la componen. Importes antes de impuestos; las notas de crédito restan."
         acciones={
           <Ayuda titulo="Cómo se calcula" etiqueta="¿Cómo se calcula?" alinear="derecha">
             Un gasto es deducible si así se marcó la factura en la revisión o, si no se marcó, si su categoría es
@@ -379,7 +379,7 @@ export default async function ResumenPage({
           titulo={`${categoriaElegida.tipo} · ${categoriaElegida.nombre}`}
           descripcion={
             filaElegida
-              ? `${filaElegida.facturas === 1 ? "La factura del periodo que compone" : `Las ${filaElegida.facturas} facturas del periodo que componen`} esta categoría, con lo que aporta cada una. Solo cuentan sus conceptos de esta categoría; las notas de crédito restan.`
+              ? `${filaElegida.facturas === 1 ? "La factura del periodo que compone" : `Las ${filaElegida.facturas} facturas del periodo que componen`} esta categoría y aporte de cada una. Solo cuentan los conceptos de esta categoría; las notas de crédito restan.`
               : undefined
           }
           acciones={
@@ -512,7 +512,7 @@ export default async function ResumenPage({
         id="exportar"
         className="scroll-mt-6"
         titulo="Exportar el resumen"
-        descripcion="Descarga el resumen de este periodo. Cada exportación queda registrada en la bitácora."
+        descripcion="Descarga del resumen de este periodo. Cada exportación queda registrada en la bitácora."
       >
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-0">
           {/* D2: libro de Excel con hojas Resumen y Detalle, con formato. */}

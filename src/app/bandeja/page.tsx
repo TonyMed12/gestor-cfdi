@@ -105,7 +105,7 @@ export default async function BandejaPage({
         <EncabezadoPagina
           migas={[{ etiqueta: "Bandeja de revisión", href: "/bandeja" }, { etiqueta: "Búsqueda por folio fiscal" }]}
           titulo="Bandeja de revisión"
-          descripcion="Resultados de tu búsqueda por folio fiscal, entre las facturas de todos los clientes y en cualquier estado."
+          descripcion="Resultados de la búsqueda por folio fiscal entre las facturas de todos los clientes, en cualquier estado."
         />
         {buscador}
         <ResultadosUuid resultados={resultados} busqueda={textoBusqueda.toUpperCase()} limite={LIMITE_RESULTADOS_UUID} />
@@ -166,7 +166,7 @@ export default async function BandejaPage({
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Todos los clientes"} · ${mesEnCurso()}`}
         titulo="Bandeja de revisión"
-        descripcion="Revisa cada factura leída y decide: aprobar, corregir o rechazar. Ninguna clasificación queda firme hasta que la apruebes."
+        descripcion="Aprobación, corrección o rechazo de cada factura leída. Ninguna clasificación queda firme sin aprobación."
       />
 
       <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
@@ -250,7 +250,7 @@ export default async function BandejaPage({
       <AprobacionEnLote
         activo={conCasillas}
         titulo={conFiltros ? `Facturas por revisar con estos filtros (${total})` : `Facturas por revisar (${total})`}
-        descripcion="Abre cada factura para revisarla o usa «Vista rápida» para verla sin salir de la lista."
+        descripcion="Cada factura se puede abrir para revisarla o consultar con «Vista rápida» sin salir de la lista."
         acciones={
           <>
             <Ayuda titulo="Cómo se propone la categoría" etiqueta="¿Cómo se propone la categoría?" alinear="derecha">
