@@ -6,6 +6,7 @@ export const RUTA_LOGIN = "/login";
 export const RUTA_VERIFICACION = "/verificacion";
 export const RUTA_PORTAL = "/portal";
 export const RUTA_INICIO = "/dashboard";
+export const RUTA_AYUDA = "/ayuda";
 
 // Rutas que no piden cuenta. Cada una se protege sola:
 //   /enviar/<token>   enlace del cliente (token + contraseña)
@@ -56,8 +57,8 @@ export function redireccionPara(ruta: string, sesion: SesionAcceso | null): stri
 
   const inicio = inicioDe(sesion.rol);
   if (ruta === RUTA_LOGIN || ruta === "/") return inicio;
-  // Cualquiera puede entrar a /verificacion para activar o revisar su segundo paso.
-  if (dentroDe(ruta, RUTA_VERIFICACION)) return null;
+  // Cualquiera puede entrar a /verificacion para activar o revisar su segundo paso, y a /ayuda para leer la guía.
+  if (dentroDe(ruta, RUTA_VERIFICACION) || dentroDe(ruta, RUTA_AYUDA)) return null;
   // G8: el rol cliente solo ve su portal; el personal del despacho no entra al portal.
   const enPortal = dentroDe(ruta, RUTA_PORTAL);
   if (sesion.rol === "cliente") return enPortal ? null : RUTA_PORTAL;

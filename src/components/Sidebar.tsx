@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BotonSalir } from "./BotonSalir";
 import { useDatosMenu } from "./datos-menu";
-import { IconoCerrar, IconoEscudo, IconoMenu } from "./Iconos";
+import { GuiaBienvenida } from "./GuiaBienvenida";
+import { EVENTO_ABRIR_BIENVENIDA, marcarGuiaVista, useGuiaPrimeraVez } from "./guia-primera-vez";
+import { IconoAyuda, IconoCerrar, IconoEscudo, IconoMenu } from "./Iconos";
 import { Logo } from "./Logo";
 import { clasesBoton } from "./ui/Boton";
 import { enlaceActivo, inicioDe, menuPara, PIE_MENU } from "./menu";
@@ -26,6 +28,14 @@ const iniciales = (nombre: string) =>
 export function Sidebar({ active }: { active: string }) {
   const datos = useDatosMenu();
   const [abierto, setAbierto] = useState(false);
+  const [guia, setGuia] = useState(false); // guía de bienvenida: sola la primera vez y desde el botón «Guía de uso»
+  const abrirGuia = useCallback(() => setGuia(true), []);
+  useGuiaPrimeraVez(datos, abrirGuia);
+  // La página de ayuda puede volver a abrir la bienvenida.
+  useEffect(() => {
+    window.addEventListener(EVENTO_ABRIR_BIENVENIDA, abrirGuia);
+    return () => window.removeEventListener(EVENTO_ABRIR_BIENVENIDA, abrirGuia);
+  }, [abrirGuia]);
   // Sin rol conocido (persona sin fila en usuario, o sin red) se muestra el menú del auxiliar, el más corto.
   const grupos = datos ? menuPara(datos.rol || "auxiliar") : [];
   const pendientes = datos?.pendientes ?? 0;
@@ -138,9 +148,21 @@ export function Sidebar({ active }: { active: string }) {
             <IconoEscudo size={18} />
             {PIE_MENU.verificacion.etiqueta}
           </Link>
+          <Link href="/ayuda" aria-current={ruta === "/ayuda" ? "page" : undefined} className={claseEnlace(ruta === "/ayuda")}>
+            <IconoAyuda size={18} />
+            Ayuda
+          </Link>
           <BotonSalir />
         </div>
       </div>
+      <GuiaBienvenida
+        abierta={guia}
+        alCerrar={() => {
+          setGuia(false);
+          void marcarGuiaVista(datos?.usuarioId ?? "");
+        }}
+        rol={datos?.rol ?? ""}
+      />
     </div>
   );
 }

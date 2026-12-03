@@ -305,3 +305,73 @@ body {
   }
   .escena-fila { opacity: 1 !important; }
 }
+
+/* Ilustraciones animadas de la página de ayuda (src/components/ayuda/Ilustraciones.tsx): pequeñas maquetas con datos
+   inventados que muestran cómo se usa cada pantalla. Ciclos de 6 s, solo CSS. Con «reducir movimiento» quedan quietas. */
+@keyframes ayuda-fila {
+  0% { opacity: 0; transform: translateY(8px); }
+  12%, 86% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes ayuda-pulso {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(14 124 102 / 0); }
+  50% { box-shadow: 0 0 0 6px rgb(14 124 102 / 0.2); }
+}
+@keyframes ayuda-sube {
+  0% { transform: translate(-90px, -4px) rotate(-6deg); opacity: 0; }
+  14% { opacity: 1; }
+  50%, 100% { transform: translate(0, 0) rotate(0); opacity: 1; }
+}
+@keyframes ayuda-palomita {
+  0%, 52% { opacity: 0; transform: scale(0.4); }
+  62%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes ayuda-barra {
+  0%, 6% { transform: scaleY(0.08); }
+  40%, 86% { transform: scaleY(1); }
+  100% { transform: scaleY(0.08); }
+}
+@keyframes ayuda-interruptor {
+  0%, 22% { transform: translateX(0); }
+  34%, 78% { transform: translateX(16px); }
+  90%, 100% { transform: translateX(0); }
+}
+@keyframes ayuda-fondo-interruptor {
+  0%, 22% { background-color: var(--color-border-strong); }
+  34%, 78% { background-color: var(--color-accent); }
+  90%, 100% { background-color: var(--color-border-strong); }
+}
+@keyframes ayuda-boton {
+  0%, 4% { transform: scale(1); box-shadow: 0 0 0 0 rgb(14 124 102 / 0); }
+  10%, 26% { transform: scale(1.06); box-shadow: 0 0 0 5px rgb(14 124 102 / 0.22); }
+  32%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(14 124 102 / 0); }
+}
+@keyframes ayuda-flecha {
+  0%, 10% { transform: translateX(-6px); opacity: 0; }
+  30%, 80% { transform: translateX(0); opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ayuda-etapa {
+  0%, 4% { background-color: var(--color-surface); color: var(--color-text-muted); border-color: var(--color-border-strong); }
+  8%, 18% { background-color: var(--color-accent); color: #fff; border-color: var(--color-accent); }
+  24%, 100% { background-color: var(--color-surface); color: var(--color-text-muted); border-color: var(--color-border-strong); }
+}
+.ayuda-anim { animation-duration: 6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+.ayuda-fila { animation-name: ayuda-fila; animation-delay: var(--retraso, 0s); }
+.ayuda-pulso { animation-name: ayuda-pulso; animation-duration: 3s; }
+.ayuda-sube { animation-name: ayuda-sube; }
+.ayuda-palomita { animation-name: ayuda-palomita; }
+.ayuda-barra { animation-name: ayuda-barra; transform-origin: bottom; animation-delay: var(--retraso, 0s); }
+.ayuda-interruptor { animation-name: ayuda-interruptor; animation-delay: var(--retraso, 0s); }
+.ayuda-fondo-interruptor { animation-name: ayuda-fondo-interruptor; animation-delay: var(--retraso, 0s); }
+.ayuda-boton { animation-name: ayuda-boton; animation-delay: var(--retraso, 0s); }
+.ayuda-flecha { animation-name: ayuda-flecha; }
+.ayuda-etapa { animation-name: ayuda-etapa; animation-duration: 10s; animation-delay: var(--retraso, 0s); }
+@media (prefers-reduced-motion: reduce) {
+  .ayuda-anim {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

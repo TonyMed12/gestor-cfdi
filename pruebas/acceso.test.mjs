@@ -162,3 +162,10 @@ test("G8: la página y la acción del portal solo usan las funciones del portal,
   assert.match(accion, /resultadoParaCliente\(/);
   assert.ok(!/formData\.get\("cliente/.test(accion), "El cliente no se toma del formulario");
 });
+
+test("/ayuda es para todos los roles con sesión y pide iniciar sesión a quien no la tiene", () => {
+  for (const rol of ["administrador", "contador", "auxiliar", "cliente"]) {
+    assert.equal(redireccionPara("/ayuda", sesion(rol)), null, rol);
+  }
+  assert.equal(redireccionPara("/ayuda", null), "/login");
+});

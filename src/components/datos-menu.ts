@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
+import { reiniciarGuiaPrimeraVez } from "./guia-primera-vez";
 
 // Datos que muestra el menú: quién está en sesión y cuántas facturas esperan revisión.
 // Se leen en el navegador con la sesión de la persona (RLS decide qué cuenta), porque <AppShell> también se usa
@@ -9,13 +10,15 @@ import { supabase } from "@/lib/supabase";
 // Se guardan en memoria: al cambiar de página el menú aparece al instante y se actualiza por detrás.
 
 export type DatosMenu = {
+  usuarioId: string; // "" sin sesión
+  guiaVista: boolean; // la persona ya vio la guía de bienvenida (guia-primera-vez.ts)
   nombre: string;
   rol: string; // "" si la persona no tiene fila en la tabla usuario
   despacho: string;
   pendientes: number | null; // facturas por revisar; null si no se pudo contar
 };
 
-const SIN_DATOS: DatosMenu = { nombre: "", rol: "", despacho: "", pendientes: null };
+const SIN_DATOS: DatosMenu = { usuarioId: "", guiaVista: false, nombre: "", rol: "", despacho: "", pendientes: null };
 
 let datos: DatosMenu | null = null;
 let enCurso = false;
@@ -46,6 +49,8 @@ async function actualizar() {
     ]);
     const despacho = perfil.data?.despacho as unknown as { nombre: string } | null;
     publicar({
+      usuarioId: session.user.id,
+      guiaVista: session.user.user_metadata?.guia_bienvenida === true,
       nombre: perfil.data?.nombre ?? session.user.email ?? "",
       rol: perfil.data?.rol ?? "",
       despacho: despacho?.nombre ?? "",
@@ -61,6 +66,7 @@ async function actualizar() {
 
 // Al cerrar sesión: que la siguiente persona en este navegador no vea el menú de la anterior.
 export function olvidarDatosMenu() {
+  reiniciarGuiaPrimeraVez();
   publicar(null);
 }
 
