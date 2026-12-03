@@ -287,7 +287,7 @@ export default async function ClienteDetallePage({
 
           <Tarjeta
             titulo="Por categoría"
-            descripcion="Solo facturas aprobadas, de todos los periodos. Es una versión preliminar: los totales de cada mes están en el resumen del periodo."
+            descripcion="Suma por categoría de las facturas aprobadas de este cliente en todos sus meses, antes de impuestos. No incluye las pendientes, rechazadas ni canceladas. Los totales oficiales de cada mes están en el resumen del periodo."
             acciones={
               <>
                 <AyudaTermino termino="categoria" etiqueta="¿Qué es una categoría?" alinear="derecha" />
