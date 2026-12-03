@@ -25,7 +25,7 @@ export function AppShell({
       <Sidebar active={active} />
       <main id="contenido" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
         <div
-          className={`mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 md:px-8 md:py-8 ${
+          className={`mx-auto flex w-full flex-1 animate-aparecer flex-col gap-6 px-4 py-6 md:px-8 md:py-8 ${
             ancho === "completo" ? "" : "max-w-[1240px]"
           }`}
         >

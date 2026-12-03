@@ -74,7 +74,9 @@ export function EstadoVacio({
   descripcion,
   accion,
   compacto = false,
+  tono = "neutro",
 }: {
+  tono?: "neutro" | "exito"; // «exito» para el «todo al día»: el ícono va en verde
   icono?: ReactNode;
   titulo: string;
   descripcion?: ReactNode;
@@ -84,7 +86,11 @@ export function EstadoVacio({
   return (
     <div className={`flex flex-col items-center gap-2 px-5 text-center ${compacto ? "py-7" : "py-12"}`}>
       {icono && (
-        <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-soft text-text-muted">
+        <span
+          className={`mb-1 flex h-12 w-12 items-center justify-center rounded-full ${
+            tono === "exito" ? "bg-success-soft text-success-text" : "bg-neutral-soft text-text-muted"
+          }`}
+        >
           {icono}
         </span>
       )}

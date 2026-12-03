@@ -149,6 +149,21 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Entrada suave del contenido de cada pantalla (sube 6 px mientras aparece). Se apaga con «reducir movimiento». */
+@theme {
+  --animate-aparecer: aparecer 220ms ease-out both;
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
 /* Dentro de @layer base para que las clases de utilidad (text-white en los botones) ganen. */
 @layer base {
   a {

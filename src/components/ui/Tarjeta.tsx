@@ -55,6 +55,15 @@ const COLOR_CIFRA: Record<Tono, string> = {
   neutro: "text-text",
 };
 
+// Fondo y borde de la tarjeta según el tono: solo los que piden atención o están al día se tiñen.
+const FONDO_CIFRA: Record<Tono, string> = {
+  exito: "border-success-border bg-success-soft/40",
+  aviso: "border-warn-border bg-warn-tint",
+  error: "border-danger-border bg-danger-soft",
+  info: "border-info-border bg-info-soft/40",
+  neutro: "border-border bg-surface",
+};
+
 // Tarjeta de cifra: un número grande con su etiqueta y una nota que dice qué significa o qué hacer.
 // Con `href` toda la tarjeta es un enlace y muestra una flecha.
 export function TarjetaCifra({
@@ -85,9 +94,9 @@ export function TarjetaCifra({
       {nota && <span className="text-small text-text-muted">{nota}</span>}
     </>
   );
-  const clases = "flex h-full flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card";
+  const clases = `flex h-full flex-col gap-1 rounded-card border p-5 shadow-card transition-[border-color,box-shadow] ${FONDO_CIFRA[tono]}`;
   return href ? (
-    <Link href={href} className={`${clases} text-text no-underline hover:border-accent hover:text-text`}>
+    <Link href={href} className={`${clases} text-text no-underline hover:border-accent hover:text-text hover:shadow-pop`}>
       {cuerpo}
     </Link>
   ) : (

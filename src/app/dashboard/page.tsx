@@ -23,6 +23,12 @@ const mesEnCurso = () =>
     .format(new Date())
     .replace(" de ", " ");
 
+// Saludo según la hora en el centro de México.
+const saludo = () => {
+  const hora = Number(new Intl.DateTimeFormat("es-MX", { hour: "numeric", hour12: false, timeZone: "America/Mexico_City" }).format(new Date()));
+  return hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+};
+
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n.toLocaleString("es-MX")} ${varios}`);
 
 const sinAcentos = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -115,8 +121,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <AppShell active="/dashboard">
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Sin despacho"} · Mes en curso: ${mesEnCurso()}`}
-        titulo="Tablero"
-        descripcion="Mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy."
+        titulo={perfil?.nombre ? `${saludo()}, ${perfil.nombre.split(/\s+/)[0]}` : "Tablero"}
+        descripcion="Tu tablero: mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy."
       />
 
       {fallos.length > 0 && (

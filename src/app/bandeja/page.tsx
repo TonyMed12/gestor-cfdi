@@ -263,6 +263,7 @@ export default async function BandejaPage({
             />
           ) : (
             <EstadoVacio
+              tono="exito"
               icono={<IconoCheckCirculo size={22} />}
               titulo="No hay facturas por revisar"
               descripcion="Todo lo que se ha leído ya está aprobado o rechazado. Cuando lleguen facturas nuevas aparecerán aquí."

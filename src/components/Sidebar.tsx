@@ -40,7 +40,10 @@ export function Sidebar({ active }: { active: string }) {
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:pt-5 md:pb-3">
         <Link href={inicioDe(datos?.rol)} className="flex min-h-10 items-center gap-2.5 text-text no-underline hover:text-text">
           <Logo />
-          <span className="text-subtitle font-bold">{NOMBRE_APP}</span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-subtitle font-bold">{NOMBRE_APP}</span>
+            {datos?.despacho && <span className="truncate text-small font-normal text-text-muted">{datos.despacho}</span>}
+          </span>
         </Link>
         <button
           type="button"
