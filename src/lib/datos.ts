@@ -15,8 +15,10 @@ import { categoriaHeredada } from "./clasificacion/herencia";
 import { clasificarConcepto } from "./clasificacion/motor";
 import { seClasifica } from "./clasificacion/naturaleza";
 import type { Herencia } from "./clasificacion/tipos";
-import { faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
+import { criterioParaLaBase, faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
 import { getFacturasConAlerta } from "./alertas-datos";
+import { getLimiteEfectivo } from "./configuracion-datos";
+import { MOTIVOS_DE_PRIORIDAD } from "./prioridad";
 import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
   calcularResumen,
@@ -367,11 +369,10 @@ export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number
 
 type BandejaDeLaBase = {
   total: number; por_regla: number; ids: string[];
-  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean }[];
+  // motivo_alta: por qué es de prioridad alta (supabase/59); sin ese script no viene.
+  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean; motivo_alta?: string | null }[];
 };
 type FilaDePagina = { id: string; alta: boolean; motivo?: string; emisorNuevo: boolean };
-
-const motivoDePrioridad = (sinCategoria: boolean) => (sinCategoria ? "Hay conceptos sin categoría" : undefined);
 
 // Datos completos solo de las facturas de la página (B4), en el orden recibido.
 async function facturasDePagina(
@@ -413,15 +414,15 @@ export async function getFacturasPorRevisar(
     idsConAlerta = (filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id);
   }
   const enLaBase = await supabase.rpc("bandeja_pendientes", {
-    p_filtros: filtrosParaLaBase(filtros, idsConAlerta), p_reglas: reglasParaLaBase(),
+    p_filtros: filtrosParaLaBase(filtros, idsConAlerta),
+    p_reglas: { ...reglasParaLaBase(), criterio: criterioParaLaBase(await getLimiteEfectivo()) },
     p_orden: filtros.orden, p_pagina: paginaPedida, p_por_pagina: POR_PAGINA,
   });
   if (!enLaBase.error) {
     const b = enLaBase.data as BandejaDeLaBase;
     const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
     const enPagina = b.filas.map((f) => ({
-      id: f.id, alta: f.sin_categoria, emisorNuevo: f.emisor_nuevo,
-      motivo: motivoDePrioridad(f.sin_categoria),
+      id: f.id, alta: Boolean(f.motivo_alta), motivo: f.motivo_alta ?? undefined, emisorNuevo: f.emisor_nuevo,
     }));
     return {
       facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor),
@@ -442,7 +443,7 @@ export async function getFacturasPorRevisar(
   let consulta = supabase
     .from("factura")
     .select(
-      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, concepto(clave_prod_serv)${
+      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, estado_sat, concepto(clave_prod_serv)${
         filtros.periodo ? ", periodo!inner(mes_anio)" : ""
       }`,
     )
@@ -468,24 +469,26 @@ export async function getFacturasPorRevisar(
   const soloIds = idsConAlerta ? new Set(idsConAlerta) : null;
   const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
-    tipo_comprobante: string; emitido_en: string; total: string; concepto: { clave_prod_serv: string }[];
+    tipo_comprobante: string; emitido_en: string; total: string; estado_sat: string | null;
+    concepto: { clave_prod_serv: string }[];
   }[]).filter((f) => !soloIds || soloIds.has(f.id));
   const contraparteDe = (f: { relacion: string; rfc_emisor: string; rfc_receptor: string }) =>
     f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor;
 
   // 2) Cuántas facturas (no excluidas) tiene cada cliente con cada contraparte: si es 1, el emisor es nuevo.
   //    Solo se cuentan las contrapartes de las pendientes, no todas las facturas del despacho.
-  const [porClave, porEmisor, conteo] = await Promise.all([
+  const [porClave, porEmisor, conteo, alertas] = await Promise.all([
     mapaClaveCategoria(),
     mapaReglasEmisor(),
     conteoPorContraparte(supabase, ligeras.map((f) => ({ relacion: f.relacion, rfc: contraparteDe(f) }))),
+    getFacturasConAlerta(),
   ]);
 
   const herencias = await getHerencias(supabase, notasPendientes(ligeras), porClave, porEmisor);
 
-  // 3) Prioridad (RF-31) de todas: primero lo que bloquea el resumen, luego lo que conviene mirar.
+  // 3) Prioridad (RF-31) de todas: primero las alertas urgentes, luego lo que bloquea el resumen.
   type Prioridad = {
-    id: string; alta: boolean; motivo?: string; emisorNuevo: boolean; origen?: OrigenClasificacion;
+    id: string; alta: boolean; sinCategoria: boolean; motivo?: string; emisorNuevo: boolean; origen?: OrigenClasificacion;
     fecha: string; total: number;
   };
   const prioridades: Prioridad[] = ligeras.map((f) => {
@@ -499,10 +502,12 @@ export async function getFacturasPorRevisar(
     // Los pagos y traslados no se clasifican: no les falta categoría.
     const sinCategoria = seClasifica(f.tipo_comprobante) && elegidas.some((e) => !e.categoria);
     const emisorNuevo = conteo.get(`${f.cliente_id}|${f.relacion}|${contraparteDe(f)}`) === 1;
+    const motivo = f.estado_sat === "cancelada" ? MOTIVOS_DE_PRIORIDAD.cancelada : alertas.urgentes?.[f.id];
     return {
       id: f.id,
-      alta: sinCategoria,
-      motivo: motivoDePrioridad(sinCategoria),
+      alta: Boolean(motivo),
+      motivo,
+      sinCategoria,
       emisorNuevo,
       origen: origenDeFactura(new Set(elegidas.map((e) => e.origen))),
       fecha: f.emitido_en,
