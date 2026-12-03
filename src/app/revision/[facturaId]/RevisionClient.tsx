@@ -905,7 +905,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       >
         <ul className="m-0 flex flex-col gap-1 pl-5">
           <li>Sale de la clasificación y no entra al resumen del periodo.</li>
-          <li>Se conserva con su motivo: &quot;{motivo.trim()}&quot;.</li>
+          <li>Se conserva con su motivo: &quot;{sinPuntoFinal(motivo)}&quot;.</li>
           <li>Queda en la bitácora con tu nombre.</li>
         </ul>
       </DialogoConfirmacion>
