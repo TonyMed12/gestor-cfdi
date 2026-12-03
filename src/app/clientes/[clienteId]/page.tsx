@@ -8,6 +8,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { AyudaTermino } from "@/components/ui/Ayuda";
 import { BotonEnlace } from "@/components/ui/Boton";
 import { Insignia, InsigniaEstado } from "@/components/ui/Insignia";
+import { EtiquetaConfianza } from "@/components/EtiquetaConfianza";
+import { getConfianzaDeArchivos } from "@/lib/confianza-datos";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
@@ -83,6 +85,7 @@ export default async function ClienteDetallePage({
     antiguos: orden === "antiguos" || undefined,
   };
   const { archivos, pagina: paginaArchivos } = await getArchivos(clienteId, leerPagina(pagina), filtrosArchivos);
+  const confianzas = await getConfianzaDeArchivos(archivos.map((a) => a.id)); // T5
   const resumen = await getResumenCategoriasCliente(clienteId);
   const perfil = await getPerfil();
   const puedeEditar = perfil?.rol === "administrador" || perfil?.rol === "contador";
@@ -225,6 +228,10 @@ export default async function ClienteDetallePage({
                               detalle={
                                 <span className="flex flex-col gap-1">
                                   <span>Recibido el {fechaHoraMx(a.recibidoEn)}</span>
+                                  <EtiquetaConfianza
+                                    info={confianzas.get(a.id)}
+                                    porConfirmar={a.factura?.estadoRevision === "por_confirmar"}
+                                  />
                                   {a.factura && (
                                     <>
                                       <span>

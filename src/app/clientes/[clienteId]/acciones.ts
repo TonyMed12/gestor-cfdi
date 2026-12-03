@@ -22,6 +22,7 @@ import { registrarRechazo, revisarAntesDeGuardar, type OrigenRechazo } from "@/l
 import { resultadoParaCliente } from "@/lib/portal";
 import type { DocumentoLeido } from "@/lib/leer-documento";
 import { guardarLectura } from "@/lib/lectura-guardada";
+import { politicaDelCliente, politicaDelDespacho } from "@/lib/politica-confianza";
 
 type Lectura = { ok: boolean; texto: string };
 
@@ -99,14 +100,32 @@ async function guardarFacturaDePdf(
   }
   // F1: guardar_factura (script 18) no guarda el estado ante el SAT; se guarda aquí con su fecha.
   if (sat) await admin.from("factura").update(camposSat(sat)).eq("archivo_id", archivoId);
-  if (doc) await guardarLectura(admin, archivoId, doc);
+  // T5: solo cuenta como confirmada sola si la factura entró a revisión (no excluida).
+  const sola = Boolean(doc?.confirmadaAuto) && !exclusion;
+  if (doc) await guardarLectura(admin, archivoId, { ...doc, confirmadaAuto: sola });
+  if (sola) await anotarConfirmacionAutomatica(admin, archivoId, clienteId, doc as DocumentoLeido);
   const origen = doc?.origen === "ocr" ? "Leída por OCR" : "Leída de PDF";
-  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? (doc?.porConfirmar ? `${origen} · por confirmar` : origen));
+  const marca = sola ? ` · confirmada automáticamente (${doc?.confianzaMinima} %)` : doc?.porConfirmar ? " · por confirmar" : "";
+  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? `${origen}${marca}`);
   const estadoSat = sat ? ESTADO_SAT[sat].texto : "sin consultar";
   if (exclusion) return { texto: `${origen}, pero excluida: ${exclusion}`, bien: false };
   return doc?.porConfirmar
     ? { texto: `${origen} · SAT: ${estadoSat} · por confirmar: revisa los datos contra el documento`, bien: true }
-    : { texto: `Leída del PDF · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
+    : { texto: `${origen}${marca} · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
+}
+
+// T5 (RF-47): la confirmación automática queda aparte de la de una persona. La escribe el servidor, sin usuario.
+async function anotarConfirmacionAutomatica(admin: SupabaseClient, archivoId: string, clienteId: string, doc: DocumentoLeido) {
+  const [{ data: cliente }, { data: factura }] = await Promise.all([
+    admin.from("clientes").select("despacho_id").eq("id", clienteId).maybeSingle(),
+    admin.from("factura").select("id").eq("archivo_id", archivoId).maybeSingle(),
+  ]);
+  if (!cliente || !factura) return;
+  const { error } = await admin.from("bitacora").insert({
+    accion: "confirmo_automaticamente", despacho_id: cliente.despacho_id, factura_id: factura.id,
+    detalle: { archivo_id: archivoId, cliente_id: clienteId, confianza: doc.confianzaMinima, umbral: doc.umbral },
+  });
+  if (error) console.error("Confirmación automática sin registro en bitácora:", error.message);
 }
 
 async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lectura> {
@@ -651,7 +670,9 @@ export async function subirAEntrada(
     // PDF o imagen: se lee el texto (o se hace OCR local) y se busca el RFC de algún cliente.
     try {
       // E4-E7: PDF con texto, PDF escaneado o imagen (OCR), con la confianza de cada campo.
-      const doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, clase.tipo === "pdf" ? "pdf" : "imagen");
+      const doc = await (await import("@/lib/leer-documento")).leerDocumento(
+        bytes, clase.tipo === "pdf" ? "pdf" : "imagen", await politicaDelDespacho(admin, yo.despacho_id),
+      );
       {
         const leidoPdf = doc.cfdi;
         if (leidoPdf) {
@@ -850,7 +871,9 @@ export async function procesarDocumentoArchivo(archivoId: string): Promise<{ ok:
   let doc: DocumentoLeido | undefined;
   try {
     // E4-E7: PDF con texto, PDF escaneado o foto (OCR), con la confianza de cada campo.
-    doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, archivo.tipo);
+    doc = await (await import("@/lib/leer-documento")).leerDocumento(
+      bytes, archivo.tipo, await politicaDelCliente(admin, archivo.cliente_id),
+    );
     const leido = doc.cfdi;
     if (leido) {
       const rfc = cliente.rfc.toUpperCase();
@@ -895,7 +918,7 @@ export async function guardarAdjuntoDeCorreo(
     let doc: DocumentoLeido | undefined;
     try {
       // E4-E6: misma lectura que la bandeja (varios diseños, escaneos por OCR, confianza por campo).
-      doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, "pdf");
+      doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, "pdf", await politicaDelCliente(admin, cliente.id));
       leido = doc.cfdi;
     } catch {
       // si no se pudo leer como factura, queda como documento para revisar

@@ -114,7 +114,7 @@ export const lecturaParaMostrar = cache(async (
           if (doc?.cfdi) {
             lectura = {
               origen: "texto", campos: doc.campos, calidad: null, aviso: null, porConfirmar: null,
-              confirmadaPor: null, confirmadaEn: null, leidoEn: "",
+              confirmadaPor: null, confirmadaEn: null, leidoEn: "", confirmadaAuto: false,
             };
           }
         }

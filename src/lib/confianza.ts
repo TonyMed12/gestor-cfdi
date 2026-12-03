@@ -150,3 +150,49 @@ export const ETIQUETA_CAMPO: Record<CampoLectura, string> = {
 export function camposBajos(campos: CamposLectura): CampoLectura[] {
   return (Object.keys(campos) as CampoLectura[]).filter((c) => esBaja(campos[c]));
 }
+
+// ---------- T5: confirmación automática de la lectura ----------
+// Confirmar es dar por buena la LECTURA; la clasificación la sigue aprobando el contador (RN-05).
+
+export type PoliticaConfirmacion = { auto: boolean; umbral: number };
+export const POLITICA_POR_OMISION: PoliticaConfirmacion = { auto: false, umbral: 90 };
+
+export const CAMPOS_CLAVE = ["uuid_fiscal", "rfc_emisor", "rfc_receptor", "emitido_en", "total"] as const;
+
+const confianzaDe = (c: CampoConfianza | undefined) => (!c ? 0 : c.corregido ? 100 : c.pendiente ? 0 : c.confianza);
+
+// La menor confianza de los campos clave. null: no hay ningún campo leído.
+export function confianzaMinima(campos: CamposLectura): number | null {
+  if (!CAMPOS_CLAVE.some((c) => campos[c])) return null;
+  return Math.min(...CAMPOS_CLAVE.map((c) => confianzaDe(campos[c])));
+}
+
+// Con el interruptor apagado, toda lectura de PDF o foto queda por confirmar (con el motivo que ya hubiera).
+// Encendido, se confirma sola solo si los campos clave llegan al umbral, no falta ningún campo y la imagen sirve.
+export function decidirConfirmacion(
+  politica: PoliticaConfirmacion,
+  lectura: { campos: CamposLectura; pendientes: string[]; calidadSuficiente: boolean; motivoPrevio: string | null },
+): { porConfirmar: string | null; automatica: boolean } {
+  if (!politica.auto) {
+    return {
+      porConfirmar: lectura.motivoPrevio ?? "La confirmación automática está apagada: compara los datos con el documento",
+      automatica: false,
+    };
+  }
+  const motivos: string[] = [];
+  const bajos = CAMPOS_CLAVE.filter((c) => confianzaDe(lectura.campos[c]) < politica.umbral);
+  if (bajos.length > 0) {
+    motivos.push(`Por debajo del ${politica.umbral} %: ${bajos.map((c) => `${ETIQUETA_CAMPO[c]} (${confianzaDe(lectura.campos[c])} %)`).join(", ")}`);
+  }
+  if (lectura.pendientes.length > 0) motivos.push(`No se pudo leer: ${lectura.pendientes.join(", ")}`);
+  if (!lectura.calidadSuficiente) motivos.push("La calidad de la imagen no es suficiente");
+  return motivos.length > 0
+    ? { porConfirmar: motivos.join(". "), automatica: false }
+    : { porConfirmar: null, automatica: true };
+}
+
+// Lo que se muestra junto a un archivo o una factura leída de PDF o imagen.
+export function textoConfianza(minima: number | null, automatica: boolean): string | null {
+  if (minima === null) return automatica ? "Confirmada automáticamente" : null;
+  return automatica ? `Confirmada automáticamente (${minima} %)` : `Confianza de la lectura: ${minima} %`;
+}

@@ -33,6 +33,8 @@ import { avisoLista69b } from "@/lib/lista-69b";
 import { faltaTipoCambio } from "@/lib/tipo-cambio";
 import type { Factura, OrigenClasificacion } from "@/lib/types";
 import { AlertasFila } from "./AlertasFila";
+import { EtiquetaConfianza } from "@/components/EtiquetaConfianza";
+import { getConfianzaDeArchivos } from "@/lib/confianza-datos";
 import { VistaRapida } from "./VistaRapida";
 import { dinero, equivalenteEnPesos } from "@/lib/formato";
 
@@ -128,6 +130,8 @@ export default async function BandejaPage({
   // Solo administrador y contador aprueban (RN-05); el auxiliar ve la bandeja sin casillas.
   const puedeDecidir = perfil?.rol === "administrador" || perfil?.rol === "contador";
   const { facturas, porRegla } = bandeja;
+  // T5: confianza de las lecturas de PDF o foto de esta página.
+  const confianzas = await getConfianzaDeArchivos(facturas.filter((f) => f.fuente === "pdf").map((f) => f.archivoId as string));
   // C9: de las facturas de esta página, las PPD que no tienen complemento de pago.
   const sinComplemento = await idsPpdSinComplemento(facturas.map((f) => f.id));
   // I3: alertas (monto atípico, repetida con otro UUID, efectivo sobre el límite) de las facturas de esta página.
@@ -334,6 +338,9 @@ export default async function BandejaPage({
                           </span>
                         )}
                       </div>
+                      {f.fuente === "pdf" && (
+                        <EtiquetaConfianza info={confianzas.get(f.archivoId as string)} porConfirmar={f.estadoRevision === "por_confirmar"} />
+                      )}
                       <AlertasFila
                         alertas={alertas.get(f.id)}
                         aviso69b={en69b.get(f.emisorRfc)}

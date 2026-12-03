@@ -184,6 +184,7 @@ const ACCIONES = {
   },
   "src/app/clientes/[clienteId]/faltantes/acciones.ts": { registrarAviso: "decisor" }, // I2
   "src/app/configuracion/acciones.ts": { // I3 y F3
+    guardarConfianza: "administrador", // T5
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5

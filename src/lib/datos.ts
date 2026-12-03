@@ -93,11 +93,13 @@ export type ArchivoCliente = {
     total: string;
     moneda: string;
     estadoSat: string | null;
+    estadoRevision: string;
   } | null;
 };
 
 type FilaFactura = {
   estado_sat: string | null;
+  estado_revision: string;
   uuid_fiscal: string;
   rfc_emisor: string;
   nombre_emisor: string | null;
@@ -132,7 +134,7 @@ export async function getArchivos(
   let consulta = supabase
     .from("archivo")
     .select(
-      "id, tipo, estado, ruta_original, recibido_en, motivo_error, factura(uuid_fiscal, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, total, moneda, estado_sat)",
+      "id, tipo, estado, ruta_original, recibido_en, motivo_error, factura(uuid_fiscal, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, total, moneda, estado_sat, estado_revision)",
       { count: "exact" },
     )
     .eq("cliente_id", clienteId);
@@ -169,6 +171,7 @@ const aArchivos = (data: FilaArchivo[]): ArchivoCliente[] => {
         total: f.total,
         moneda: f.moneda,
         estadoSat: f.estado_sat,
+        estadoRevision: f.estado_revision,
       },
     };
   });
@@ -231,10 +234,11 @@ export async function getCliente(id: string): Promise<Cliente | undefined> {
 
 // Facturas leídas de la base, con sus conceptos e impuestos (RLS limita a tu despacho).
 const SELECCION_FACTURA =
-  "id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
+  "id, archivo_id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
 
 type FilaFacturaCompleta = {
   id: string;
+  archivo_id: string;
   cliente_id: string;
   uuid_fiscal: string;
   tipo_comprobante: string;
@@ -277,6 +281,7 @@ type FilaFacturaCompleta = {
 // shortcut: prioridad fija en "normal" y sin sugerencia de IA; se llenan con S3-05 y S3-06.
 const aFactura = (f: FilaFacturaCompleta): Factura => ({
   id: f.id,
+  archivoId: f.archivo_id,
   clienteId: f.cliente_id,
   uuidFiscal: f.uuid_fiscal,
   tipoComprobante: f.tipo_comprobante as Factura["tipoComprobante"],

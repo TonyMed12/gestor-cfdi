@@ -1,6 +1,7 @@
 // Configuración del despacho (I3) y lista 69-B (F3): lectura desde la base, con la sesión de la persona (RLS).
 // Si falta ejecutar los scripts 36 o 37, se usan los valores por defecto en lugar de romper la bandeja.
 import { CRITERIO_ANOMALIAS } from "./anomalias";
+import { POLITICA_POR_OMISION, type PoliticaConfirmacion } from "./confianza";
 import type { Coincidencia69b } from "./lista-69b";
 import { supabaseServidor } from "./supabase-servidor";
 
@@ -10,6 +11,13 @@ export async function getLimiteEfectivo(): Promise<number> {
   const { data, error } = await supabase.from("configuracion_despacho").select("limite_efectivo").maybeSingle();
   const limite = Number(data?.limite_efectivo);
   return error || !data || !Number.isFinite(limite) || limite <= 0 ? CRITERIO_ANOMALIAS.limiteEfectivoPorDefecto : limite;
+}
+
+// T5: política de confirmación del despacho de quien está en sesión (apagada por omisión).
+export async function getPoliticaConfirmacion(): Promise<PoliticaConfirmacion> {
+  const supabase = await supabaseServidor();
+  const { data, error } = await supabase.from("configuracion_despacho").select("confirmar_auto, umbral_confianza").maybeSingle();
+  return error || !data ? POLITICA_POR_OMISION : { auto: data.confirmar_auto === true, umbral: data.umbral_confianza };
 }
 
 export type ResumenLista69b = { contribuyentes: number; fechaLista: string; importadaEn: string };

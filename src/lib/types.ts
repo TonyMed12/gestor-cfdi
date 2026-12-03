@@ -62,6 +62,7 @@ export interface Sugerencia {
 
 export interface Factura {
   id: string;
+  archivoId?: string; // T5: para mostrar la confianza de la lectura
   clienteId: string;
   uuidFiscal: string;
   tipoComprobante: "I" | "E" | "T" | "P" | "N";

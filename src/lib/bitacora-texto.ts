@@ -17,6 +17,7 @@ export const ACCIONES: Record<string, string> = {
   cambio_rol: "Cambió el rol de una persona", // T3
   asigno_archivo: "Asignó un archivo sin cliente", // T4
   descarto_archivo: "Descartó un archivo sin cliente", // T4
+  confirmo_automaticamente: "Confirmación automática", // T5
 };
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
@@ -65,6 +66,13 @@ export function describirDetalle(
     return `${String(detalle.archivo ?? "Archivo")}${cliente ? ` → ${cliente}` : ""}${typeof detalle.resultado === "string" ? ` · ${detalle.resultado}` : ""}`;
   }
   if (accion === "descarto_archivo") return `${String(detalle.archivo ?? "Archivo")} · Motivo: ${String(detalle.motivo ?? "sin dato")}`;
+  // T5: confirmación automática y su interruptor.
+  if (accion === "confirmo_automaticamente") {
+    return `El sistema confirmó la lectura${de}${typeof detalle.confianza === "number" ? ` con ${detalle.confianza} % de confianza` : ""}${typeof detalle.umbral === "number" ? ` (mínimo ${detalle.umbral} %)` : ""}`;
+  }
+  if (accion === "configuro" && detalle.tipo === "confianza") {
+    return `Confirmación automática ${detalle.auto === true ? "encendida" : "apagada"} · confianza mínima ${String(detalle.umbral)} %`;
+  }
   // I3 y F3: cambios en /configuracion.
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {
     const pesos = (v: unknown) => (typeof v === "number" ? `$${v.toLocaleString("es-MX", { minimumFractionDigits: 2 })}` : null);

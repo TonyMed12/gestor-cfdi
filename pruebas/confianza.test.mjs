@@ -2,7 +2,7 @@
 // Sin base ni OCR. La corrección en la base se prueba en pruebas/correccion-lectura.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { camposBajos, confianzaDeTexto, CONFIANZA_MINIMA, esBaja, evaluarCampos } from "../src/lib/confianza.ts";
+import { camposBajos, confianzaDeTexto, CONFIANZA_MINIMA, esBaja, evaluarCampos, confianzaMinima, decidirConfirmacion, textoConfianza } from "../src/lib/confianza.ts";
 import {
   CAMPOS_CORREGIBLES, esCorregible, mensajeErrorCorreccion, normalizarCorreccion, valorParaEditar,
 } from "../src/lib/correccion-lectura.ts";
@@ -140,4 +140,35 @@ test("M3: sin medición con escaneos reales, toda lectura por OCR queda por conf
   assert.deepEqual(camposBajoUmbral({ uuid: 0.93, rfc: 0.97, total: 0.95 }), ["uuid"]);
   assert.match(motivoPorConfirmar({ uuid: 0.93, rfc: 0.97, total: 0.95 }), /UUID bajo el 95 %/);
   assert.equal(motivoPorConfirmar({ uuid: 0.99, rfc: 0.97, total: 0.95 }), null);
+});
+
+// ---------- T5: confirmación automática ----------
+const clave = (confianza) => Object.fromEntries(
+  ["uuid_fiscal", "rfc_emisor", "rfc_receptor", "emitido_en", "total"].map((c) => [c, { valor: "x", confianza }]),
+);
+const lecturaT5 = (campos, mas = {}) => ({ campos, pendientes: [], calidadSuficiente: true, motivoPrevio: null, ...mas });
+
+test("T5: apagado, toda lectura queda por confirmar", () => {
+  const r = decidirConfirmacion({ auto: false, umbral: 90 }, lecturaT5(clave(99)));
+  assert.equal(r.automatica, false);
+  assert.match(r.porConfirmar, /apagada/);
+});
+
+test("T5: encendido, confirma sola desde el umbral exacto y no por debajo", () => {
+  assert.deepEqual(decidirConfirmacion({ auto: true, umbral: 90 }, lecturaT5(clave(90))), { porConfirmar: null, automatica: true });
+  const baja = { ...clave(99), total: { valor: "1", confianza: 80 } };
+  assert.match(decidirConfirmacion({ auto: true, umbral: 90 }, lecturaT5(baja)).porConfirmar, /total \(80 %\)/);
+  assert.equal(decidirConfirmacion({ auto: true, umbral: 100 }, lecturaT5(clave(99))).automatica, false);
+});
+
+test("T5: un campo pendiente o una imagen de mala calidad impiden confirmar sola", () => {
+  const p = { auto: true, umbral: 90 };
+  assert.match(decidirConfirmacion(p, lecturaT5(clave(99), { pendientes: ["subtotal"] })).porConfirmar, /subtotal/);
+  assert.match(decidirConfirmacion(p, lecturaT5(clave(99), { calidadSuficiente: false })).porConfirmar, /calidad/);
+});
+
+test("T5: el porcentaje es el menor de los campos clave", () => {
+  assert.equal(confianzaMinima({ ...clave(99), rfc_emisor: { valor: "x", confianza: 72 } }), 72);
+  assert.equal(confianzaMinima({}), null);
+  assert.equal(textoConfianza(92, true), "Confirmada automáticamente (92 %)");
 });
