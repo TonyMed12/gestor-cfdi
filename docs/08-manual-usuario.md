@@ -15,7 +15,6 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-03 | Verificación en dos pasos, al entrar | «Paso 2 de 2: escribe el código de tu app» |
 | [ ] | C-04 | Tablero | Las cinco cifras, «Qué hacer hoy» y «Pendientes por cliente» con al menos tres clientes |
 | [ ] | C-05 | Clientes y archivos | Las tarjetas de clientes con sus insignias y el botón «Agregar cliente» |
-| [ ] | C-06 | Agregar un cliente | El paso «Aviso de privacidad» con la casilla marcada |
 | [ ] | C-07 | Bandeja de entrada | «Paso 3 de 3: resultado» con un archivo recibido y uno con error, y la tarjeta «Sin cliente» |
 | [ ] | C-08 | Ficha del cliente, «Archivos» | Las pestañas, las tres cifras y la lista con archivos en distintos estados |
 | [ ] | C-09 | Ficha del cliente, «Recibir facturas» | «Subir facturas» en el paso 3, con el resultado de cada archivo |
@@ -51,11 +50,9 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-39 | Clientes asignados | La lista con casillas y la barra «Guardar asignación» |
 | [ ] | C-40 | Configuración del despacho | Las dos tarjetas: efectivo y lista 69-B |
 | [ ] | C-41 | Bitácora | La tabla con registros de varios tipos y «Exportar a CSV» |
-| [ ] | C-42 | Datos de un cliente | «Aviso de privacidad», «Retención de cinco años» y «Exportar todos los datos» |
+| [ ] | C-42 | Datos de un cliente | «Retención de cinco años» y «Exportar todos los datos» |
 | [ ] | C-43 | Datos de un cliente | «Eliminar los datos del cliente», paso «Confirmar» (con un cliente de prueba) |
 | [ ] | C-44 | Clientes eliminados | La tabla «Registro de eliminaciones» |
-| [ ] | C-45 | Solicitudes ARCO | Las cifras, «Registrar una solicitud» y una solicitud por responder |
-| [ ] | C-46 | Aviso de privacidad | El inicio de la página, con la versión |
 
 ---
 
@@ -81,7 +78,7 @@ Casi todas las pantallas terminan con un recuadro **«Siguiente paso»** (o **«
 
 ## 2. Qué puede hacer cada quien
 
-El menú solo muestra lo que tu rol puede usar. Tu nombre y tu rol aparecen abajo del menú, junto a «Verificación en dos pasos», «Cerrar sesión» y «Aviso de privacidad».
+El menú solo muestra lo que tu rol puede usar. Tu nombre y tu rol aparecen abajo del menú, junto a «Verificación en dos pasos», «Cerrar sesión».
 
 ### Administrador
 
@@ -94,7 +91,6 @@ Puedes hacer todo lo del contador y además:
 - Cambiar la configuración (límite de efectivo, lista 69-B).
 - Consultar y exportar la bitácora.
 - Eliminar los datos de un cliente y consultar el registro de clientes eliminados.
-- Llevar el registro de solicitudes ARCO.
 - Consultar los archivos rechazados por seguridad.
 
 ### Contador
@@ -110,7 +106,7 @@ Ves solo **los clientes que el administrador te asignó**. Tu menú no tiene el 
 - Consultar al SAT, exportar el resumen y cerrar periodos.
 - Descargar la exportación completa de los datos de un cliente (sin la bitácora).
 
-No puedes: crear usuarios, cambiar la configuración, ver la bitácora, eliminar los datos de un cliente ni llevar las solicitudes ARCO.
+No puedes: crear usuarios, cambiar la configuración, ver la bitácora, eliminar los datos de un cliente.
 
 ### Auxiliar
 
@@ -185,14 +181,11 @@ Lo hacen el administrador y el contador. El auxiliar ve «Solo consulta».
 1. En el menú, abre **«Clientes y archivos»**.
 2. Pulsa **«Agregar cliente»** (si aún no hay clientes, el formulario ya está abierto).
 3. **Datos:** escribe la **«Razón social»** (como aparece en sus facturas) y el **«RFC»** (12 o 13 caracteres, sin espacios ni guiones). Pulsa «Siguiente».
-4. **Aviso de privacidad:** marca la casilla que dice que el cliente conoce y aceptó el aviso. Puedes abrirlo con «Ver el aviso de privacidad». Sin esa casilla no se puede continuar. Queda registrada la versión aceptada, tu nombre y la fecha.
-5. Pulsa **«Agregar cliente»**.
+4. Pulsa **«Agregar cliente»**.
 
 Al terminar verás **«Se agregó a …»** y dos botones: **«Subir sus facturas»** (te lleva a su ficha, pestaña «Recibir facturas») y **«Agregar otro cliente»**.
 
 > **Captura pendiente (C-05):** «Clientes y archivos» con las tarjetas de clientes, sus insignias («Al día», «por revisar», «con error») y el botón «Agregar cliente».
-
-> **Captura pendiente (C-06):** «Agregar un cliente», paso «Aviso de privacidad», con el cliente y su RFC arriba y la casilla marcada.
 
 | Mensaje | Qué hacer |
 |---|---|
@@ -839,11 +832,10 @@ La bitácora no tiene buscador ni filtros: para encontrar algo de hace tiempo, e
 
 Se entra desde la ficha del cliente: pestaña **«Ajustes y datos»**, tarjeta «Exportar o eliminar sus datos», botón **«Ir a los datos del cliente»**.
 
-> **Captura pendiente (C-42):** «Datos de …» con las tarjetas «Aviso de privacidad», «Retención de cinco años» y «Exportar todos los datos».
+> **Captura pendiente (C-42):** «Datos de …» con las tarjetas «Retención de cinco años» y «Exportar todos los datos».
 
 ### 18.1 Qué muestra
 
-- **«Aviso de privacidad»:** qué versión aceptó el cliente, cuándo y quién lo registró. Si dice «Aceptó una versión anterior» o «Sin aceptación registrada», hay que pedirle la aceptación de nuevo.
 - **«Retención de cinco años»:** por año de emisión, cuántas facturas hay y hasta cuándo hay que conservarlas. Cada factura se conserva cinco años contados desde el 30 de abril del año siguiente al de su emisión (una factura de 2026 se conserva hasta el 30 de abril de 2032).
 
 ### 18.2 Exportar todo (administrador y contador)
@@ -875,50 +867,7 @@ Menú **«Clientes eliminados»**: el registro de cada eliminación, con el clie
 
 ---
 
-## 19. Solicitudes ARCO (administrador)
-
-Toda persona puede pedir **A**cceso a sus datos personales, su **R**ectificación, su **C**ancelación (que se borren) u **O**ponerse a que se usen. El despacho tiene **20 días hábiles** para responder. El procedimiento completo está en [40-procedimiento-arco.md](40-procedimiento-arco.md).
-
-> **Borrador.** El aviso de privacidad y este procedimiento están pendientes de revisión legal por el despacho; mientras tanto la página del aviso lo dice: «Borrador pendiente de revisión legal».
-
-### 19.1 Registrar una solicitud
-
-1. Menú **«Solicitudes ARCO»**, tarjeta **«Registrar una solicitud»**. Anótala el mismo día en que llega.
-2. Llena: **«Titular»**, **«Medio para responderle»**, **«Derecho que ejerce»**, **«Recibida el»**, **«Cliente relacionado»** (si aplica) y **«Qué pide»**.
-3. Pulsa **«Registrar solicitud»**.
-
-La fecha límite se calcula sola. Los documentos de identidad **no** se suben a la aplicación: van en el expediente del despacho. La fecha de recepción, la fecha límite y el derecho no se pueden cambiar después.
-
-> **Captura pendiente (C-45):** «Solicitudes ARCO» con las cifras, «Registrar una solicitud» y una solicitud en «Solicitudes por responder».
-
-### 19.2 Dar seguimiento y responder
-
-Cada solicitud abierta aparece en **«Solicitudes por responder»** con su estado y su plazo («Faltan N día(s) hábil(es)», «Vence hoy», «Vencida hace …»). La pantalla avisa cuando faltan 5 días hábiles o menos.
-
-1. En «Avance y respuesta», mientras la atiendes pon el **«Estado»** en «En proceso», anota lo que vas a responder en «Notas de la respuesta» y pulsa **«Guardar avance»**.
-2. Cuando ya le respondiste al titular (por el medio que indicó, fuera de la aplicación): elige **«Resuelta: procedente»** o **«Resuelta: improcedente»**, pon la fecha en **«Respondida el»** y escribe **«Qué se respondió al titular»**.
-3. Pulsa **«Resolver la solicitud»** y confirma con **«Sí, resolver la solicitud»**.
-
-**Una solicitud resuelta ya no se puede cambiar ni borrar:** queda como constancia en «Solicitudes resueltas».
-
-Cómo se atiende cada derecho con la aplicación:
-
-| Derecho | Qué hacer |
-|---|---|
-| Acceso | Entregar la exportación completa del cliente (capítulo 18.2) |
-| Rectificación | Corregir la razón social en la ficha («Ajustes y datos»). Los datos de una factura no se alteran: son los del comprobante fiscal |
-| Cancelación | Eliminar los datos (capítulo 18.3), respetando la retención de cinco años |
-| Oposición | Lo decide el despacho; se anota en la resolución |
-
-### 19.3 Aviso de privacidad
-
-**«Aviso de privacidad»**, abajo del menú y en las páginas públicas, abre el aviso con los datos del despacho y su versión. No pide cuenta: también lo ve el cliente desde su enlace de envío.
-
-> **Captura pendiente (C-46):** página «Aviso de privacidad», el inicio, con el nombre del despacho y la versión.
-
----
-
-## 20. Glosario
+## 19. Glosario
 
 | Término | Qué es |
 |---|---|
@@ -949,7 +898,6 @@ Cómo se atiende cada derecho con la aplicación:
 | **Repositorio** | El lugar donde se guardan los archivos de un cliente, separado del de los demás |
 | **Bitácora** | El registro, que no se puede modificar, de quién hizo cada acción y cuándo |
 | **Verificación en dos pasos** | Entrar con la contraseña y, además, con un código de una app del teléfono |
-| **ARCO** | Derechos de Acceso, Rectificación, Cancelación y Oposición sobre los datos personales |
 
 ---
 

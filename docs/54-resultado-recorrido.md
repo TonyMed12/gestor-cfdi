@@ -1,0 +1,45 @@
+# Resultado de las tareas pendientes (documento 53)
+
+Fecha: 2 de diciembre de 2026. Rama `tareas-pendientes`. No se ha hecho ningún push.
+
+## 1. Antes de usarlo
+
+Ejecutar en Supabase, **en orden**, los scripts `44` a `49` de `supabase/`. El 44 y el 48 van solos (sin `begin`/`commit`). El proyecto de Supabase es compartido: avisar al equipo.
+
+## 2. Recorrido en pantalla (T1): no se hizo
+
+El recorrido completo necesita iniciar sesión y los scripts ejecutados. La tabla queda para llenarse.
+
+| Paso | Resultado (bien / falla / confunde) | Pantalla | Qué pasó |
+|---|---|---|---|
+| *(pendiente)* | | | |
+
+## 3. Estado por tarea
+
+| Tarea | Estado | Qué falta comprobar |
+|---|---|---|
+| T3 restablecer contraseña y cambiar rol | Hecha, por probar | En pantalla |
+| T4 archivos sin cliente | Hecha, por probar | En pantalla. Se permite asignar un documento en el que no se reconoció ningún RFC |
+| T5 confirmación automática | Hecha, por probar | Ver nota 1 |
+| T8 correo y teléfono del cliente | Hecha, por probar | En pantalla |
+| T9 atajos de teclado | Hecha, por probar | Cronometrar una revisión (menos de 15 s) |
+| T10 nombres unificados | Hecha, por probar | Revisión visual |
+| T11 mensajes sin términos técnicos | Hecha, por probar | Los nombres de scripts siguen solo en comentarios del código |
+| T12 dependencias | Hecha | `npm audit`: 0 vulnerabilidades |
+| T13 búsqueda por folio | Parcial | Mide menos de 2 s y los casos en pantalla. El mínimo de un fragmento sigue en 4 caracteres |
+| T14 documentación | Hecha en parte | Capturas y repaso de texto del manual; el script 40 y `backlog-scrum.md` conservan menciones históricas |
+| T15 bitácora | Hecha, por probar | Con filtro de cliente o texto, se filtra en el servidor de la aplicación |
+| T16 categorías | Parcial | Ver nota 2 |
+| T19 más de 1000 pendientes | Parcial | Se leen por tandas de 1000; el orden y la página no se calculan en la base, y no se generó la prueba con 1500 ni se midió el tiempo |
+| T21 ofrecer regla por emisor | Hecha, por probar | Solo en facturas recibidas y cuando la corrección va a una sola categoría del despacho |
+| T1 recorrido, T2 ensayo, T7 lista 69-B, T20 capturas | No hechas | Requieren a una persona (sesión, cronómetro, permiso de descarga, capturas) |
+| T17, T18, T22, T23, T24, T25 | No hechas | Quedaron fuera por tiempo. T25 es opcional |
+| O1–O7 e IA | No tocadas | No correspondían |
+
+## 4. Notas para quien revisa
+
+1. **T5, contradicción en el documento:** dice que con el interruptor apagado el resultado es idéntico al de antes, y también que apagado todo lo que no es XML va a «Por confirmar». Se siguió el criterio de aceptación: **con el interruptor apagado, todo PDF o foto queda «Por confirmar»**, aunque antes un PDF con buen texto pasaba a «Por revisar».
+2. **T16:** una categoría usada por facturas aprobadas o de meses cerrados **no se puede borrar** (así esas facturas no cambian). Las demás en uso piden categoría de destino.
+3. T3: una persona no puede restablecer su propia contraseña desde «Usuarios».
+4. Commits: desde T8 se agrupan varias tareas por commit para ir más rápido; el documento pedía uno por tarea.
+5. Los documentos `estado-de-requisitos.pdf` y `lista-completa-pendientes.pdf` que cita el documento 53 no están en el repositorio.

@@ -32,6 +32,7 @@ La historia que se cuenta es la de la sección 0 del documento 14: el despacho *
   - `4-factura.pdf`: un PDF con texto de una factura, de menos de 4 MB.
   - `5-escaneo.jpg`: una foto legible de una factura, de menos de 4 MB (solo si se va a mostrar el OCR).
 - [ ] Un periodo anterior (septiembre de 2026) **cerrado**, para mostrar el candado.
+- [ ] **Lista 69-B** cargada en Configuración, y en la carpeta DEMO un XML de prueba cuyo emisor esté en ella.
 - [ ] Enlace de envío del cliente generado, con su contraseña anotada.
 - [ ] Capturas de pantalla de cada paso y un video del flujo completo (plan B).
 - [ ] Respaldo de la base de demostración después de prepararla: si un ensayo la ensucia, se restaura.
@@ -62,14 +63,14 @@ Aviso: el estado ante el SAT de facturas inventadas será «no encontrada». Dil
 
 ### 1. El problema y el recorrido (1:30)
 
-- **Se dice:** «Un despacho recibe cada mes cientos de facturas por correo, WhatsApp y USB, y las captura a mano. Este sistema las recibe, las lee, propone su clasificación y arma el resumen del mes. La decisión fiscal siempre es del contador: nada queda firme sin su aprobación.»
+- **Se dice:** «Un despacho recibe cada mes cientos de facturas por WhatsApp y USB, y las captura a mano. Este sistema las recibe, las lee, propone su clasificación y arma el resumen del mes. La decisión fiscal siempre es del contador: nada queda firme sin su aprobación.»
 - **Se muestra:** el tablero, ya con sesión iniciada. Señalar los tres clientes y sus pendientes.
 
 ### 2. Recibir (3:00)
 
 1. Abrir el cliente principal y subir la carpeta `1-lote/` completa. **Decir** mientras carga: «Acepta XML, PDF, imágenes y ZIP».
 2. En el otro navegador, abrir el **enlace de envío**, poner la contraseña y subir un archivo como lo haría el cliente, sin cuenta. **Decir:** «El cliente no ve nada del despacho: solo sube».
-3. Mencionar (sin mostrar, salvo que esté configurado) la entrada por correo y la bandeja de entrada del despacho.
+3. Mencionar la bandeja de entrada del despacho: ahí se asigna o se descarta lo que llegó sin cliente.
 
 ### 3. Leer, validar y repartir (3:00)
 
@@ -77,12 +78,12 @@ Aviso: el estado ante el SAT de facturas inventadas será «no encontrada». Dil
 2. Subir `2-duplicado.xml`: el sistema lo rechaza. **Decir:** «Un folio fiscal existe una sola vez por cliente».
 3. Subir `3-ajeno.xml`: se rechaza con su motivo. **Decir:** «Cada XML se valida contra el esquema oficial del SAT, se revisa que las sumas cuadren y que el RFC sea del cliente; una factura recibida solo va al cliente cuyo RFC es el receptor».
 4. Mostrar la factura **cancelada**: queda fuera de los resúmenes.
-5. Subir `4-factura.pdf` y mostrar los campos leídos con su nivel de confianza. **Decir:** «Si llega el XML, el XML manda sobre el PDF».
+5. En **Configuración** (administrador), mostrar el interruptor de **confirmación automática** y su confianza mínima: apagado, todo PDF o foto queda «Por confirmar». Subir `4-factura.pdf` y mostrar los campos leídos con su nivel de confianza. **Decir:** «Si llega el XML, el XML manda sobre el PDF».
 
 ### 4. Clasificar y aprobar (4:00)
 
 1. Abrir la **bandeja**: ordenada por prioridad. Señalar por qué una está arriba («primera factura de este proveedor» o «conceptos sin categoría»).
-2. Abrir una factura: cada concepto trae su categoría propuesta y de dónde salió (clave asignada, regla por emisor, regla base). **Aprobar.**
+2. Abrir la factura del emisor de la lista 69-B y señalar su aviso. Abrir una factura: cada concepto trae su categoría propuesta y de dónde salió (clave asignada, regla por emisor, regla base). **Aprobar.**
 3. Abrir otra, **corregir** la categoría de un concepto y aprobar. **Decir:** «La corrección queda en el historial y, si quiero, como regla para la próxima».
 4. **Rechazar** una con motivo.
 5. Buscar una factura por un fragmento de su folio fiscal y usar un filtro (por emisor o por monto).
