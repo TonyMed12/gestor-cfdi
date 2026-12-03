@@ -168,8 +168,12 @@ export default async function DetalleArchivoPage({
       alto={620}
     />
   );
+  // La misma regla que al guardar la factura: si el RFC del cliente es el emisor, la emitió; si es el receptor, la recibió.
+  const rfcCliente = cliente.rfc.toUpperCase();
+  const relacion =
+    d?.emisor.rfc?.toUpperCase() === rfcCliente ? "emitida" : d?.receptor.rfc?.toUpperCase() === rfcCliente ? "recibida" : null;
   const leida = d ? (
-    <VistaFactura factura={datosDeDetalle(d, { estadoSat: sat?.estado, fuente: esPdf ? "pdf" : "xml" })} />
+    <VistaFactura factura={datosDeDetalle(d, { estadoSat: sat?.estado, fuente: esPdf ? "pdf" : "xml", relacion })} />
   ) : null;
 
   // --- Historial: lo que pasó con el archivo, en orden, junto con las correcciones y la confirmación de la lectura ---

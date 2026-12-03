@@ -384,10 +384,11 @@ export function datosDeFactura(f: Factura): DatosVistaFactura {
 // Desde detalleCfdi(xml) o detallePdfArchivo(...) (pantalla de detalle del archivo).
 export function datosDeDetalle(
   d: DetalleCfdi,
-  opciones: { estadoSat?: string | null; fuente?: "xml" | "pdf" } = {},
+  opciones: { estadoSat?: string | null; fuente?: "xml" | "pdf"; relacion?: DatosVistaFactura["relacion"] } = {},
 ): DatosVistaFactura {
   return {
     tipo: d.tipo,
+    relacion: opciones.relacion,
     serie: d.serie,
     folio: d.folio,
     uuid: d.uuid,
