@@ -298,6 +298,31 @@ El número es una estimación para orientar el trabajo, no una medición: se act
 
 ---
 
+## 3.4 Propuestas de diseño y experiencia de usuario (por confirmar)
+
+Propuestas de Claude para que el sistema se vea serio, distinguible y sin saturación. **No se aplican con el prompt de la sección 4** hasta que el dueño confirme cuáles quiere; se señala el identificador para pedirlas (por ejemplo «aplicar UX-01, UX-04 y UX-09»). Mismas reglas: tamaños y colores de los tokens, solo modo claro y PC.
+
+| Id | Dónde | Propuesta | Criterio a cumplir |
+|---|---|---|---|
+| UX-01 | Todas las pantallas | **Un solo botón primario** por pantalla o tarjeta; lo demás secundario o sutil. Revisar bandeja, resumen, ficha del cliente y configuración | A primera vista se identifica la acción principal de cada pantalla |
+| UX-02 | `src/components/ui/Insignia.tsx` y su uso | **Paleta de estados única** con guía: verde = correcto, ámbar = atención, rojo = error o bloqueo, azul = información, gris = neutro. Máximo dos insignias por fila | El mismo estado tiene siempre el mismo color y texto en todo el sistema |
+| UX-03 | Tablero y resumen | **Menos saturación:** como máximo cuatro cifras visibles por bloque; el resto plegado. Las ayudas «¿Qué es…?» se reúnen en un solo glosario | Ningún bloque muestra más de cuatro cifras ni más de una ayuda abierta a la vez |
+| UX-04 | Revisión de una factura (`RevisionClient.tsx`) | En escritorio, **dos columnas**: documento a la izquierda y decisión fija a la derecha, con progreso «3 de 16» y acceso a la siguiente. Amplía C-09 | Los tres botones de decisión están siempre visibles sin desplazarse |
+| UX-05 | `src/components/ui/Tabla.tsx` | Encabezado fijo al desplazar, ordenar por columna, selector de filas por página (10, 25, 50) y acciones por fila en un menú «Acciones» como el de usuarios | Una tabla larga conserva su encabezado visible y se puede ordenar |
+| UX-06 | Menú superior | **Búsqueda global** (atajo Ctrl+K) por folio fiscal, RFC, cliente y archivo | Escribir un folio o RFC lleva a la factura o al cliente en menos de 2 segundos |
+| UX-07 | Tablero sin datos | **Primeros pasos** para una persona nueva: dar de alta un cliente, subir una factura, aprobar y cerrar, con el avance marcado | Un despacho vacío muestra los pasos; desaparecen al completarlos |
+| UX-08 | Formularios | Errores **en línea** con foco en el primer campo con error, formatos automáticos (RFC en mayúsculas, importes en pesos) y mensajes que dicen la causa y qué hacer | Ningún error aparece solo arriba ni sin decir cómo corregirlo |
+| UX-09 | Acciones por rol | Lo que un rol no puede hacer aparece **deshabilitado con su explicación** («Solo el administrador o el contador pueden aprobar») en lugar de desaparecer o fallar | Un auxiliar ve por qué no puede aprobar |
+| UX-10 | Descartar archivo, borrar regla | **Deshacer** durante 10 segundos tras acciones reversibles, sin cambiar las confirmaciones de aprobar y rechazar (D-04) | Se puede recuperar lo descartado o borrado sin pasar por el historial |
+| UX-11 | Listados con filtros y paginación | Mantener el contenido anterior atenuado mientras carga el siguiente, con un indicador discreto, en vez de parpadear o vaciar la tabla | Paginar no deja la pantalla en blanco |
+| UX-12 | Textos de todo el sistema | **Redacción uniforme:** voz impersonal (D-01), verbos de acción consistentes, mensajes de error con causa y siguiente paso, y un glosario único | Una misma acción se llama igual en botón, diálogo y bitácora |
+| UX-13 | Accesibilidad | Contraste mínimo de 4.5:1 en textos grises, objetivos de al menos 40 px, orden de foco en diálogos y en el menú «Acciones», resultados anunciados con `aria-live` y estados que no dependan solo del color | Se recorre cada pantalla solo con teclado y con lector de pantalla |
+| UX-14 | Exportaciones (`src/lib/pdf-resumen.ts`, `exportar-resumen.ts`) | PDF del resumen con **encabezado del despacho** (nombre, periodo, estado Abierto o Cerrado, fecha y hora de generación) y tablas legibles | El PDF se entiende impreso sin abrir el sistema |
+| UX-15 | `/guia-diseno` | Mantenerla como **fuente única** de componentes y agregar una lista de comprobación por pantalla antes de entregar; unificar el esqueleto de carga duplicado | Cada pantalla nueva pasa la lista de comprobación |
+| UX-16 | Movimiento | Transiciones sobrias de 150 a 200 ms, sin rebotes en pantallas internas; el inicio de sesión conserva su escena | Ninguna animación distrae del trabajo; con «reducir movimiento» no hay ninguna |
+
+---
+
 ## 4. Prompt para aplicar todo al final (listo para entregar)
 
 > Eres un desarrollador que continúa un proyecto existente: lector y clasificador de facturas (CFDI) para despachos contables en México (Next.js 16, React 19, TypeScript, Tailwind 4, Supabase). Trabajas sobre `main` actualizado, en una rama `diseno/observaciones`, con **un commit por observación** y **sin coautoría** (`Co-Authored-By`) en ningún commit. No hagas `push`.
