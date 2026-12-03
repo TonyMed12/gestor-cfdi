@@ -155,9 +155,14 @@ Niveles de automatización:
 | C-12 | Resultado de rechazar (`RevisionClient.tsx`) y «Excluidas del resumen» (`src/app/resumen/page.tsx`) | El motivo sale con doble punto («…flujo..») y, en el resumen, la frase «Excluida del resumen: motivo» aparece repetida | Quitar el punto sobrante y mostrar el motivo una sola vez | El motivo aparece una vez y sin puntuación duplicada |
 | C-13 | Aprobar y rechazar (`RevisionClient.tsx`) | **Probado en pantalla con 3 facturas de Prueba 1:** aprobar (con diálogo), corregir y aprobar (con regla ofrecida y creada), y rechazar (con motivo y diálogo) funcionan; el resumen de octubre dio gastos 4,800, deducibles 4,000 e IVA acreditable 640, como se esperaba. El atajo `R` no abrió el motivo en la prueba automática; falta probar los atajos con teclado real | Probar `A`, `C`, `R`, `N` y `?` con teclado físico | Cada atajo hace lo indicado y no actúa dentro de campos de texto |
 
-| C-14 | Pantalla de revisión de una factura aprobada (`src/app/revision/[facturaId]/RevisionClient.tsx`) | Con el periodo ya cerrado, la factura solo dice «Clasificación aprobada… ya cuenta en el resumen de octubre 2026». No avisa que el periodo está **cerrado** ni cómo cambiarla (el diálogo de cierre promete que cambiarla «pedirá un motivo», pero no aparece ninguna acción para hacerlo) | Mostrar «Periodo cerrado el 2 dic 2026» en la factura y ofrecer «Cambiar con motivo» solo a administrador y contador, con el campo de motivo obligatorio (mínimo 5 caracteres), como exige el script 22 | La factura de un periodo cerrado muestra el candado y la acción de cambio con motivo; sin motivo no se guarda; el cambio queda en la bitácora |
+| C-14 | Pantalla de revisión de una factura **ya aprobada** de un periodo cerrado (`src/app/revision/[facturaId]/RevisionClient.tsx`) | Probado: una factura **pendiente** que llega a un mes cerrado sí muestra «Periodo cerrado: octubre 2026» y pide el «Motivo del cambio» (mínimo 5 letras), correcto. Pero una factura **ya aprobada** de ese mes solo dice «ya cuenta en el resumen»: no avisa que el periodo está cerrado ni ofrece ninguna forma de cambiarla con motivo, aunque el cierre promete que se puede | Mostrar «Periodo cerrado el 2 dic 2026» también en las aprobadas y ofrecer «Cambiar con motivo» a administrador y contador, con el campo de motivo obligatorio (script 22) | Una factura aprobada de un periodo cerrado muestra el candado y la acción de cambio con motivo; sin motivo no se guarda; el cambio queda en la bitácora |
 | C-15 | Bitácora y cierre (`src/lib/bitacora-texto.ts`, acción `cerro_periodo`) | La bitácora dice «Octubre 2026 de Prueba 1 · 3 facturas», pero el cierre dice que el resumen quedó fijo con **2** facturas incluidas (la tercera está excluida) | Escribir «2 incluidas y 1 excluida» (o el desglose) en el detalle del cierre y de la exportación | El número de facturas de la bitácora coincide con el del resumen cerrado |
 | C-16 | Filtro «Acción» de la bitácora (`src/app/bitacora/page.tsx`) | Aparece «Corrigió o rechazó» en el filtro, aunque los registros ya dicen «Corrigió la clasificación» y «Rechazó una factura» | Separar el filtro en «Corrigió la clasificación» y «Rechazó una factura» (y que «Confirmación automática» no caiga ahí) | Cada opción del filtro coincide con el texto de los registros que devuelve |
+
+| C-17 | Resultado de la subida en la bandeja de entrada (`src/app/entrada/page.tsx` y `src/components/SubidorXml.tsx`) | **Probado:** un XML de un RFC que no es de ningún cliente queda en «Sin cliente», pero el resultado lo marca como «Error», dice «1 no se pudo recibir» y pide «vuelve a intentarlo». No es un error: el archivo se recibió y está esperando que se le asigne cliente | Tratarlo como «Recibido, sin cliente» (tono aviso, no error), contarlo como recibido y llevar a «Asignar a un cliente» en lugar de pedir reintentar | Un archivo sin cliente no se cuenta como fallido ni como error; el mensaje dice qué hacer a continuación |
+| C-18 | Resumen de un periodo cerrado (`src/app/resumen/page.tsx`) | **Probado:** una factura que llega después del cierre aparece bien en «Excluidas del resumen» como «Pendiente de aprobar» y el resumen cerrado no cambia, pero el encabezado no avisa que **llegó una factura nueva a un mes ya cerrado** | Agregar un aviso «Llegó 1 factura después del cierre» con enlace a revisarla | El aviso aparece cuando hay facturas pendientes en un periodo cerrado y desaparece al decidirlas |
+
+**Probado sin observaciones (T4 y cierre):** el reparto automático por RFC (un XML con el RFC de Prueba 1 llegó solo a su repositorio); asignar un archivo sin cliente a un cliente equivocado se rechaza con un mensaje claro («El RFC del cliente (…) no es el emisor (…) ni el receptor (…) de la factura»); descartar pide un motivo de 3 a 300 caracteres y deja el archivo en «Descartados (1)», sin borrarlo.
 
 ---
 
@@ -174,13 +179,31 @@ Niveles de automatización:
 | Cierre del periodo | Probado | Asistente de 4 pasos (consulta al SAT, pendientes, copia opcional, cierre); octubre de Prueba 1 quedó **Cerrado** (C-14, C-15) |
 | Bitácora | Probado | Filtros y registros de subida, aprobación, corrección, regla, rechazo, cierre y exportación (C-15, C-16) |
 | Exportar | Parcial | Hay un registro de exportación a PDF hecho por el dueño; falta revisar el contenido y probar Excel y CSV |
-| Bandeja de entrada y «sin cliente» (T4) | Pendiente | Asignar y descartar un archivo |
+| Bandeja de entrada y «sin cliente» (T4) | Probado | Reparto por RFC, asignar con RFC equivocado (rechazo claro) y descartar con motivo (C-17) |
+| Factura que llega a un periodo cerrado (RN-07) | Probado | Pide motivo para decidir; el resumen cerrado no cambia (C-14, C-18) |
 | Configuración (T5 y T7) | Pendiente | Interruptor de confianza y carga de la lista 69-B |
 | Categorías (T16) | Pendiente | Editar y borrar |
 | Roles auxiliar y cliente | Pendiente | Que cada uno vea solo lo suyo |
 | Enlace del cliente y portal | Pendiente | Generar enlace, subir con contraseña |
 | Verificación en dos pasos | Pendiente | Alta y reto con una cuenta real (requiere TOTP activo en Supabase) |
 | Atajos de teclado | Pendiente | Probar con teclado físico |
+
+---
+
+## 3.2 Cobertura estimada (2 de diciembre, noche)
+
+Alcance: **76 requisitos** (los 83 del documento menos 7 omitidos por decisión: IA y privacidad).
+
+| Medida | Cantidad | Porcentaje | Qué significa |
+|---|---|---|---|
+| Construido (código y pruebas automáticas) | 76 de 76 | ≈ 100 % | Todo lo del alcance existe en el código |
+| Listo de punta a punta | 66 de 76 | ≈ 87 % | Quedan 10 que dependen de operación real: correo (RF-03), cargar la lista 69-B (RF-24) y las mediciones de rendimiento, precisión del OCR, disponibilidad y respaldos (RNF-01, 02, 03, 05, 15, 16, 17 y 07 en su parte de respaldo) |
+| **Probado en pantalla con datos reales** | ≈ 33 de 76 | **≈ 43 %** | Cuenta completos los verificados y la mitad de los verificados en parte |
+| Medido en el despliegue real | 0 de 8 | 0 % | Aún no se mide rendimiento, precisión ni respaldos fuera de pruebas locales |
+
+Por flujo: el recorrido principal con XML, desde subir hasta cerrar el periodo y la bitácora, está probado de principio a fin. **Sin probar todavía:** PDF y foto (OCR y confirmación automática), ZIP, duplicados, enlace del cliente y portal, roles de auxiliar y cliente, dos pasos, configuración y lista 69-B, categorías y claves, exportar a Excel y CSV, y las alertas reales (monto atípico, repetida, efectivo).
+
+El número es una estimación para orientar el trabajo, no una medición: se actualiza al terminar cada paso del recorrido.
 
 ---
 

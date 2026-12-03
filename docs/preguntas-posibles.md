@@ -192,4 +192,10 @@ No: todas deben estar aprobadas o rechazadas, y ninguna por confirmar.
 **¿Qué se anota en la bitácora?**
 Cada subida, aprobación, corrección (con cuántos conceptos), rechazo (con su motivo), regla creada o borrada, consulta al SAT, exportación, cierre de periodo, cambio de rol, restablecimiento de contraseña y más. Se puede filtrar por persona, acción, cliente, fechas y texto, y exportar a CSV.
 
+**¿Qué pasa si llega una factura de un mes ya cerrado?**
+Llega como pendiente y el resumen cerrado no cambia. Para aprobarla, corregirla o rechazarla hay que escribir un motivo (mínimo 5 letras) que queda en la bitácora con el nombre de quien decide.
+
+**¿Cómo se reparte una factura que llega sin elegir cliente?**
+Por el RFC: si el emisor o el receptor es un cliente del despacho, va a su repositorio. Si no coincide con ninguno, queda en «Sin cliente» hasta que el administrador o el contador la asigne (se comprueba que el RFC corresponda) o la descarte con un motivo; descartar no borra el archivo.
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->
