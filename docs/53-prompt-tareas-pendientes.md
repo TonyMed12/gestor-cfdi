@@ -28,6 +28,7 @@ Eres un desarrollador que continúa un proyecto existente. Lee primero este docu
 - Proyecto escolar, no público: **no hay aviso de privacidad ni solicitudes ARCO** (RNF-12). Ya se quitaron; no los vuelvas a agregar.
 - **La IA está pospuesta, no descartada**: se integra al final, en la Fase 2 (sección 7). No empieces la Fase 2 sin pedirlo.
 - Las pruebas con cantidades enormes de facturas quedan en segundo plano.
+- **El correo entrante (RF-03) queda pospuesto** y se decide más adelante: no se hace nada de eso por ahora (ni configurarlo, ni el script de simulación, ni elegir servicio). El código y el script 42 ya existen y no se tocan.
 
 ---
 
@@ -36,7 +37,7 @@ Eres un desarrollador que continúa un proyecto existente. Lee primero este docu
 | Orden | Bloque | Tareas |
 |---|---|---|
 | 1 | Probar el flujo en pantalla | T1 |
-| 2 | Lo que falta para que funcione | T3, T4, T5, T6, T7, T8, T9 |
+| 2 | Lo que falta para que funcione | T3, T4, T5, T7, T8, T9 |
 | 3 | Calidad y claridad | T10 a T14 |
 | 4 | Lo de «si hay tiempo» | T15 a T20 |
 | 5 | Brechas contra el documento de requisitos | T21, T22, T23, T24, T25 |
@@ -107,15 +108,6 @@ Las tareas de un bloque pueden hacerse en paralelo si no tocan los mismos archiv
 **Pruebas.** Extender `pruebas/confianza.test.mjs` con la política (apagado, encendido, justo en el umbral, campo pendiente, imagen de mala calidad) y agregar una prueba SQL de las columnas nuevas.
 **Cuidado.** Con la precisión medida del OCR (UUID 72 %, RFC 83 %, total 90 %) casi ninguna foto llegará al 90 %. Es correcto: no bajes el umbral por omisión ni cambies la medición para que «pasen».
 
-### T6. Correo entrante para la demostración
-**Requisitos:** RF-03, RNF-17. **Archivos:** `src/lib/correo.ts`, `src/app/api/correo/entrante/route.ts`, `src/app/clientes/[clienteId]/CorreoEntrante.tsx`, `.env.example`, [42-correo-entrante.md](42-correo-entrante.md).
-**Qué hacer.**
-1. Documentar en `.env.local` y en `docs/42` los valores de ejemplo para desarrollo: `CORREO_ENTRANTE_DOMINIO=facturas.demo.local`, `CORREO_ENTRANTE_SECRETO=` (24 caracteres o más, con el comando de `docs/42` sección 2).
-2. Crear `scripts/simular-correo.mjs`: recibe `--url` (por omisión `http://localhost:3000/api/correo/entrante`), `--secreto`, `--destino` (la dirección del cliente) y una o más rutas de archivo; arma el JSON del formato genérico (`docs/42` sección 5), codifica los adjuntos en base64 y lo envía con la cabecera `X-Correo-Secreto`. Imprime el código HTTP y el cuerpo. Sin dependencias nuevas.
-3. Cambiar el mensaje «Falta configurar el dominio (CORREO_ENTRANTE_DOMINIO). Pídeselo a quien administra la instalación.» por uno que entienda un contador, por ejemplo: «El correo para facturas todavía no está activado en este despacho. Avisa al administrador.» Los nombres de variables solo van en la documentación. Revisa también el mensaje del secreto ausente.
-4. Agregar a `pruebas/correo.test.mjs` un caso que use el mismo cuerpo que genera el script.
-**Aceptación.** Con las dos variables puestas, se genera la dirección de un cliente en su ficha, `node scripts/simular-correo.mjs --destino <dirección> pruebas/conjunto-resumen/xml/01-*.xml` responde 200 y en «Últimos correos» aparece el mensaje con el adjunto leído. Un reintento no duplica. Sin variables, la pantalla muestra el mensaje nuevo.
-
 ### T7. Cargar la lista 69-B del SAT
 **Requisitos:** RF-24. **Archivos:** `src/app/configuracion/FormLista69b.tsx`, `src/app/configuracion/acciones.ts` (`descargarLista69b`, `importarLista69b`), `src/lib/lista-69b.ts`.
 **Qué hacer.**
@@ -171,7 +163,7 @@ Además, la columna «Por revisar» de periodos suma por revisar y por confirmar
 
 ### T14. Actualizar guion y manuales
 **Archivos:** `docs/49-guion-demostracion.md`, `docs/07-manual-instalacion.md`, `docs/08-manual-usuario.md`, `docs/14-lista-completa-de-tareas.md`, `docs/20-guia-de-diseno.md`, `docs/50-pendientes.md`, `docs/39-retencion-y-eliminacion-de-datos.md`.
-**Qué hacer.** Quitar todo lo de aviso de privacidad y ARCO (la página `/privacidad`, `/arco`, las variables `AVISO_*`, el paso del alta de cliente). Agregar al guion el interruptor de confianza, el correo simulado (T6) y la carga de la lista 69-B. En `docs/14`, marcar K1 a K4 y L6 como «pospuestas» (no «descartadas») y añadir el aviso de privacidad como «omitido por decisión del dueño».
+**Qué hacer.** Quitar todo lo de aviso de privacidad y ARCO (la página `/privacidad`, `/arco`, las variables `AVISO_*`, el paso del alta de cliente). Agregar al guion el interruptor de confianza y la carga de la lista 69-B. Quitar del guion lo del correo, que queda pospuesto. En `docs/14`, marcar K1 a K4 y L6 como «pospuestas» (no «descartadas») y añadir el aviso de privacidad como «omitido por decisión del dueño».
 **Aceptación.** `grep -rniE "aviso de privacidad|ARCO|AVISO_" docs` solo aparece donde se explica que se omitió.
 
 ---
@@ -284,7 +276,7 @@ Estas no son código; requieren acceso a Supabase, a Vercel o a datos reales. Ca
 | O5 | Reunir al menos 100 escaneos reales etiquetados y medir la precisión del OCR con `pruebas/precision/LEEME.md` | RNF-05 | Porcentaje de UUID, RFC y total anotado |
 | O6 | Repetir las mediciones de rendimiento en el despliegue (`pruebas/rendimiento/`, [47-rendimiento-lectura.md](47-rendimiento-lectura.md)) y medir que el envío completo por el enlace tarde menos de un minuto | RNF-01, 02, 17 | Tiempos anotados |
 | O7 | Prueba de punta a punta con tres clientes y un mes completo, contra una captura manual | Criterio de la fase 1 | El resumen coincide con la captura manual |
-Opcionales: aplicar la propuesta de políticas RLS rápidas (`pruebas/rendimiento/propuesta-rls-rapida.sql`) solo después de comprobar que contador, auxiliar y cliente ven exactamente lo mismo (RNF-03); contratar un servicio de correo entrante real (ver [42-correo-entrante.md](42-correo-entrante.md)); que una persona nueva instale siguiendo [07-manual-instalacion.md](07-manual-instalacion.md) en otra máquina.
+Opcionales: aplicar la propuesta de políticas RLS rápidas (`pruebas/rendimiento/propuesta-rls-rapida.sql`) solo después de comprobar que contador, auxiliar y cliente ven exactamente lo mismo (RNF-03); que una persona nueva instale siguiendo [07-manual-instalacion.md](07-manual-instalacion.md) en otra máquina.
 
 ---
 
@@ -302,7 +294,7 @@ Para cada tarea:
 
 | Requisito | Tarea |
 |---|---|
-| RF-03 | T6 |
+| RF-03 | Pospuesto (correo entrante) |
 | RF-10 | T24 |
 | RF-16 | T23 |
 | RF-24 | T7 |
