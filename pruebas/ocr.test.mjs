@@ -116,3 +116,15 @@ test("E5: la votación del UUID entre relecturas y su confianza", async () => {
   ]);
   assert.equal(texto, "Emisor: RFC\tAAA010101AAA\nReceptor:\tBBB010101BBB\n");
 });
+
+for (const veces of [1, 2, 3]) {
+  test(`T23: una foto girada ${veces * 90}° se pone al derecho y se lee en menos de 60 s`, { skip: omitir }, async () => {
+    const { girarCuartos } = await import("../src/lib/imagen.ts");
+    const { leerPaginasOcr } = await import("../src/lib/leer-documento.ts");
+    const { paginas, d } = await escaneo("dos-columnas", 1039);
+    const inicio = Date.now();
+    const doc = await leerPaginasOcr([girarCuartos(paginas[0], veces)]);
+    assert.ok(Date.now() - inicio < 60_000);
+    revisarClaves(doc, d);
+  });
+}

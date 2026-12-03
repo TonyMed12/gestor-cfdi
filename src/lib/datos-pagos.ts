@@ -2,6 +2,7 @@
 // PPD sin complemento de pago (vista ppd_sin_complemento, supabase/30-complementos-de-pago.sql).
 // Las consultas usan la sesión de quien pregunta: RLS limita todo a su despacho. Las reglas puras están en pagos.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { leerNomina } from "./nomina";
 import { esperaComplemento, leerPagos, resumirPagos, type DocumentoPago } from "./pagos";
 import type { Factura } from "./types";
 import { supabaseServidor } from "./supabase-servidor";
@@ -46,6 +47,14 @@ export async function guardarDatosDeXml(
     const { error } = await guardarPagosDeComplemento(db, facturaId, documentos);
     if (error) resultado.error = error;
     else resultado.documentos = documentos.length;
+  }
+  // T24: datos del complemento de nómina.
+  if (factura.tipo_comprobante === "N") {
+    const leida = leerNomina(xml);
+    if (leida && "nomina" in leida) {
+      const { error } = await db.from("nomina").upsert({ factura_id: facturaId, ...leida.nomina });
+      if (error) resultado.error = error.message;
+    }
   }
   return resultado;
 }

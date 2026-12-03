@@ -10,6 +10,8 @@ import { SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
+import { TablaAciertos } from "@/components/TablaAciertos";
+import { getAciertos } from "@/lib/aciertos-datos";
 import { getFacturasConAlerta } from "@/lib/alertas-datos";
 import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
 import { contarPorCliente } from "@/lib/faltantes";
@@ -48,6 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [clientesBase, sinCliente, { faltantes, fallos }] = await Promise.all([getClientes(), getArchivosSinCliente(), getFaltantes()]);
   // T17: facturas por revisar con alertas o con emisor en la lista 69-B. Si falla, el tablero se muestra sin ellas.
   const alertas = await getFacturasConAlerta().catch(() => null);
+  const aciertos = await getAciertos(); // T22
   const delCliente = (lista: { clienteId: string }[], id: string) => lista.filter((f) => f.clienteId === id).length;
   // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
   const faltantesPorCliente = contarPorCliente(faltantes);
@@ -170,6 +173,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </ul>
         </Tarjeta>
       )}
+
+      <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
 
       <RejillaCifras etiqueta="Resumen de pendientes">
         <TarjetaCifra

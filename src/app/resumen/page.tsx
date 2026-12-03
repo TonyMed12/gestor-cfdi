@@ -1,3 +1,6 @@
+import { TablaAciertos } from "@/components/TablaAciertos";
+import { getAciertos } from "@/lib/aciertos-datos";
+import { estimacionIva } from "@/lib/iva";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -172,6 +175,8 @@ export default async function ResumenPage({
   const pendientes = periodo.conteo.porRevisar + periodo.conteo.porConfirmar;
   const cierre = puedeCerrar(periodo.conteo);
   const mes = nombreMes(periodo.mesAnio);
+  const aciertos = await getAciertos({ clienteId: cliente.id, mes: periodo.mesAnio }); // T22
+  const iva = estimacionIva(totales.ivaTrasladado, totales.ivaAcreditable); // T25
 
   return (
     <AppShell active="/resumen">
@@ -276,6 +281,20 @@ export default async function ResumenPage({
           <AyudaTermino termino="retencion" etiqueta="Retención" />
         </div>
       </div>
+
+      {/* T25 (RF-44): informativo, sin color de bueno o malo, y no se incluye en las exportaciones. */}
+      <Tarjeta titulo="Estimación preliminar de IVA (no es definitiva)">
+        <p className="m-0 text-body">
+          IVA trasladado menos IVA acreditable: <span className="font-mono font-semibold tabular-nums">{pesos(iva)}</span>
+        </p>
+        <p className="m-0 text-sm text-text-muted">
+          {iva < 0 ? "Un resultado negativo indica más IVA acreditable que trasladado. " : ""}
+          No es la declaración ni el impuesto a pagar: no considera saldos a favor, retenciones, pagos efectivamente
+          realizados ni otros ajustes. Solo cuenta las facturas aprobadas del periodo y no sale en las exportaciones.
+        </p>
+      </Tarjeta>
+
+      <TablaAciertos filas={aciertos} clientes={new Map([[cliente.id, cliente.razonSocial]])} />
 
       <Tarjeta
         titulo="Por categoría"

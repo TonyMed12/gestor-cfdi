@@ -5,6 +5,7 @@ import { getCategorias, getFacturaPorId, getFacturasPorRevisar, getHistorialClas
 import { getPagosParaRevision } from "@/lib/datos-pagos";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 import { urlArchivo } from "@/app/clientes/[clienteId]/acciones";
+import { TarjetaNomina } from "./TarjetaNomina";
 import { RevisionClient } from "./RevisionClient";
 import { AvisosFactura } from "./AvisosFactura";
 
@@ -68,7 +69,12 @@ export default async function RevisionPage({
       categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre, deducible: c.deducibleDefault }))}
       historial={historial}
       puedeDecidir={perfil?.rol === "administrador" || perfil?.rol === "contador"}
-      avisos={<AvisosFactura factura={factura} />}
+      avisos={
+        <>
+          <AvisosFactura factura={factura} />
+          {factura.tipoComprobante === "N" && <TarjetaNomina facturaId={factura.id} />}
+        </>
+      }
       original={
         original ? { tipo: original.tipo, nombre: original.nombre, obtenerUrl: urlArchivo.bind(null, original.ruta) } : undefined
       }

@@ -11,7 +11,8 @@ export async function leerTextoImagen(bytes: Uint8Array): Promise<string> {
   const { gris } = await imagenAGris(bytes);
   const motor = await abrirMotor();
   try {
-    return (await motor.leer(prepararImagen(gris).imagen)).texto;
+    const derecha = (await motor.orientar(gris)).imagen; // T23
+    return (await motor.leer(prepararImagen(derecha).imagen)).texto;
   } finally {
     await motor.cerrar();
   }

@@ -495,7 +495,7 @@ async function conteoPorContraparte(
 }
 
 // Origen de la clasificación de una factura según el de sus conceptos, del más fuerte al más débil.
-function origenDeFactura(origenes: Set<OrigenClasificacion | undefined>): OrigenClasificacion | undefined {
+export function origenDeFactura(origenes: Set<OrigenClasificacion | undefined>): OrigenClasificacion | undefined {
   return origenes.has("regla") ? "regla"
     : origenes.has("emisor") ? "emisor"
       : origenes.has("base") ? "base"
@@ -815,7 +815,7 @@ export async function getPeriodoCliente(
 }
 
 // Clave → nombre de la categoría que el contador asignó en este despacho.
-async function mapaClaveCategoria(): Promise<Map<string, string>> {
+export async function mapaClaveCategoria(): Promise<Map<string, string>> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.from("clave_categoria").select("clave, categoria(nombre)");
   if (error) throw new Error(`No se pudo leer el mapeo de claves: ${error.message}`);
@@ -825,7 +825,7 @@ async function mapaClaveCategoria(): Promise<Map<string, string>> {
 }
 
 // RFC → nombre de la categoría de la regla por emisor de este despacho.
-async function mapaReglasEmisor(): Promise<Map<string, string>> {
+export async function mapaReglasEmisor(): Promise<Map<string, string>> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.from("regla_emisor").select("rfc, categoria(nombre)");
   if (error) throw new Error(`No se pudieron leer las reglas por emisor: ${error.message}`);

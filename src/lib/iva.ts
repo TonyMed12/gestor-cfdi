@@ -33,3 +33,8 @@ export function ivaAcreditable(p: {
   if (!p.deducible) return { importe: 0, motivo: "Gasto no deducible" };
   return { importe: i.importe, motivo: null };
 }
+
+// T25 (RF-44): estimación preliminar, solo informativa: IVA trasladado menos acreditable. No considera saldos a favor,
+// retenciones, pagos efectivos ni ajustes, así que no es la declaración. Positivo: habría IVA por pagar.
+export const estimacionIva = (trasladado: number, acreditable: number): number =>
+  Math.round((trasladado - acreditable) * 100) / 100;

@@ -75,12 +75,19 @@ function puntos(lectura: LecturaFactura, palabras: Palabra[]): number {
 
 // OCR de páginas ya convertidas a grises. Primero la imagen enderezada; si no sale una factura clara, la binarizada.
 export async function leerPaginasOcr(paginas: Gris[], politica?: PoliticaConfirmacion): Promise<DocumentoLeido> {
-  const { abrirMotor } = await import("./ocr-motor.ts");
-  const preparadas: Preparada[] = paginas.map(prepararImagen);
-  const primera = preparadas[0];
-  const calidad = { ...primera.calidad, inclinacion: primera.inclinacion };
+  const { abrirMotor, CONFIANZA_MINIMA_PAGINA } = await import("./ocr-motor.ts");
   const motor = await abrirMotor();
   try {
+    // T23: primero se pone cada página al derecho; después se mejora y se endereza la inclinación.
+    const orientadas = [];
+    for (const pagina of paginas) orientadas.push(await motor.orientar(pagina));
+    const preparadas: Preparada[] = orientadas.map((o) => prepararImagen(o.imagen));
+    const primera = preparadas[0];
+    const calidad = { ...primera.calidad, inclinacion: primera.inclinacion };
+    if (orientadas[0].confianza < CONFIANZA_MINIMA_PAGINA) {
+      calidad.suficiente = false;
+      calidad.motivos = [...calidad.motivos, "el texto casi no se entiende en ninguna posición"];
+    }
     const intento = async (variante: "imagen" | "binaria") => {
       let texto = "";
       const palabras: Palabra[] = [];

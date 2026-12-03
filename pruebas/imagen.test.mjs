@@ -95,3 +95,11 @@ test("E7: el ruido de grano se mide y se suaviza antes de leer", () => {
   assert.ok(medirRuido(ruidosa) >= 5);
   assert.ok(medirRuido(prepararImagen(ruidosa).imagen) < medirRuido(estirarContraste(ruidosa)));
 });
+
+test("T23: cuatro cuartos de vuelta devuelven la imagen original", async () => {
+  const { girarCuartos } = await import("../src/lib/imagen.ts");
+  const g = { ancho: 3, alto: 2, datos: Uint8Array.from([1, 2, 3, 4, 5, 6]) };
+  assert.deepEqual([...girarCuartos(g, 1).datos], [4, 1, 5, 2, 6, 3]);
+  assert.deepEqual([...girarCuartos(girarCuartos(g, 1), 3).datos], [...g.datos]);
+  assert.deepEqual([...girarCuartos(g, 2).datos], [6, 5, 4, 3, 2, 1]);
+});

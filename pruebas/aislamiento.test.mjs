@@ -80,6 +80,7 @@ async function preparar() {
       insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${d.factura}', '01', '${d.factura}');
       update public.factura set metodo_pago = 'PPD' where id = '${d.factura}'; -- C9: PPD sin complemento (aparece en la vista)
       insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${d.factura}', 0, 'OTRA-FACTURA');
+      insert into public.nomina (factura_id, fecha_pago, fecha_inicial, fecha_final, dias_pagados, curp) values ('${d.factura}', '2026-10-15', '2026-10-01', '2026-10-15', 15, 'X');
       insert into public.archivo_rechazado (cliente_id, usuario_id, origen, nombre, tamano, huella_sha256, regla, motivo)
         values ('${d.cliente}', '${d.admin}', 'ficha', 'eicar.xml', 68, '${"e".repeat(64)}', 'eicar', 'Rechazado por seguridad');
       insert into public.enlace_acceso (cliente_id, token, vence_en) values ('${d.cliente}', '${d.cliente.replace(/-/g, "")}', now() + interval '1 day');
@@ -122,6 +123,7 @@ const TABLAS = {
   "public.usuario_cliente": { de_b: `cliente_id = '${B.cliente}'`, columna: "asignado_en" }, // H1
   "public.archivo_rechazado": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // G3
   "public.pago_documento": { de_b: `factura_id = '${B.factura}'`, columna: "uuid_documento" }, // C9
+  "public.nomina": { de_b: `factura_id = '${B.factura}'`, columna: "curp" }, // T24
   "public.ppd_sin_complemento": { de_b: `cliente_id = '${B.cliente}'`, vista: true }, // C9
   "public.enlace_acceso": { de_b: `cliente_id = '${B.cliente}'`, columna: "token" },
   "public.lista_69b": { de_b: `despacho_id = '${B.despacho}'`, columna: "situacion" }, // F3

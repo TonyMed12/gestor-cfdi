@@ -120,6 +120,7 @@ La base se arma ejecutando los scripts de la carpeta `supabase/` **uno por uno y
 | 47 | `47-contacto-del-cliente.sql` | Correo y teléfono del cliente | |
 | 48 | `48-bitacora-mas-acciones.sql` | Más acciones en la bitácora | Sin `begin`/`commit`: ejecútalo solo |
 | 49 | `49-editar-y-eliminar-categorias.sql` | Borrar categorías | |
+| 50 | `50-nomina.sql` | Datos del complemento de nómina | |
 | 99 | `99-limpiar-pruebas.sql` | **No ejecutar** | Borra todo; solo para pruebas |
 
 Son 44 archivos por ejecutar (del 01 al 43, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
