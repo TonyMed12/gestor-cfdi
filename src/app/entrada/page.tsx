@@ -42,6 +42,8 @@ export default async function EntradaPage() {
       />
 
       <Tarjeta
+        id="sin-cliente"
+        className="scroll-mt-6"
         titulo={`Sin cliente (${sinCliente.length})`}
         descripcion="Facturas recibidas cuyo emisor y receptor no son clientes del despacho."
         relleno={false}

@@ -2,9 +2,11 @@
 
 import { useId, useRef, useState } from "react";
 import type { ResultadoEnvio } from "@/app/clientes/[clienteId]/acciones";
-import { IconoCerrar, IconoCheckCirculo, IconoErrorCirculo, IconoMas, IconoSubir } from "@/components/Iconos";
+import { IconoCerrar, IconoMas, IconoSubir } from "@/components/Iconos";
+import { estadoDeSubida, ETIQUETA_SUBIDA, seRecibio } from "@/components/resultado-subida";
 import { Aviso } from "@/components/ui/Aviso";
-import { Boton } from "@/components/ui/Boton";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Insignia } from "@/components/ui/Insignia";
 import { IndicadorPasos } from "@/components/ui/Pasos";
 import { IconoArchivo } from "@/components/ui/TarjetaArchivo";
 
@@ -104,8 +106,10 @@ export function SubidorXml({
   const previos = pasosPrevios.length;
   const total = previos + PASOS.length;
 
-  const bien = resultados.filter((r) => r.bien).length;
+  const estados = resultados.map((r) => estadoDeSubida(r));
+  const bien = estados.filter(seRecibio).length;
   const mal = resultados.length - bien;
+  const sinCliente = estados.filter((e) => e === "sin_cliente").length;
 
   return (
     <section
@@ -219,7 +223,7 @@ export function SubidorXml({
               <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
             </div>
             <Aviso
-              tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+              tono={mal === 0 ? (sinCliente > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
               resultado
               titulo={
                 mal === 0
@@ -229,26 +233,30 @@ export function SubidorXml({
                     : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
               }
             >
-              {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+              {mal > 0 && <span>Revisa el motivo junto a cada archivo que no se recibió y vuelve a intentarlo.</span>}
+              {sinCliente > 0 && (
+                <span>
+                  {sinCliente === 1 ? "1 archivo quedó sin cliente: falta asignarlo." : `${sinCliente} archivos quedaron sin cliente: falta asignarlos.`}
+                </span>
+              )}
             </Aviso>
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
-              {resultados.map((r, i) => (
-                <li key={i} className="flex items-start gap-3 px-3 py-2.5">
-                  <span className={`mt-0.5 ${r.bien ? "text-success-text" : "text-danger-text"}`}>
-                    {r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col text-sm">
-                    <span className="font-semibold break-all">{r.nombre}</span>
-                    <span className={r.bien ? "text-text-muted" : "font-medium text-danger-text"}>
-                      <span className="sr-only">{r.bien ? "Recibido: " : "Error: "}</span>
-                      {r.texto}
+              {resultados.map((r, i) => {
+                const etiqueta = ETIQUETA_SUBIDA[estados[i]];
+                return (
+                  <li key={i} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-3 py-2.5">
+                    <span className="flex min-w-[200px] flex-1 flex-col text-sm">
+                      <span className="font-semibold break-all">{r.nombre}</span>
+                      <span className={etiqueta.tono === "error" ? "font-medium text-danger-text" : "text-text-muted"}>{r.texto}</span>
                     </span>
-                  </span>
-                </li>
-              ))}
+                    <Insignia tono={etiqueta.tono}>{etiqueta.texto}</Insignia>
+                  </li>
+                );
+              })}
             </ul>
             <div className="flex flex-wrap gap-2">
-              <Boton onClick={empezarDeNuevo} icono={<IconoMas size={16} />}>
+              {sinCliente > 0 && <BotonEnlace href="#sin-cliente">Asignar a un cliente</BotonEnlace>}
+              <Boton variante={sinCliente > 0 ? "secundario" : "primario"} onClick={empezarDeNuevo} icono={<IconoMas size={16} />}>
                 Subir más archivos
               </Boton>
               {mal > 0 && (

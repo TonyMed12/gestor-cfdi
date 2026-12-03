@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconoCerrar, IconoFlechaDerecha, IconoGirando, IconoMas, IconoSubir } from "@/components/Iconos";
+import { estadoDeSubida, ETIQUETA_SUBIDA, seRecibio, type EstadoSubida } from "@/components/resultado-subida";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { Insignia } from "@/components/ui/Insignia";
@@ -15,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 import { procesarDocumentoArchivo, procesarXml } from "./acciones";
 import { guardarArchivoDeCliente } from "./subida";
 
-type Resultado = { nombre: string; texto: string; bien: boolean };
+type Resultado = { nombre: string; texto: string; bien: boolean; estado: EstadoSubida };
 
 const PASOS = [
   { id: "elegir", titulo: "Elegir archivos" },
@@ -49,26 +50,27 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
     const datos = new FormData();
     datos.set("archivo", new File([archivo.bytes as BlobPart], archivo.nombre));
     const guardado = await guardarArchivoDeCliente(clienteId, datos);
-    if (!guardado.id) return { nombre, texto: guardado.error ?? "No se pudo guardar", bien: false };
+    if (!guardado.id) return { nombre, texto: guardado.error ?? "No se pudo guardar", bien: false, estado: "no_recibido" };
     const id = guardado.id;
     const clase = { tipo: guardado.tipo };
     const nota = guardado.nota ?? "";
     if (clase.tipo === "xml") {
       const lectura = await procesarXml(id);
-      return { nombre, texto: lectura.texto + nota, bien: lectura.ok };
+      return { nombre, texto: lectura.texto + nota, bien: lectura.ok, estado: estadoDeSubida({ texto: lectura.texto, bien: lectura.ok }, true) };
     }
     if (clase.tipo === "pdf" || clase.tipo === "imagen") {
       const lectura = await procesarDocumentoArchivo(id);
-      return { nombre, texto: lectura.texto + nota, bien: lectura.ok };
+      return { nombre, texto: lectura.texto + nota, bien: lectura.ok, estado: estadoDeSubida({ texto: lectura.texto, bien: lectura.ok }, true) };
     }
-    return { nombre, texto: "Guardado" + nota, bien: true };
+    return { nombre, texto: "Guardado" + nota, bien: true, estado: "recibido" };
   }
 
   async function procesar(lista: File[]) {
     setProcesando(true);
     const salida: Resultado[] = [];
-    const agregar = (r: Resultado) => {
-      salida.push(r);
+    // Sin `estado`, el archivo se quedó en el camino: no se recibió.
+    const agregar = (r: Omit<Resultado, "estado"> & { estado?: EstadoSubida }) => {
+      salida.push({ ...r, estado: r.estado ?? "no_recibido" });
       setResultados([...salida]);
     };
     setResultados([]);
@@ -159,8 +161,9 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
     procesar(elegidos);
   }
 
-  const bien = resultados.filter((r) => r.bien).length;
+  const bien = resultados.filter((r) => seRecibio(r.estado)).length;
   const mal = resultados.length - bien;
+  const conError = resultados.filter((r) => r.estado === "con_error").length;
 
   return (
     <section
@@ -301,7 +304,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
               </Aviso>
             ) : (
               <Aviso
-                tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+                tono={mal === 0 ? (conError > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
                 resultado
                 titulo={
                   mal === 0
@@ -311,7 +314,8 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                       : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
                 }
               >
-                {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+                {mal > 0 && <span>Revisa el motivo junto a cada archivo que no se recibió y vuelve a intentarlo.</span>}
+                {conError > 0 && <span>Revisa el motivo junto a cada archivo marcado con error.</span>}
               </Aviso>
             )}
             {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}
@@ -326,7 +330,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                     nombre={r.nombre}
                     detalle={r.bien ? r.texto : undefined}
                     aviso={r.bien ? undefined : r.texto}
-                    acciones={<Insignia tono={r.bien ? "exito" : "error"}>{r.bien ? "Recibido" : "No se recibió"}</Insignia>}
+                    acciones={<Insignia tono={ETIQUETA_SUBIDA[r.estado].tono}>{ETIQUETA_SUBIDA[r.estado].texto}</Insignia>}
                   />
                 </li>
               ))}
