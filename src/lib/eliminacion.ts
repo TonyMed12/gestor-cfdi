@@ -53,8 +53,8 @@ const MENSAJES: Record<string, string> = {
   PC001: "Una factura de un periodo cerrado bloqueó el borrado. No se borró nada; avisa a soporte.",
   PC003: "Un periodo cerrado bloqueó el borrado. No se borró nada; avisa a soporte.",
   BT001: "La bitácora bloqueó el borrado. No se borró nada; avisa a soporte.",
-  "42883": "Falta instalar la eliminación de datos en la base (supabase/39-eliminar-datos-y-retencion.sql).",
-  PGRST202: "Falta instalar la eliminación de datos en la base (supabase/39-eliminar-datos-y-retencion.sql).",
+  "42883": "No se pudieron eliminar los datos. Avisa a quien administra la instalación: falta actualizar la base de datos.",
+  PGRST202: "No se pudieron eliminar los datos. Avisa a quien administra la instalación: falta actualizar la base de datos.",
 };
 
 export const mensajeErrorEliminacion = (error: { code?: string | null } | null | undefined): string =>

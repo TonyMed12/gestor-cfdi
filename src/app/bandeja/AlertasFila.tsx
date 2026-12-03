@@ -24,14 +24,14 @@ export function AlertasFila({
     lista.push({
       clave: "tipo-cambio",
       titulo: "Falta el tipo de cambio",
-      motivo: "Está en otra moneda: sin tipo de cambio queda fuera del resumen. Captúralo al revisarla.",
+      motivo: "Está en otra moneda: sin tipo de cambio queda excluida del resumen. Captúralo al revisarla.",
       tono: "aviso",
     });
   }
   if (ppdSinComplemento) {
     lista.push({
       clave: "ppd",
-      titulo: "PPD sin complemento",
+      titulo: "PPD sin complemento de pago",
       motivo: "Se paga después o en parcialidades y aún no llega su complemento de pago.",
       tono: "aviso",
     });

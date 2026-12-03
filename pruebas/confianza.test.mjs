@@ -123,7 +123,7 @@ test("E6: errores de la base en palabras y fechas listas para editar", () => {
   assert.match(mensajeErrorCorreccion({ code: "CL003" }), /XML/);
   assert.match(mensajeErrorCorreccion({ code: "PC001" }), /periodo cerrado/);
   assert.match(mensajeErrorCorreccion({ code: "23505" }), /UUID/);
-  assert.match(mensajeErrorCorreccion({ code: "PGRST202" }), /script 32/);
+  assert.match(mensajeErrorCorreccion({ code: "PGRST202" }), /actualizar la base de datos/);
   assert.equal(mensajeErrorCorreccion(null), "No se pudo guardar la corrección.");
   assert.equal(valorParaEditar("emitido_en", "2026-03-01T16:30:00+00:00"), "2026-03-01 10:30");
   assert.equal(valorParaEditar("total", "116.00"), "116.00");

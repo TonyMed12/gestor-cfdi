@@ -34,7 +34,7 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-22 | Revisión de una factura | El modo de corrección y el diálogo «¿Guardar la corrección y aprobar esta factura?» |
 | [ ] | C-23 | Revisión de una factura | El campo «Motivo del rechazo» |
 | [ ] | C-24 | Bandeja de revisión | Varias casillas marcadas y el resultado de «Aprobar seleccionadas» |
-| [ ] | C-25 | Bandeja de revisión | Una fila con alertas («PPD sin complemento», «Falta el tipo de cambio») |
+| [ ] | C-25 | Bandeja de revisión | Una fila con alertas («PPD sin complemento de pago», «Falta el tipo de cambio») |
 | [ ] | C-26 | Revisión de una factura | El aviso «Para revisar: emisor en la lista 69-B» |
 | [ ] | C-27 | Revisión de una factura | La tarjeta «Moneda y tipo de cambio» con el formulario abierto |
 | [ ] | C-28 | Categorías | «Agregar categoría» y una categoría abierta con «Editar» |
@@ -68,8 +68,8 @@ La aplicación acompaña a cada factura por cinco etapas. Las pantallas del proc
 | 1. **Recibir** | Llegan los archivos: los sube el despacho o los manda el cliente | «Bandeja de entrada», ficha del cliente, enlace de envío, correo, portal |
 | 2. **Leer** | La aplicación lee cada archivo, lo valida, pregunta al SAT si la factura está vigente y propone una categoría | «Clientes y archivos» |
 | 3. **Revisar** | Una persona aprueba, corrige o rechaza cada factura | «Bandeja de revisión» |
-| 4. **Resumir** | Las facturas aprobadas se suman por categoría en el resumen del mes | «Resúmenes por periodo» |
-| 5. **Cerrar** | Se exporta el resumen y se cierra el mes | «Resúmenes por periodo» |
+| 4. **Resumir** | Las facturas aprobadas se suman por categoría en el resumen del mes | «Resumen del periodo» |
+| 5. **Cerrar** | Se exporta el resumen y se cierra el mes | «Resumen del periodo» |
 
 Tres ideas que conviene tener presentes:
 
@@ -85,7 +85,7 @@ El menú solo muestra lo que tu rol puede usar. Tu nombre y tu rol aparecen abaj
 
 ### Administrador
 
-Ve a **todos los clientes** del despacho y todo el menú: «Tablero», «Bandeja de entrada», «Clientes y archivos», «Bandeja de revisión», «Resúmenes por periodo», «Categorías», «Claves del SAT», «Reglas por emisor» y el grupo «Administración» («Usuarios», «Archivos rechazados», «Clientes eliminados», «Solicitudes ARCO», «Bitácora», «Configuración»).
+Ve a **todos los clientes** del despacho y todo el menú: «Tablero», «Bandeja de entrada», «Clientes y archivos», «Bandeja de revisión», «Resumen del periodo», «Categorías», «Claves del SAT», «Reglas por emisor» y el grupo «Administración» («Usuarios», «Archivos rechazados», «Clientes eliminados», «Solicitudes ARCO», «Bitácora», «Configuración»).
 
 Puedes hacer todo lo del contador y además:
 
@@ -227,7 +227,7 @@ Límite en todos: **20 MB por archivo**.
 Sirve cuando tienes archivos de varios clientes revueltos: cada factura se va sola al repositorio del cliente cuyo RFC es el emisor o el receptor.
 
 1. En el menú, abre **«Bandeja de entrada»**.
-2. **Paso 1 de 3: elige los archivos.** Arrástralos al recuadro o pulsa **«Seleccionar archivos»**.
+2. **Paso 1 de 3: elige los archivos.** Arrástralos al recuadro o pulsa **«Elegir archivos»**.
 3. **Paso 2 de 3: revisa la lista.** Quita con la «X» los que no correspondan. «Agregar más» suma archivos; «Quitar todos» empieza de nuevo. Pulsa **«Enviar N archivos»**.
 4. **Paso 3 de 3: resultado.** Junto a cada archivo dice qué pasó. Los recibidos muestran a qué cliente fueron («archivo.xml → Cliente»).
 
@@ -412,7 +412,7 @@ Una factura leída de un PDF o de una foto puede traer datos mal leídos. Cuando
 
 > **Captura pendiente (C-18):** el aviso «Por confirmar: todavía no entra a ningún resumen» con el botón «Confirmar la lectura».
 
-Los campos que se pueden corregir: UUID (folio fiscal), tipo de comprobante, fecha de emisión, fecha de certificación, RFC y nombre del emisor y del receptor, uso del CFDI, subtotal, total, moneda, forma de pago y método de pago.
+Los campos que se pueden corregir: UUID (folio fiscal), tipo de comprobante, fecha de emisión, fecha de timbrado, RFC y nombre del emisor y del receptor, uso del CFDI, subtotal, total, moneda, forma de pago y método de pago.
 
 A tener en cuenta:
 
@@ -484,7 +484,7 @@ Si un proveedor siempre cae en la misma categoría, crea una regla para no corre
 2. Escribe el **«Motivo del rechazo»** (hasta 200 caracteres). Por ejemplo: «no es un gasto del cliente».
 3. Pulsa **«Rechazar la factura»** y confirma con **«Sí, rechazar la factura»**.
 
-La factura queda **«Excluida»**: no entra al resumen, se conserva con su motivo y queda en la bitácora. «No rechazar» cancela.
+La factura queda **«Excluida del resumen»**: no entra al resumen, se conserva con su motivo y queda en la bitácora. «No rechazar» cancela.
 
 > **Captura pendiente (C-23):** revisión con el campo «Motivo del rechazo» lleno y los botones «Rechazar la factura» y «No rechazar».
 
@@ -512,7 +512,7 @@ En lote no se corrigen categorías, no se rechaza y no se cambia la deducibilida
 
 Las alertas son **avisos para mirar con más cuidado**. No bloquean, no aprueban y no excluyen nada: la decisión sigue siendo tuya. Aparecen en la fila de la bandeja y arriba en la revisión de la factura.
 
-> **Captura pendiente (C-25):** una fila de la bandeja con dos alertas, por ejemplo «PPD sin complemento» y «Falta el tipo de cambio».
+> **Captura pendiente (C-25):** una fila de la bandeja con dos alertas, por ejemplo «PPD sin complemento de pago» y «Falta el tipo de cambio».
 
 ### 9.1 PPD sin complemento de pago
 
@@ -524,7 +524,7 @@ Cuando ya llegó, el aviso cambia a «PPD con N complementos de pago», con lo p
 
 ### 9.2 Falta el tipo de cambio
 
-**Qué es:** la factura está en otra moneda (por ejemplo, dólares) y no trae tipo de cambio. **Mientras no lo tenga, queda fuera del resumen.**
+**Qué es:** la factura está en otra moneda (por ejemplo, dólares) y no trae tipo de cambio. **Mientras no lo tenga, queda excluida del resumen.**
 
 **Qué hacer (administrador o contador):**
 
@@ -658,7 +658,7 @@ Un **periodo** es un mes de calendario de un cliente. Se crea solo al llegar la 
 
 ### 12.1 Ver el resumen
 
-1. Menú **«Resúmenes por periodo»**.
+1. Menú **«Resumen del periodo»**.
 2. Elige el **«Cliente»** (se abre su periodo más reciente) y, si quieres otro mes, el **«Periodo»**. También puedes pulsar la tarjeta del cliente en la lista.
 
 En el resumen **solo cuentan las facturas aprobadas que no están canceladas**. Verás:
@@ -666,7 +666,7 @@ En el resumen **solo cuentan las facturas aprobadas que no están canceladas**. 
 - **Avisos**, si los hay: «Quedan N facturas por revisar en …» (todavía no cuentan), «N facturas PPD sin complemento de pago», «N facturas en otra moneda, convertidas a pesos», o que en alguna factura el total no coincide con sus conceptos e impuestos.
 - **Siete cifras:** «Ingresos», «Gastos», «Gastos deducibles», «IVA trasladado», «IVA acreditable», «Retenciones a favor» y «Retenciones por enterar». Todo en pesos.
 - **«Por categoría»:** una fila por categoría con facturas, importe, deducible, IVA y retenciones. **Pulsa el nombre de una categoría** para ver abajo las facturas que la componen; «Ver factura» abre cada una y «Cerrar el detalle» lo oculta.
-- **«Fuera del resumen (N de M)»:** las facturas del mes que no cuentan, agrupadas por motivo (canceladas, rechazadas, sin tipo de cambio, por confirmar…). Cada una se puede abrir.
+- **«Excluidas del resumen (N de M)»:** las facturas del mes que no cuentan, agrupadas por motivo (canceladas, rechazadas, sin tipo de cambio, por confirmar…). Cada una se puede abrir.
 
 > **Captura pendiente (C-33):** «Resumen de …» con las siete cifras y la tabla «Por categoría».
 
@@ -704,7 +704,7 @@ Un periodo solo se puede cerrar cuando **todas** sus facturas están aprobadas o
 
 1. Abre el resumen del cliente y del mes (capítulo 12.1).
 2. Pulsa **«Cerrar el periodo»** (arriba) o baja al asistente **«Cerrar el periodo de …»**. Tiene cuatro pasos; se avanza con «Siguiente».
-3. **Consultar al SAT.** Pulsa **«Consultar al SAT las facturas de …»**. Sirve para detectar facturas que se cancelaron después de subirlas: las canceladas salen del resumen y pasan a «Fuera del resumen». Con muchas facturas puede tardar unos minutos; no cierres la página. Si ya las consultaste hace poco, marca «Continuar sin consultar ahora».
+3. **Consultar al SAT.** Pulsa **«Consultar al SAT las facturas de …»**. Sirve para detectar facturas que se cancelaron después de subirlas: las canceladas salen del resumen y pasan a «Excluidas del resumen». Con muchas facturas puede tardar unos minutos; no cierres la página. Si ya las consultaste hace poco, marca «Continuar sin consultar ahora».
 4. **Resolver pendientes.** Si falta algo dice «Pendiente» y trae el botón: «Ver en la bandeja» (facturas por revisar) o «Ver los archivos del cliente» (facturas por confirmar). No se puede avanzar hasta que todo diga «Listo».
 5. **Exportar.** Descarga una copia del resumen. Es opcional: también se puede después.
 6. **Cerrar.** Revisa lo que va a quedar fijo (cliente, periodo, facturas en el resumen, cifras) y pulsa **«Cerrar el periodo»**. Confirma con **«Sí, cerrar el periodo»**.
@@ -825,7 +825,7 @@ Al importar, la lista anterior se reemplaza. **No se actualiza sola:** conviene 
 
 Menú **«Bitácora»**: quién hizo cada acción y cuándo, lo más reciente primero, de 10 en 10. **Los registros no se pueden modificar ni borrar.**
 
-Columnas: «Cuándo», «Quién», «Acción», «Factura» y «Detalle». Acciones que verás: «Subió un archivo», «Aprobó la clasificación», «Corrigió o rechazó», «Exportó», «Cerró un periodo», «Generó un aviso al cliente», «Cambió la configuración» y «Eliminó los datos de un cliente». Lo que sube un cliente por su enlace o por correo aparece sin nombre en «Quién» (no tiene cuenta).
+Columnas: «Cuándo», «Quién», «Acción», «Factura» y «Detalle». Acciones que verás: «Subió un archivo», «Aprobó la clasificación», «Corrigió la clasificación», «Rechazó una factura», «Corrigió una lectura», «Confirmó una lectura», «Cambió la deducibilidad», «Exportó», «Cerró un periodo», «Generó un aviso al cliente», «Cambió la configuración» y «Eliminó los datos de un cliente». Lo que sube un cliente por su enlace o por correo aparece sin nombre en «Quién» (no tiene cuenta).
 
 **«Exportar a CSV»** descarga toda la bitácora.
 
@@ -942,7 +942,7 @@ Cómo se atiende cada derecho con la aplicación:
 | **Por confirmar** | Factura leída de un PDF o de una foto cuyos datos hay que revisar contra el documento. No entra a los resúmenes hasta que una persona la confirma |
 | **Por revisar** | Factura ya leída que espera que alguien la apruebe, corrija o rechace |
 | **Aprobada** | Factura cuya clasificación ya se aprobó; cuenta en el resumen |
-| **Excluida** | Factura que no entra al resumen: está cancelada, repetida o fue rechazada. Se conserva con su motivo |
+| **Excluida del resumen** | Factura que no entra al resumen: está cancelada, repetida o fue rechazada. Se conserva con su motivo |
 | **Tipo de cambio** | Cuántos pesos vale una unidad de la moneda de la factura, a la fecha en que se emitió |
 | **Lista 69-B** | Listado del SAT de contribuyentes que presume que emiten facturas de operaciones que no existieron. Aparecer ahí es un aviso para revisar, no una conclusión |
 | **Faltante** | Un documento que debería estar en el repositorio del cliente y aún no llega |

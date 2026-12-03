@@ -148,7 +148,7 @@ export default async function ClienteDetallePage({
               nota={sinLeer > 0 ? "Recibidos o en lectura" : "Todo lo recibido ya se leyó"}
             />
             <TarjetaCifra
-              etiqueta="Por revisar"
+              etiqueta="Por revisar o confirmar"
               valor={porRevisar}
               tono={porRevisar > 0 ? "aviso" : "neutro"}
               nota={porRevisar > 0 ? "Esperan aprobación en la bandeja" : "No hay facturas por revisar"}

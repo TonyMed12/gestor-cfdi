@@ -142,7 +142,7 @@ export function evaluarCampos(lectura: LecturaFactura, origen: "texto" | "ocr", 
 export const ETIQUETA_CAMPO: Record<CampoLectura, string> = {
   uuid_fiscal: "UUID", rfc_emisor: "RFC del emisor", rfc_receptor: "RFC del receptor",
   nombre_emisor: "nombre del emisor", nombre_receptor: "nombre del receptor",
-  total: "total", subtotal: "subtotal", emitido_en: "fecha de emisión", timbrado_en: "fecha de certificación",
+  total: "total", subtotal: "subtotal", emitido_en: "fecha de emisión", timbrado_en: "fecha de timbrado",
   tipo_comprobante: "tipo de comprobante", uso_cfdi: "uso del CFDI", forma_pago: "forma de pago",
   metodo_pago: "método de pago", moneda: "moneda", conceptos: "conceptos", impuestos: "impuestos",
 };

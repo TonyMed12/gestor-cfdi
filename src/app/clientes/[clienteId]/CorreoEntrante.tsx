@@ -35,13 +35,13 @@ export async function CorreoEntrante({ clienteId, clienteActivo }: { clienteId: 
         <>
           {!correo.dominioConfigurado && (
             <Aviso tono="info" compacto titulo="La recepción por correo aún no está activada">
-              Falta configurar el dominio (CORREO_ENTRANTE_DOMINIO). Pídeselo a quien administra la instalación.
+              Falta configurar el dominio del correo. Pídeselo a quien administra la instalación.
               {correo.tieneAlias && " La dirección de este cliente ya está reservada y se mostrará al configurarlo."}
             </Aviso>
           )}
           {correo.dominioConfigurado && !correo.webhookActivo && (
             <Aviso tono="aviso" compacto titulo="La dirección ya existe, pero todavía no recibe">
-              Falta configurar el secreto del servicio de correo (CORREO_ENTRANTE_SECRETO). Pídeselo a quien administra la
+              Falta terminar de conectar el servicio de correo. Pídeselo a quien administra la
               instalación.
             </Aviso>
           )}

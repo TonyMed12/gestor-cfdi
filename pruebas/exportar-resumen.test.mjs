@@ -176,8 +176,8 @@ test("D2: los totales de la hoja Resumen son los del resumen", () => {
     assert.ok(ref, `falta ${f.tipo} ${f.categoria}`);
     assert.equal(resumen[`D${ref.slice(1)}`].valor, f.importe);
   }
-  // Fuera del resumen, por motivo.
-  assert.ok(Object.values(resumen).some((c) => c.valor === "Fuera del resumen · 2 de 6"));
+  // Excluidas del resumen, por motivo.
+  assert.ok(Object.values(resumen).some((c) => c.valor === "Excluidas del resumen · 2 de 6"));
 });
 
 test("D2: la hoja Detalle tiene una fila por factura y el total con fórmula SUMA que cuadra", () => {
@@ -197,7 +197,7 @@ test("D2: la hoja Detalle tiene una fila por factura y el total con fórmula SUM
   const t = d.resumen.totales;
   assert.equal(detalle[`${columna(col("IVA acreditable"))}${ultima}`].valor, t.ivaAcreditable);
   assert.equal(detalle[`${columna(col("Gasto deducible"))}${ultima}`].valor, t.gastosDeducibles);
-  // La fecha va como fecha de Excel (15/10/2026) y las de fuera del resumen en gris.
+  // La fecha va como fecha de Excel (15/10/2026) y las de excluidas del resumen en gris.
   assert.equal(detalle[`${columna(col("Fecha de emisión"))}2`].valor, 46310);
   assert.notEqual(detalle["A6"].estilo, detalle["A2"].estilo);
 });
@@ -238,7 +238,7 @@ test("L7: el CSV incluye la factura en dólares convertida, con su moneda, su ti
   assert.equal(dolares[col("Conceptos")], "Internet [Servicios] 100.00 USD");
   // En pesos: tipo de cambio 1 y el mismo total.
   assert.deepEqual(["Moneda", "Tipo de cambio", "Total de la factura", "Total en pesos"].map((c) => pesos[col(c)]), ["MXN", "1", 1160, 1160]);
-  // Sin tipo de cambio: fuera del resumen con su motivo, sin total en pesos ni cifras.
+  // Sin tipo de cambio: excluidas del resumen con su motivo, sin total en pesos ni cifras.
   assert.deepEqual(
     ["En el resumen", "Motivo", "Moneda", "Tipo de cambio", "Total de la factura", "Total en pesos", "Importe"].map((c) => euros[col(c)]),
     ["No", "En EUR: falta el tipo de cambio", "EUR", "", 50, null, undefined],

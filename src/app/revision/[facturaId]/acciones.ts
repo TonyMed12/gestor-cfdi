@@ -50,7 +50,7 @@ function motivoSiCerrado(
   return { detalle: { motivo_periodo_cerrado: leido.motivo, periodo_cerrado: periodoCerrado } };
 }
 
-// Aprueba la clasificación: fija la categoría de cada concepto y la factura queda "Clasificado".
+// Aprueba la clasificación: fija la categoría de cada concepto y la factura queda "Aprobada".
 // `corregidas` trae conceptoId → categoriaId para los conceptos que el contador cambió.
 // En un periodo cerrado necesita `motivoCierre` (D4).
 export async function aprobarFactura(

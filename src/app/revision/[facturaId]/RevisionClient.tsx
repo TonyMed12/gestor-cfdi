@@ -581,7 +581,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             )}
 
             {rechazada && (
-              <Aviso tono="neutro" resultado titulo="Factura rechazada">
+              <Aviso tono="neutro" resultado titulo="Excluida del resumen">
                 <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {factura.motivoExclusion || "sin motivo registrado"}.</p>
               </Aviso>
             )}

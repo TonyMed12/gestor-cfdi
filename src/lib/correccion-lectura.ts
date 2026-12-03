@@ -17,7 +17,7 @@ export const CAMPOS_CORREGIBLES: Record<CampoCorregible, Regla> = {
   subtotal: { etiqueta: "Subtotal", ayuda: "Importe sin comas, con punto decimal: 1234.50", mono: true },
   total: { etiqueta: "Total", ayuda: "Importe sin comas, con punto decimal: 1234.50", mono: true },
   emitido_en: { etiqueta: "Fecha de emisión", ayuda: "AAAA-MM-DD HH:MM (hora del centro de México)", mono: true },
-  timbrado_en: { etiqueta: "Fecha de certificación", ayuda: "AAAA-MM-DD HH:MM (hora del centro de México)", mono: true },
+  timbrado_en: { etiqueta: "Fecha de timbrado", ayuda: "AAAA-MM-DD HH:MM (hora del centro de México)", mono: true },
   tipo_comprobante: { etiqueta: "Tipo de comprobante", ayuda: "I ingreso, E egreso, T traslado, P pago, N nómina", mono: true },
   uso_cfdi: { etiqueta: "Uso del CFDI", ayuda: "Clave del SAT: G03, S01, CP01...", mono: true },
   forma_pago: { etiqueta: "Forma de pago", ayuda: "Clave de dos dígitos: 01, 03, 99...", opcional: true, mono: true },
@@ -79,7 +79,7 @@ export function mensajeErrorCorreccion(error: { code?: string; message?: string 
     case "CL005": return "El RFC del cliente debe ser el del emisor o el del receptor.";
     case "PC001": return "La factura es de un periodo cerrado: escribe el motivo del cambio (al menos 5 letras).";
     case "23505": return "Este cliente ya tiene otra factura con ese UUID.";
-    case "PGRST202": case "42883": return "Falta ejecutar el script 32-correccion-de-lectura.sql en la base.";
+    case "PGRST202": case "42883": return "No se pudo guardar la corrección. Avisa a quien administra la instalación: falta actualizar la base de datos.";
     default: return "No se pudo guardar la corrección.";
   }
 }

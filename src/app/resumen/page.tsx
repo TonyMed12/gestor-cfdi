@@ -197,7 +197,7 @@ export default async function ResumenPage({
         <InsigniaEstado tipo="periodo" estado={periodo.estado} />
         <span className="font-mono">{cliente.rfc}</span>
         <span>
-          · {cuantas(resumen.incluidas)} {resumen.incluidas === 1 ? "incluida" : "incluidas"} · {excluidas.length} fuera del resumen
+          · {cuantas(resumen.incluidas)} {resumen.incluidas === 1 ? "incluida" : "incluidas"} · {excluidas.length} {excluidas.length === 1 ? "excluida" : "excluidas"} del resumen
         </span>
       </EncabezadoPagina>
 
@@ -443,8 +443,8 @@ export default async function ResumenPage({
       <Tarjeta
         id="fuera-del-resumen"
         className="scroll-mt-6"
-        titulo={`Fuera del resumen (${excluidas.length} de ${periodo.facturas})`}
-        descripcion={`${cuantas(periodo.facturas)} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${excluidas.length} fuera del resumen. No hay duplicadas: un folio fiscal solo puede existir una vez por cliente.`}
+        titulo={`Excluidas del resumen (${excluidas.length} de ${periodo.facturas})`}
+        descripcion={`${cuantas(periodo.facturas)} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${excluidas.length} excluidas del resumen. No hay duplicadas: un folio fiscal solo puede existir una vez por cliente.`}
         acciones={<AyudaTermino termino="excluida" etiqueta="¿Por qué quedan fuera?" alinear="derecha" />}
       >
         {grupos.length === 0 ? (
@@ -452,11 +452,11 @@ export default async function ResumenPage({
             compacto
             icono={<IconoCheckCirculo size={22} />}
             titulo="Todas las facturas del periodo están incluidas"
-            descripcion="Ninguna quedó fuera del resumen."
+            descripcion="Ninguna quedó excluida del resumen."
           />
         ) : (
           <>
-            <ul aria-label="Facturas fuera del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
+            <ul aria-label="Facturas excluidas del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
               {grupos.map((g, i) => (
                 <li key={g.motivo}>
                   <a

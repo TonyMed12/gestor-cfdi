@@ -63,7 +63,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
     if (errorAlta || !data) {
       setPaso({
         tipo: "falla",
-        mensaje: "No se pudo iniciar el alta. Pide al administrador que revise que la verificación en dos pasos esté activada en Supabase.",
+        mensaje: "No se pudo iniciar el alta. Pide al administrador que revise que la verificación en dos pasos esté activada.",
       });
       return;
     }

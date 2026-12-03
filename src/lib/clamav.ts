@@ -52,7 +52,7 @@ export function escanearConClamAV(bytes: Uint8Array, config: Pick<ConfigClamAV, 
     };
     const socket = connect({ host: config.host, port: config.puerto });
     socket.setTimeout(config.esperaMs, () => terminar({ estado: "fallo", detalle: "ClamAV no respondió a tiempo" }));
-    socket.on("error", (e) => terminar({ estado: "fallo", detalle: `No se pudo conectar con ClamAV: ${e.message}` }));
+    socket.on("error", (e) => terminar({ estado: "fallo", detalle: `No se pudo conectar con el antivirus: ${e.message}` }));
     socket.on("data", (d) => {
       respuesta += d.toString("utf8");
       if (respuesta.includes("\0")) terminar(leerRespuestaClamAV(respuesta));

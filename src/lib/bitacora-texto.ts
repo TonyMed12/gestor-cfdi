@@ -21,6 +21,20 @@ export const ACCIONES: Record<string, string> = {
   edito_cliente: "Cambió los datos de un cliente", // T8
 };
 
+// T10: «Corrigió o rechazó» agrupa varias cosas en la base; en cada fila se dice cuál fue (la confirmación de una
+// lectura no es ni corrección ni rechazo).
+export function nombreAccion(accion: string, detalle?: unknown): string {
+  const d = (detalle ?? {}) as Record<string, unknown>;
+  if (accion === "corrigio") {
+    if (d.lectura === "confirmada") return "Confirmó una lectura";
+    if (d.lectura === "correccion") return "Corrigió una lectura";
+    if (d.decision === "rechazada") return "Rechazó una factura";
+    if ("deducible" in d) return "Cambió la deducibilidad";
+    return "Corrigió la clasificación";
+  }
+  return ACCIONES[accion] ?? accion;
+}
+
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
 
 const MESES = [

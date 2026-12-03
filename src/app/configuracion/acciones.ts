@@ -48,7 +48,7 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarLimiteEfectivo:", error?.message);
-    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez, falta ejecutar supabase/37-configuracion-despacho.sql." };
+    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos." };
   }
   if (anterior !== leido.limite) await anotar(sesion.supabase, { tipo: "limite_efectivo", limite: leido.limite, anterior });
   revalidatePath("/configuracion");
@@ -102,7 +102,7 @@ async function guardarLista(
       ok: false,
       texto: error.code === "LB001"
         ? "Solo el administrador puede importar la lista 69-B."
-        : "No se pudo guardar la lista. Si es la primera vez, falta ejecutar supabase/36-lista-69b.sql.",
+        : "No se pudo guardar la lista. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos.",
     };
   }
   await anotar(sesion.supabase, { tipo: "lista_69b", origen, fecha_lista: fecha, contribuyentes: Number(data ?? lista.filas.length) });

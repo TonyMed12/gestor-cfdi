@@ -35,7 +35,7 @@ export async function registrarAviso(clienteId: string, medio: MedioAviso): Prom
     });
   } catch (e) {
     console.error("registrarAviso:", e instanceof Error ? e.message : e);
-    return { ok: false, texto: "El aviso está listo, pero no se pudo registrar en la bitácora (falta ejecutar supabase/38-aviso-al-cliente.sql)." };
+    return { ok: false, texto: "El aviso está listo, pero no se pudo registrar en la bitácora. Avisa a quien administra la instalación: falta actualizar la base de datos." };
   }
   return { ok: true, texto: "Quedó registrado en la bitácora que se generó el aviso." };
 }

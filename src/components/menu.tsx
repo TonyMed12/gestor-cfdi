@@ -49,7 +49,7 @@ export const MENU: GrupoMenu[] = [
   },
   {
     titulo: "3. Resumir y cerrar",
-    enlaces: [{ href: "/resumen", etiqueta: "Resúmenes por periodo", icono: IconoResumen }],
+    enlaces: [{ href: "/resumen", etiqueta: "Resumen del periodo", icono: IconoResumen }],
   },
   {
     titulo: "Clasificación",

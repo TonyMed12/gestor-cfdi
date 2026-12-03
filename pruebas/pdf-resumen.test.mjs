@@ -62,14 +62,14 @@ test("D3: el PDF trae el encabezado del cliente y del periodo, los totales, las 
   assert.equal(titulo, "Resumen del periodo octubre 2026 · José Antonio Medina");
   for (const esperado of [
     "Resumen del periodo · Octubre 2026", "José Antonio Medina", "RFC MEZA6906197G4", "Periodo abierto",
-    "6 facturas en el periodo = 4 incluidas + 2 fuera del resumen",
+    "6 facturas en el periodo = 4 incluidas + 2 excluidas del resumen",
     // Totales del resumen, con formato de pesos.
     "Ingresos", "$10,000.00", "Gastos", "$1,400.00", "IVA acreditable", "$224.00",
     // Por categoría, separando ingresos y gastos, con subtotales.
     "Por categoría", "Ingresos", "Servicios prestados", "Total ingresos", "Gastos", "Gastos de oficina y papelería",
     "Combustible", "Total gastos",
     // Excluidas con su motivo y sus facturas.
-    "Fuera del resumen · 2 de 6", "Pendiente de aprobar · 1 factura", "Pendiente SA", "Cancelada ante el SAT · 1 factura",
+    "Excluidas del resumen · 2 de 6", "Pendiente de aprobar · 1 factura", "Pendiente SA", "Cancelada ante el SAT · 1 factura",
     "Cancelada SA", "Página 1 de 1",
   ]) {
     assert.ok(texto.includes(esperado), `falta «${esperado}»`);
@@ -97,7 +97,7 @@ test("D3: un periodo cerrado dice cuándo y quién lo cerró", async () => {
   assert.ok(texto.includes("Periodo cerrado el 25 nov 2026 por Tony Medina."));
 });
 
-test("D3: con muchas facturas fuera del resumen sigue en dos hojas como máximo", async () => {
+test("D3: con muchas facturas excluidas del resumen sigue en dos hojas como máximo", async () => {
   // 15 categorías de gasto y 60 facturas pendientes: la lista se recorta con aviso.
   const muchas = [
     ...Array.from({ length: 15 }, (_, i) =>
@@ -134,7 +134,7 @@ test("L7: el PDF incluye la factura en dólares convertida y dice su moneda, tip
   const { texto } = await leerPdf(await pdfResumen(d));
   assert.equal(d.resumen.totales.gastos, 2850);
   for (const esperado of [
-    "3 facturas en el periodo = 2 incluidas + 1 fuera del resumen", "$2,850.00",
+    "3 facturas en el periodo = 2 incluidas + 1 excluidas del resumen", "$2,850.00",
     "Facturas en otra moneda · 1", "Internet LLC", "116.00 USD", "18.5000", "$2,146.00",
     // La que no tiene tipo de cambio sigue fuera, con su motivo y su total en su moneda (no como pesos).
     "En EUR: falta el tipo de cambio · 1 factura", "Librería GmbH", "50.00 EUR",

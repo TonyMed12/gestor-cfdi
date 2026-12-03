@@ -141,10 +141,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           href={total.sinLeer > 0 ? aSinLeer.href : undefined}
         />
         <TarjetaCifra
-          etiqueta="Por revisar"
+          etiqueta="Por revisar o confirmar"
           valor={total.porRevisar}
           tono={total.porRevisar > 0 ? "aviso" : "neutro"}
-          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas por revisar"}
+          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas pendientes"}
           href="/bandeja"
         />
         <TarjetaCifra
@@ -161,7 +161,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
           href="/entrada"
         />
-        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento (docs/19-faltantes-avisos-y-anomalias.md). */}
+        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
         <TarjetaCifra
           etiqueta="Faltantes"
           valor={total.faltantes}
@@ -252,7 +252,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <Th>Cliente</Th>
                     <Th>RFC</Th>
                     <Th alinear="derecha">Sin leer</Th>
-                    <Th alinear="derecha">Por revisar</Th>
+                    <Th alinear="derecha">Por revisar o confirmar</Th>
                     <Th alinear="derecha">Con error</Th>
                     <Th alinear="derecha">Faltantes</Th>
                     <Th>Situación</Th>

@@ -79,8 +79,8 @@ export default async function ClientesEliminadosPage() {
 
       {error ? (
         <Aviso tono="error" titulo="No se pudo leer el registro">
-          Vuelve a cargar la página. Si es la primera vez que se usa, falta ejecutar en la base el script
-          supabase/39-eliminar-datos-y-retencion.sql.
+          Vuelve a cargar la página. Si es la primera vez que se usa, avisa a quien administra la instalación: falta
+          actualizar la base de datos.
         </Aviso>
       ) : (
         <>

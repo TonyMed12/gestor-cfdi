@@ -60,7 +60,7 @@ const fechaMexico = (iso: string | null) =>
 export const anioDeEmision = (iso: string) => fechaMexico(iso).slice(0, 4);
 
 const ESTADO_REVISION: Record<string, string> = {
-  por_confirmar: "Por confirmar", por_revisar: "Por revisar", clasificado: "Aprobada", excluido: "Rechazada o excluida",
+  por_confirmar: "Por confirmar", por_revisar: "Por revisar", clasificado: "Aprobada", excluido: "Excluida del resumen",
 };
 const ESTADO_SAT: Record<string, string> = { vigente: "Vigente", cancelada: "Cancelada", no_encontrada: "No encontrada" };
 const deducible = (d: boolean | null) => (d === null ? "Según la categoría" : d ? "Sí" : "No");

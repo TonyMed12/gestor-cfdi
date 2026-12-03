@@ -38,7 +38,7 @@ test("D7: el CSV tiene fecha, usuario, acción, factura y detalle, una fila por 
   assert.equal(filas[0], "2026-11-25 21:17:08,Tony Medina,Exportó,,,Resumen de octubre 2026 de AGRO CONCENTRADORA ALCANTAR en Excel (12 facturas)");
   assert.equal(
     filas[1],
-    `2026-11-25 09:20:49,Tony Medina,Corrigió o rechazó,CESAR VICENTE MARTINEZ GONZALEZ,FBFD25EE-CC94-491F-8784-3CF35C1EE8EA,"{""conceptos_corregidos"":1}"`,
+    `2026-11-25 09:20:49,Tony Medina,Corrigió la clasificación,CESAR VICENTE MARTINEZ GONZALEZ,FBFD25EE-CC94-491F-8784-3CF35C1EE8EA,"{""conceptos_corregidos"":1}"`,
   );
 });
 

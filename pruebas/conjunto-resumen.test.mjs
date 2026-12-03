@@ -66,7 +66,7 @@ test("cada categoría coincide con el cálculo a mano, en el mismo orden", () =>
   assert.deepEqual(calcularResumen(facturasDelConjunto()).filas, esperado.filas);
 });
 
-test("las facturas fuera del resumen y su motivo coinciden, y la cuenta cuadra con el total", () => {
+test("las facturas excluidas del resumen y su motivo coinciden, y la cuenta cuadra con el total", () => {
   const r = calcularResumen(facturasDelConjunto());
   assert.equal(r.incluidas, esperado.incluidas);
   assert.deepEqual(Object.fromEntries(r.excluidas.map((e) => [e.id, e.motivo])), esperado.excluidas);

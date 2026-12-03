@@ -51,7 +51,7 @@ export default async function CategoriasPage() {
             titulo="Aún no hay categorías"
             descripcion={
               puedeEditar
-                ? "Agrega la primera con el formulario de arriba. Si el despacho es nuevo, el script 10-categorias-iniciales.sql de Supabase carga la lista inicial."
+                ? "Agrega la primera con el formulario de arriba. Si el despacho es nuevo, pide a quien administra la instalación que cargue la lista inicial."
                 : "Pide al administrador o al contador que agregue las categorías del despacho."
             }
           />

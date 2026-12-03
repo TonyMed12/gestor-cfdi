@@ -501,7 +501,7 @@ export function leerFacturaTexto(texto: string, opciones: { tolerante?: boolean 
   }
   if (!timbradoEn) {
     timbradoEn = emitidoEn;
-    pendientes.push({ campo: "timbrado_en", motivo: "no se encontró la fecha de certificación" });
+    pendientes.push({ campo: "timbrado_en", motivo: "no se encontró la fecha de timbrado" });
   } else {
     crudos.timbrado_en = timbrado!.crudo;
   }

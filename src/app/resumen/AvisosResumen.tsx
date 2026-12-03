@@ -20,7 +20,7 @@ export async function AvisosResumen({
   clienteId: string;
   periodoId: string;
   facturas: FacturaExportable[];
-  fuera: string[]; // ids de las facturas fuera del resumen
+  fuera: string[]; // ids de las facturas excluidas del resumen
 }) {
   const excluidas = new Set(fuera);
   const convertidas = facturas.filter((f) => f.moneda !== "MXN" && !excluidas.has(f.id));

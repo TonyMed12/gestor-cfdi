@@ -6,7 +6,7 @@ import { BotonEnlace } from "@/components/ui/Boton";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
-import { ACCIONES, clientesEnDetalles, describirDetalle } from "@/lib/bitacora-texto";
+import { clientesEnDetalles, describirDetalle, nombreAccion } from "@/lib/bitacora-texto";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { describirPagina, leerPagina, rangoDePagina } from "@/lib/paginacion";
@@ -93,7 +93,7 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
                   <Fila key={i} interactiva={false}>
                     <Td className="text-sm whitespace-nowrap">{fecha(r.ocurrido_en)}</Td>
                     <Td>{usuario?.nombre ?? "—"}</Td>
-                    <Td className="font-medium">{ACCIONES[r.accion] ?? r.accion}</Td>
+                    <Td className="font-medium">{nombreAccion(r.accion, r.detalle)}</Td>
                     <Td>
                       {factura ? (
                         <>
