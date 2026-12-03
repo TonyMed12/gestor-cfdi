@@ -1,6 +1,4 @@
 import { getAutomaticas } from "@/lib/automaticas-datos";
-import { TablaAciertos } from "@/components/TablaAciertos";
-import { getAciertos } from "@/lib/aciertos-datos";
 import { estimacionIva } from "@/lib/iva";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -13,6 +11,7 @@ import { Insignia, InsigniaEstado } from "@/components/ui/Insignia";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
+import { IconoCategoria } from "@/components/IconoCategoria";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCliente, getClientes, getPerfil, getPeriodosPorCliente, getResumenPeriodo, getSinConsultaSat } from "@/lib/datos";
@@ -20,7 +19,7 @@ import { dinero, esMesAnio, nombreMes } from "@/lib/formato";
 import { agruparExclusiones, cuadraConPeriodo } from "@/lib/resumen";
 import { describirCierre, horasVigenciaSat, puedeCerrar } from "@/lib/cierre";
 import { BotonBloqueado } from "@/components/ui/DialogoAviso";
-import { motivoDeGrupo } from "@/lib/motivo";
+import { explicacionDeMotivo, motivoDeGrupo } from "@/lib/motivo";
 import { CerrarPeriodo } from "./CerrarPeriodo";
 import { SelectorResumen } from "./SelectorResumen";
 import { AvisosResumen } from "./AvisosResumen";
@@ -175,14 +174,23 @@ export default async function ResumenPage({
     { etiqueta: "Retenciones a favor", valor: totales.retencionesAFavor, nota: "Le retuvieron al cliente" },
     { etiqueta: "Retenciones por enterar", valor: totales.retencionesPorEnterar, nota: "Retuvo el cliente" },
   ];
+  // Las cifras se agrupan por tema: lo que entra y sale, el IVA y las retenciones.
+  const grupoDe = (etiquetas: string[]) => tarjetas.filter((t) => etiquetas.includes(t.etiqueta));
+  const gruposCifras = [
+    { titulo: "Ingresos y gastos", tarjetas: grupoDe(["Ingresos", "Gastos", "Gastos deducibles"]) },
+    { titulo: "IVA", tarjetas: grupoDe(["IVA trasladado", "IVA acreditable", "IVA pendiente"]) },
+    { titulo: "Retenciones", tarjetas: grupoDe(["Retenciones a favor", "Retenciones por enterar"]) },
+  ];
   const abierto = periodo.estado === "abierto";
   const pendientes = periodo.conteo.porRevisar + periodo.conteo.porConfirmar;
   const cierre = puedeCerrar(periodo.conteo);
   const mes = nombreMes(periodo.mesAnio);
-  const aciertos = await getAciertos({ clienteId: cliente.id, mes: periodo.mesAnio }); // T22
   const horasSat = horasVigenciaSat(process.env.SAT_VIGENCIA_HORAS); // O-14
-  const satPendientes = periodo.estado === "abierto" ? await getSinConsultaSat(periodo.id, horasSat) : 0;
-  const automaticas = await getAutomaticas({ periodoId: periodo.id, limite: 1 }); // O-17
+  // Las dos consultas son independientes: se piden a la vez.
+  const [satPendientes, automaticas] = await Promise.all([
+    periodo.estado === "abierto" ? getSinConsultaSat(periodo.id, horasSat) : Promise.resolve(0),
+    getAutomaticas({ periodoId: periodo.id, limite: 1 }), // O-17
+  ]);
   const iva = estimacionIva(totales.ivaTrasladado, totales.ivaAcreditable); // T25
   // O-16: las tres cifras del estado del periodo suman todas sus facturas (las pendientes aún no están en el resumen).
   const otrasFuera = Math.max(0, excluidas.length - pendientes);
@@ -287,8 +295,8 @@ export default async function ResumenPage({
         >
           <p className="m-0">
             Diferencia de <span className="font-mono font-semibold tabular-nums">{pesos(ajusteNoDesglosado.importe)}</span>.
-            Suelen ser descuentos o impuestos locales (como la retención cedular), que aún no se guardan por concepto.
-            Esta diferencia no está en las cifras del periodo.
+            Suele ser un descuento o un impuesto local (como la retención cedular) de una factura leída antes de que el sistema
+            guardara esos impuestos; al volver a leer su XML se acomoda. Esta diferencia no está en las cifras del periodo.
           </p>
         </Aviso>
       )}
@@ -307,17 +315,24 @@ export default async function ResumenPage({
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted">
-          <h2 className="m-0 mr-auto text-subtitle font-semibold text-text">Cifras del periodo, en pesos</h2>
+          <h2 className="m-0 mr-auto text-subtitle font-semibold text-text">Cifras del periodo, en pesos mexicanos (MXN)</h2>
           <AyudaTermino termino="deducible" etiqueta="Deducible" />
           <AyudaTermino termino="ivaTrasladado" etiqueta="IVA trasladado" />
           <AyudaTermino termino="ivaAcreditable" etiqueta="IVA acreditable" />
           <AyudaTermino termino="retencion" etiqueta="Retención" alinear="derecha" />
         </div>
-        <RejillaCifras etiqueta="Totales del periodo">
-          {tarjetas.map((t) => (
-            <TarjetaCifra key={t.etiqueta} etiqueta={t.etiqueta} valor={<span className="text-title break-all">{pesos(t.valor)}</span>} nota={t.nota} />
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          {gruposCifras.map((g) => (
+            <section key={g.titulo} aria-label={g.titulo} className="flex flex-col gap-3 rounded-card border border-border bg-surface-muted p-3.5">
+              <h3 className="m-0 text-small font-semibold uppercase tracking-wide text-text-muted">{g.titulo}</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {g.tarjetas.map((t) => (
+                  <TarjetaCifra key={t.etiqueta} etiqueta={t.etiqueta} valor={<span className="text-title break-all">{pesos(t.valor)}</span>} nota={t.nota} />
+                ))}
+              </div>
+            </section>
           ))}
-        </RejillaCifras>
+        </div>
       </div>
 
       <Tarjeta
@@ -327,7 +342,8 @@ export default async function ResumenPage({
           <Ayuda titulo="Cómo se calcula" etiqueta="¿Cómo se calcula?" alinear="derecha">
             Un gasto es deducible si así se marcó la factura en la revisión o, si no se marcó, si su categoría es
             deducible. IVA acreditable: el IVA trasladado al 16 % u 8 % de los gastos deducibles; el IVA a tasa 0 %,
-            exento o a una tasa no vigente no se acredita.
+            exento o a una tasa no vigente no se acredita. IVA trasladado: solo el que el cliente cobró en sus ingresos; el IVA que
+            le cobraron en un gasto aparece, si corresponde, como IVA acreditable.
           </Ayuda>
         }
         relleno={false}
@@ -371,13 +387,16 @@ export default async function ResumenPage({
                         aria-label={`Ver las facturas de ${f.categoria} (${f.tipo.toLowerCase()})`}
                         className="inline-flex min-h-10 items-center"
                       >
+                        <span className="mr-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                          <IconoCategoria nombre={f.categoria} size={16} />
+                        </span>
                         {f.categoria}
                       </Link>
                     </Td>
                     <Td alinear="derecha" numero>{f.facturas}</Td>
                     <Td alinear="derecha" numero>{pesos(f.importe)}</Td>
                     <Td alinear="derecha" numero>{f.tipo === "Gasto" ? pesos(f.gastoDeducible) : "—"}</Td>
-                    <Td alinear="derecha" numero>{pesos(f.ivaTrasladado)}</Td>
+                    <Td alinear="derecha" numero>{f.tipo === "Ingreso" ? pesos(f.ivaTrasladado) : "—"}</Td>
                     <Td alinear="derecha" numero>{f.tipo === "Gasto" ? pesos(f.ivaAcreditable) : "—"}</Td>
                     {hayIeps && <Td alinear="derecha" numero>{pesos(f.iepsTrasladado)}</Td>}
                     <Td alinear="derecha" numero>{pesos(f.isrRetenido)}</Td>
@@ -386,6 +405,25 @@ export default async function ResumenPage({
                 );
               })}
             </tbody>
+            {/* Totales por tipo: suman las categorías de arriba. */}
+            <tfoot>
+              {(["Ingreso", "Gasto"] as const).filter((t) => filas.some((f) => f.tipo === t)).map((t) => {
+                const suma = (campo: "importe" | "gastoDeducible" | "ivaTrasladado" | "ivaAcreditable" | "iepsTrasladado" | "isrRetenido" | "ivaRetenido") =>
+                  filas.filter((f) => f.tipo === t).reduce((acc, f) => acc + f[campo], 0);
+                return (
+                  <tr key={t} className="border-t-2 border-border font-semibold">
+                    <Td colSpan={3}>{t === "Ingreso" ? "Total de ingresos" : "Total de gastos"}</Td>
+                    <Td alinear="derecha" numero>{pesos(suma("importe"))}</Td>
+                    <Td alinear="derecha" numero>{t === "Gasto" ? pesos(suma("gastoDeducible")) : "—"}</Td>
+                    <Td alinear="derecha" numero>{t === "Ingreso" ? pesos(suma("ivaTrasladado")) : "—"}</Td>
+                    <Td alinear="derecha" numero>{t === "Gasto" ? pesos(suma("ivaAcreditable")) : "—"}</Td>
+                    {hayIeps && <Td alinear="derecha" numero>{pesos(suma("iepsTrasladado"))}</Td>}
+                    <Td alinear="derecha" numero>{pesos(suma("isrRetenido"))}</Td>
+                    <Td alinear="derecha" numero>{pesos(suma("ivaRetenido"))}</Td>
+                  </tr>
+                );
+              })}
+            </tfoot>
           </Tabla>
         )}
       </Tarjeta>
@@ -510,6 +548,9 @@ export default async function ResumenPage({
                   <h3 id={`titulo-motivo-${i}`} className="m-0 text-body font-semibold">{motivoDeGrupo(g.motivo)}</h3>
                   <Insignia tono="aviso" icono={false}>{cuantas(g.facturas.length)}</Insignia>
                 </div>
+                {explicacionDeMotivo(g.motivo) && (
+                  <p className="m-0 border-b border-border-row px-3.5 py-2.5 text-sm text-text-muted">{explicacionDeMotivo(g.motivo)}</p>
+                )}
                 <ul className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
                   {g.facturas.map((e) => (
                     <li key={e.id}>
@@ -543,18 +584,6 @@ export default async function ResumenPage({
           realizados ni otros ajustes. Solo cuenta las facturas aprobadas del periodo y no sale en las exportaciones.
         </p>
       </Tarjeta>
-
-      {aciertos.length > 0 && (
-        <details className="rounded-card border border-border bg-surface shadow-card">
-          <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-5 py-3">
-            <span className="text-subtitle font-semibold">Aciertos de las categorías propuestas</span>
-            <span className="text-small text-text-muted">Categorías que se aprobaron sin corregir</span>
-          </summary>
-          <div className="border-t border-border p-4">
-  <TablaAciertos filas={aciertos} clientes={new Map([[cliente.id, cliente.razonSocial]])} />
-          </div>
-        </details>
-      )}
 
       <Tarjeta
         id="exportar"

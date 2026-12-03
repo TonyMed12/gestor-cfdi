@@ -638,6 +638,7 @@ export function leerFacturaTexto(texto: string, opciones: { tolerante?: boolean 
       },
       conceptos,
       exclusion,
+      impuestosLocales: 0, // un PDF no se lee con su complemento de impuestos locales
     },
     pendientes, inferidos, crudos, cuadra, normalizados,
   };

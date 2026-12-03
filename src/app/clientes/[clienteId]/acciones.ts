@@ -223,6 +223,11 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
       if (errorSat) console.error("leerXml: no se guardó el estado ante el SAT:", errorSat.message);
     }
     await admin.from("factura").update({ regimen_receptor: factura.regimen_receptor }).eq("id", creada.id);
+    // Impuestos locales (script 70). Aparte, para que una base sin ese script siga guardando facturas.
+    if (leido.impuestosLocales !== 0) {
+      const { error: errorLocales } = await admin.from("factura").update({ impuestos_locales: leido.impuestosLocales }).eq("id", creada.id);
+      if (errorLocales && errorLocales.code !== "42703") console.error("leerXml: no se guardaron los impuestos locales:", errorLocales.message);
+    }
     // L7 y C9: tipo de cambio de la factura y, si es un complemento de pago, las facturas que paga.
     await guardarDatosDeXml(admin, creada.id, factura, xml);
     if (factura.relacionados.length > 0) {
@@ -261,6 +266,36 @@ export async function reconsultarSat(archivoId: string): Promise<{ ok: boolean; 
   const { ok, texto } = await consultarDeNuevo(archivoId);
   if (ok) await anotarAccion(await supabaseServidor(), "reconsulto_sat", { resultado: texto });
   return { ok, texto };
+}
+
+// Vuelve a leer del XML ya guardado los impuestos locales (la retención cedular, por ejemplo) de una factura leída antes
+// de que se guardaran, para que el resumen la cuadre. No cambia nada más de la factura.
+export async function actualizarImpuestosDelXml(archivoId: string): Promise<{ ok: boolean; texto: string }> {
+  const r = await rolDecisor();
+  if ("error" in r) return { ok: false, texto: r.error ?? "No hay permiso para esta acción." };
+  const supabase = await supabaseServidor();
+  // Con la sesión: RLS confirma que el archivo es de su despacho.
+  const { data: archivo } = await supabase.from("archivo").select("id, cliente_id, tipo, ruta_original").eq("id", archivoId).maybeSingle();
+  if (!archivo || archivo.tipo !== "xml") return { ok: false, texto: "El archivo no es un XML disponible." };
+  const admin = supabaseAdmin();
+  const { data: descarga } = await admin.storage.from("facturas").download(archivo.ruta_original);
+  if (!descarga) return { ok: false, texto: "No se pudo abrir el archivo." };
+  const leido = leerCfdi(await descarga.text());
+  if ("error" in leido) return { ok: false, texto: leido.error };
+  const { data: actualizadas, error } = await admin
+    .from("factura").update({ impuestos_locales: leido.impuestosLocales }).eq("archivo_id", archivoId).select("id");
+  if (error) {
+    return { ok: false, texto: error.code === "42703" ? "Falta ejecutar el script 70 en la base de datos." : "No se pudo actualizar la factura." };
+  }
+  if (!actualizadas?.length) return { ok: false, texto: "Este archivo todavía no tiene una factura leída." };
+  revalidatePath(`/clientes/${archivo.cliente_id}`);
+  revalidatePath("/resumen");
+  return {
+    ok: true,
+    texto: leido.impuestosLocales === 0
+      ? "Se leyó el XML: no trae impuestos locales. La factura quedó como estaba."
+      : `Se actualizaron los impuestos locales de la factura: ${dinero(String(leido.impuestosLocales), "MXN")}. El resumen ya cuadra.`,
+  };
 }
 
 type Reconsulta = {
@@ -432,7 +467,7 @@ export async function subirXmlPorEnlace(
   const cliente = { id: acceso.cliente_id };
 
   const archivos = formData.getAll("archivos").filter((x): x is File => x instanceof File).slice(0, 20);
-  if (archivos.length === 0) return { resultados: [], error: "Debe elegirse al menos un archivo XML." };
+  if (archivos.length === 0) return { resultados: [], error: "Debe elegirse al menos un archivo." };
 
   const resultados: ResultadoEnvio[] = [];
   for (const f of archivos) {
@@ -440,7 +475,15 @@ export async function subirXmlPorEnlace(
       resultados.push({ nombre: f.name, texto: "Pasa de 20 MB", bien: false });
       continue;
     }
-    const r = await guardarXmlDeCliente(admin, cliente.id, f.name, new Uint8Array(await f.arrayBuffer()), "enlace");
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    // Como en el portal: XML, PDF o imagen (el tipo se decide por el contenido, no por la extensión).
+    const rechazo = await rechazoPorSeguridad(admin, f.name, bytes, "enlace", { clienteId: cliente.id });
+    const clase = rechazo ? null : clasificar(f.name, bytes);
+    let r: { texto: string; bien: boolean };
+    if (rechazo) r = { texto: rechazo, bien: false };
+    else if (!clase || "error" in clase) r = { texto: clase?.error ?? "Tipo no permitido", bien: false };
+    else if (clase.tipo === "xml") r = await guardarXmlDeCliente(admin, cliente.id, f.name, bytes, "enlace");
+    else r = await guardarDocumentoDeCliente(admin, cliente.id, f.name, bytes, clase, "enlace");
     resultados.push({ nombre: f.name, ...r });
     // M6 (RF-47): también queda en la bitácora lo que sube el cliente por su enlace (sin usuario, script 41).
     await registrarEnvioPorEnlace(admin, cliente.id, f.name, r.texto);
@@ -576,7 +619,7 @@ async function guardarDocumentoDeCliente(
   nombre: string,
   bytes: Uint8Array,
   clase: Clasificado,
-  origen: "entrada" | "correo" | "portal" = "entrada",
+  origen: "enlace" | "entrada" | "correo" | "portal" = "entrada",
   doc?: DocumentoLeido, // E5/E7: la lectura que no dio factura, con el motivo (p. ej. "imagen borrosa")
 ): Promise<{ texto: string; bien: boolean }> {
   const r = await guardarEnRepositorio(admin, clienteId, nombre, bytes, clase, origen);

@@ -29,6 +29,7 @@ import { textoRetencionDeCfdi } from "@/lib/retencion";
 import { aPesos, textoTipoCambio } from "@/lib/tipo-cambio";
 import { AvisosDeArchivo } from "@/app/revision/[facturaId]/AvisosFactura";
 import { urlArchivo } from "../../acciones";
+import { BotonActualizarXml } from "./BotonActualizarXml";
 import { BotonSat } from "./BotonSat";
 import { LecturaDocumento } from "./LecturaDocumento";
 import { ReprocesarPdf } from "./ReprocesarPdf";
@@ -636,7 +637,10 @@ export default async function DetalleArchivoPage({
                 </span>
               </div>
               {puedeDecidir ? (
-                <BotonSat archivoId={archivo.id} />
+                <>
+                  <BotonSat archivoId={archivo.id} />
+                  {archivo.tipo === "xml" && <BotonActualizarXml archivoId={archivo.id} />}
+                </>
               ) : (
                 <p className="m-0 text-sm text-text-muted">Consultar de nuevo al SAT lo hacen el administrador o el contador.</p>
               )}

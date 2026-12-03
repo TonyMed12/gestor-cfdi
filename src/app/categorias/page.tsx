@@ -7,6 +7,7 @@ import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
+import { IconoCategoria } from "@/components/IconoCategoria";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getPerfil } from "@/lib/datos";
 import { enArbol } from "@/lib/categorias-en-arbol";
@@ -74,7 +75,7 @@ export default async function CategoriasPage() {
                     {puedeEditar ? (
                       <details className="group">
                         <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                          <span>{c.padreId && <span aria-hidden="true">↳ </span>}{c.nombre}{c.padreId && <span className="sr-only"> (subcategoría)</span>}</span>
+                          <span className="inline-flex items-center gap-2">{c.padreId && <span aria-hidden="true">↳ </span>}<span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent"><IconoCategoria nombre={c.nombre} size={16} /></span>{c.nombre}{c.padreId && <span className="sr-only"> (subcategoría)</span>}</span>
                           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-soft-text">
                             <IconoLapiz size={14} />
                             <span className="group-open:hidden">Editar</span>
@@ -90,7 +91,7 @@ export default async function CategoriasPage() {
                         </div>
                       </details>
                     ) : (
-                      <>{c.padreId && "↳ "}{c.nombre}</>
+                      <span className="inline-flex items-center gap-2">{c.padreId && "↳ "}<span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent"><IconoCategoria nombre={c.nombre} size={16} /></span>{c.nombre}</span>
                     )}
                   </Td>
                   <Td className="align-top">

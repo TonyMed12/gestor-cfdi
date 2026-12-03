@@ -15,8 +15,8 @@ const enlaces = [...menu.matchAll(/\{ href: "([^"]+)", etiqueta: "([^"]+)"([^}]*
     roles: roles === "ADMIN" ? ["administrador"] : roles ? JSON.parse(roles) : ["administrador", "contador", "auxiliar"],
   };
 });
-// /verificacion es del pie del menú, no de la lista principal.
-const principales = enlaces.filter((e) => e.href !== "/verificacion");
+// /verificacion y /privacidad son del pie del menú, no de la lista principal.
+const principales = enlaces.filter((e) => e.href !== "/verificacion" && e.href !== "/privacidad");
 const visibles = (rol) => principales.filter((e) => e.roles.includes(rol));
 
 test("cada pantalla del menú tiene su explicación, su ilustración y al menos una pregunta en la ayuda", () => {

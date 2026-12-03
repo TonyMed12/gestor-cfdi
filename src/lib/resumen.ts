@@ -27,6 +27,7 @@ export type FacturaResumen = {
   motivoExclusion: string | null;
   total: number;
   conceptos: ConceptoResumen[];
+  impuestosLocales?: number; // neto del complemento de impuestos locales (retención cedular), en la moneda de la factura
   ivaPendiente?: boolean; // CL-09: PPD recibida sin complemento de pago: su IVA todavía no se acredita
 };
 
@@ -73,7 +74,7 @@ export type ResumenPeriodo = {
     retencionesPorEnterar: number; // ISR e IVA que retuvo el cliente (en sus gastos)
   };
   // Diferencia entre el total de la factura y sus conceptos e impuestos guardados: descuentos o impuestos
-  // locales (por ejemplo, la retención cedular), que hoy no se guardan por concepto.
+  // locales (por ejemplo, la retención cedular de una factura leída antes del script 70).
   ajusteNoDesglosado: { importe: number; facturas: number };
   incluidas: number;
   convertidas: number; // L7: incluidas que están en otra moneda y se sumaron en pesos con su tipo de cambio
@@ -169,7 +170,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
 
     // Tolerancia de redondeo: un centavo por concepto más uno, como al validar el XML (cfdi.ts).
     // Se compara en la moneda de la factura (convertir no crea diferencias) y la diferencia se informa en pesos.
-    const diferencia = centavos(f.total) - desglosado;
+    const diferencia = centavos(f.total) - desglosado - centavos(f.impuestosLocales ?? 0);
     // En la nómina el total es el neto pagado: las deducciones del trabajador no son un ajuste del gasto.
     if (f.tipoComprobante !== "N" && Math.abs(diferencia) > f.conceptos.length + 1) {
       ajuste += signo * Math.round(diferencia * factor);

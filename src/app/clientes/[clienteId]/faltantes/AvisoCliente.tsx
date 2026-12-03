@@ -75,8 +75,8 @@ export function AvisoCliente({
       resumen={
         <Aviso tono="exito" resultado titulo={`Aviso para ${destinatario} listo`}>
           <span>
-            Lo sacaste {medios.map((m) => NOMBRE_MEDIO[m]).join(" y ")}
-            {hora ? `, hoy a las ${hora}` : ""}. El sistema no lo envía por sí mismo: debe enviarse desde el correo o WhatsApp.
+            El aviso se preparó por {medios.map((m) => NOMBRE_MEDIO[m]).join(" y ")}
+            {hora ? `, hoy a las ${hora}` : ""}. El sistema no lo envía por sí mismo: debe enviarse desde el correo o desde WhatsApp.
           </span>
           <span>
             Cuando el cliente envíe los documentos, se cargan en &quot;Recibir facturas&quot;: los faltantes salen solos de esta lista.
@@ -128,7 +128,7 @@ export function AvisoCliente({
           titulo: "Mandarlo",
           encabezado: "Forma de envío",
           descripcion:
-            "El sistema no lo envía: puede copiarse o abrirse en el correo o en WhatsApp para enviarlo. Cada salida queda en la bitácora.",
+            "El sistema no envía el aviso por sí mismo: el texto puede copiarse o abrirse en el correo o en WhatsApp para enviarlo desde ahí. Cada salida queda registrada en la bitácora.",
           puedeSeguir: medios.length > 0,
           motivoBloqueo: "Para continuar, copiar el texto o abrirlo en el correo o en WhatsApp.",
           contenido: (

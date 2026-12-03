@@ -177,6 +177,17 @@ test("la diferencia con el total (retención local o descuento) se informa apart
   assert.equal(r.totales.ingresos, 8849.63);
 });
 
+test("con la retención cedular guardada (script 70) la factura cuadra y no hay diferencia que informar", () => {
+  const r = calcularResumen([factura({
+    relacion: "emitida", total: 9977.96, impuestosLocales: -176.99,
+    conceptos: [{ importe: 8849.63, categoria: "Servicios prestados", deducible: true, impuestos: [
+      { tipo: "trasladado", impuesto: "IVA", tasa: 0.16, importe: 1415.94 },
+      { tipo: "retenido", impuesto: "ISR", tasa: 0.0125, importe: 110.62 },
+    ] }],
+  })]);
+  assert.deepEqual(r.ajusteNoDesglosado, { importe: 0, facturas: 0 });
+});
+
 test("las sumas en centavos no acumulan errores de redondeo", () => {
   const muchas = Array.from({ length: 10 }, (_, i) => factura({ id: `F${i}`, total: 0.116, conceptos: [
     { importe: 0.1, categoria: "Gastos de oficina y papelería", deducible: true, impuestos: [] },

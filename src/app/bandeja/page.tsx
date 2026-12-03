@@ -41,12 +41,12 @@ import { dinero, equivalenteEnPesos } from "@/lib/formato";
 export const metadata = { title: `Bandeja de revisión · ${NOMBRE_APP}` };
 
 const TIPOS = [
-  { codigo: "", etiqueta: "Todos los tipos" },
-  { codigo: "I", etiqueta: "Ingreso" },
-  { codigo: "E", etiqueta: "Egreso" },
-  { codigo: "T", etiqueta: "Traslado" },
-  { codigo: "P", etiqueta: "Pago" },
-  { codigo: "N", etiqueta: "Nómina" },
+  { codigo: "", etiqueta: "Todos los tipos", ayuda: "Muestra las facturas de todos los tipos de comprobante." },
+  { codigo: "I", etiqueta: "Ingreso", ayuda: "La factura común de una venta o compra. Si la emitió el cliente es un ingreso; si la recibió, es un gasto. Es el único tipo que se clasifica en categorías." },
+  { codigo: "E", etiqueta: "Egreso", ayuda: "Nota de crédito: corrige una factura anterior por una devolución, descuento o bonificación. Toma la categoría de la factura que corrige y resta en el resumen." },
+  { codigo: "T", etiqueta: "Traslado", ayuda: "Comprobante que ampara el movimiento de mercancía. No tiene valor fiscal, no se clasifica y no entra al resumen." },
+  { codigo: "P", etiqueta: "Pago", ayuda: "Complemento de pago: avisa que se pagó una factura PPD (pago diferido o en parcialidades). No se clasifica; sirve para que el IVA de esa factura deje de estar pendiente." },
+  { codigo: "N", etiqueta: "Nómina", ayuda: "Recibo de nómina. Si lo emite el cliente, es un gasto de sueldos y salarios; si lo recibe el cliente (como trabajador), no entra al resumen." },
 ];
 
 // De dónde salió la categoría propuesta. Las sugerencias son "automáticas" (ver docs/20-guia-de-diseno.md).
@@ -167,7 +167,6 @@ export default async function BandejaPage({
         contexto={`${perfil?.despacho || "Todos los clientes"} · ${mesEnCurso()}`}
         titulo="Bandeja de revisión"
         descripcion="Revisión de cada factura leída para aprobarla, corregirla o rechazarla."
-        acciones={<BotonEnlace href="/bandeja/automaticas" variante="secundario">Aprobadas automáticamente</BotonEnlace>}
       />
 
       <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
@@ -206,8 +205,8 @@ export default async function BandejaPage({
 
       <nav aria-label="Filtrar por tipo de comprobante" className="flex flex-wrap gap-2">
         {TIPOS.map((t) => (
+          <span key={t.codigo || "todos"} className="inline-flex items-center gap-1">
           <Link
-            key={t.codigo || "todos"}
             href={enlaceBandeja({ ...aParametros(filtros), tipo: t.codigo || undefined })}
             aria-current={t.codigo === tipoActivo ? "page" : undefined}
             className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm no-underline ${
@@ -218,6 +217,8 @@ export default async function BandejaPage({
           >
             {t.etiqueta}
           </Link>
+          <Ayuda titulo={t.etiqueta}>{t.ayuda}</Ayuda>
+          </span>
         ))}
       </nav>
 

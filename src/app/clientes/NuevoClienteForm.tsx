@@ -8,13 +8,15 @@ import { Aviso } from "@/components/ui/Aviso";
 import { AyudaTermino } from "@/components/ui/Ayuda";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
+import { TEXTO_CONSENTIMIENTO, VERSION_AVISO } from "@/lib/aviso-privacidad";
 import { leerContacto } from "@/lib/contacto";
+import { asignarPendientesAlCliente } from "@/app/entrada/acciones";
 import { supabase } from "@/lib/supabase";
 
 // El mismo formato que pedía el campo del formulario anterior: RFC de 12 o 13 caracteres.
 const FORMATO_RFC = /^[A-Za-zÑñ&]{3,4}[0-9]{6}[A-Za-z0-9]{3}$/;
 
-type Creado = { razon: string; rfc: string; id: string | null };
+type Creado = { razon: string; rfc: string; id: string | null; recogidos: number };
 
 // Alta de un cliente en dos pasos: sus datos → qué sigue.
 // Cerrado muestra solo el botón "Agregar cliente"; `abiertoAlEntrar` lo abre de inicio (cuando aún no hay clientes).
@@ -26,6 +28,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
   const [rfc, setRfc] = useState("");
   const [correo, setCorreo] = useState(""); // T8: opcionales
   const [telefono, setTelefono] = useState("");
+  const [aviso, setAviso] = useState(false);
   const [errores, setErrores] = useState<{ razon?: string; rfc?: string; contacto?: string }>({});
   const [creado, setCreado] = useState<Creado | null>(null);
 
@@ -41,12 +44,16 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
   }
 
   async function crear(): Promise<string | true> {
+    // L4: sin la aceptación del aviso de privacidad no se da de alta (la casilla también es obligatoria en el navegador).
+    if (!aviso) return "Es necesario confirmar que el cliente conoce y aceptó el aviso de privacidad.";
     const razonSocial = razon.trim();
     const rfcCliente = rfc.trim().toUpperCase();
     const contacto = leerContacto(correo, telefono);
     if ("error" in contacto) return contacto.error;
     const { error } = await supabase.from("clientes").insert({
       razon_social: razonSocial, rfc: rfcCliente,
+      // Solo se manda la versión aceptada: la fecha y quién lo registró los pone la base (supabase/40-privacidad-y-arco.sql).
+      aviso_version: VERSION_AVISO,
       ...(contacto.correo ? { correo: contacto.correo } : {}),
       ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
     });
@@ -55,11 +62,16 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
         ? "Ya existe un cliente con ese RFC. Aparece en la lista inferior."
         : error.code === "42501"
           ? "Solo el administrador o el contador pueden dar de alta clientes."
-          : "No se pudo guardar el cliente. Es necesario volver a intentarlo.";
+          : error.code === "PGRST204" || error.code === "42703"
+            ? "Falta instalar el aviso de privacidad en la base (supabase/40-privacidad-y-arco.sql). Debe avisarse al administrador."
+            : "No se pudo guardar el cliente. Es necesario volver a intentarlo.";
     }
     // Solo para ofrecer el enlace a su ficha: si esta lectura falla, el cliente ya quedó dado de alta y está en la lista.
     const { data } = await supabase.from("clientes").select("id").eq("rfc", rfcCliente).maybeSingle();
-    setCreado({ razon: razonSocial, rfc: rfcCliente, id: (data?.id as string | undefined) ?? null });
+    const id = (data?.id as string | undefined) ?? null;
+    // Lo que ya esperaba en la bandeja de entrada y es de este RFC pasa a su repositorio. Si falla, el cliente ya existe.
+    const recogidos = id ? await asignarPendientesAlCliente(id).then((r) => r.asignados).catch(() => 0) : 0;
+    setCreado({ razon: razonSocial, rfc: rfcCliente, id, recogidos });
     router.refresh();
     return true;
   }
@@ -67,6 +79,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
   function empezarOtro() {
     setRazon("");
     setRfc("");
+    setAviso(false);
     setErrores({});
     setCreado(null);
     setVuelta((v) => v + 1);
@@ -99,14 +112,21 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
             <Aviso tono="exito" resultado titulo={`Se agregó a ${creado.razon}`}>
               <span>
                 Ya tiene su propio repositorio, separado del de los demás clientes. Su RFC es{" "}
-                <span className="font-mono">{creado.rfc}</span>.
+                <span className="font-mono">{creado.rfc}</span>. La aceptación del aviso de privacidad (versión {VERSION_AVISO}) quedó registrada con el nombre de quien lo dio de alta y la fecha.
               </span>
+              {creado.recogidos > 0 && (
+                <span>
+                  {creado.recogidos === 1
+                    ? "1 archivo que esperaba en la bandeja de entrada era de este RFC y pasó a su repositorio."
+                    : `${creado.recogidos} archivos que esperaban en la bandeja de entrada eran de este RFC y pasaron a su repositorio.`}
+                </span>
+              )}
             </Aviso>
             <div className="flex flex-col gap-1.5 text-sm">
               <p className="m-0 font-semibold">Qué sigue</p>
               <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-text-muted">
                 <li>Sus facturas (XML, PDF, fotos o un ZIP) se cargan desde su ficha.</li>
-                <li>También puede enviarlas mediante un enlace o una dirección de correo, disponibles en &quot;Recibir facturas&quot;.</li>
+                <li>También pueden enviarse mediante un enlace, disponible en &quot;Recibir facturas&quot;.</li>
                 <li>Pueden cargarse además sin elegir cliente en la bandeja de entrada: llegan a su repositorio según el RFC.</li>
               </ol>
             </div>
@@ -189,6 +209,44 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
                 claseCampo="w-full sm:w-[240px]"
               />
             </div>
+          ),
+        },
+        {
+          id: "aviso",
+          titulo: "Aviso de privacidad",
+          encabezado: "Confirmación del aviso de privacidad",
+          descripcion: "Sin esta aceptación no se puede dar de alta al cliente.",
+          puedeSeguir: aviso,
+          motivoBloqueo: "Debe marcarse la casilla para continuar.",
+          contenido: (
+            <>
+              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-card border border-border bg-surface-muted px-4 py-3 text-sm">
+                <dt className="text-text-muted">Cliente</dt>
+                <dd className="m-0 font-semibold break-words">{razon.trim()}</dd>
+                <dt className="text-text-muted">RFC</dt>
+                <dd className="m-0 font-mono uppercase">{rfc.trim()}</dd>
+              </dl>
+              {/* L4: aceptación del aviso de privacidad. Se guarda quién la registró, cuándo y qué versión. */}
+              <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-body">
+                <input
+                  type="checkbox"
+                  name="aviso"
+                  required
+                  checked={aviso}
+                  onChange={(e) => setAviso(e.target.checked)}
+                  className="mt-1 h-[18px] w-[18px] shrink-0"
+                />
+                <span>
+                  {TEXTO_CONSENTIMIENTO}{" "}
+                  <a href="/privacidad" target="_blank" rel="noreferrer">
+                    Ver el aviso de privacidad
+                  </a>
+                  <span className="block text-sm text-text-muted">
+                    Versión {VERSION_AVISO}. Queda registrado con el nombre de quien da de alta y la fecha.
+                  </span>
+                </span>
+              </label>
+            </>
           ),
         },
       ]}

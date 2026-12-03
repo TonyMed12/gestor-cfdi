@@ -389,3 +389,72 @@ export function IconoCalendario(p: PropsIcono) {
     </Trazo>
   );
 }
+
+// Íconos de las categorías (IconoCategoria.tsx).
+export function IconoSurtidor(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <path d="M5 20.5V5.5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5.5v15M4 20.5h11" />
+      <path d="M7.5 8h4M14 9.5l2.5 2V17a1.5 1.5 0 0 0 3 0V9l-2.5-2.5" />
+    </Trazo>
+  );
+}
+
+export function IconoMoneda(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.8s1 1.5 2.5 1.9 2.5.8 2.5 1.9-1.1 1.8-2.5 1.8c-1.1 0-2-.4-2.5-1.2M12 6.5V8m0 8v1.5" />
+    </Trazo>
+  );
+}
+
+export function IconoCasa(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20" />
+    </Trazo>
+  );
+}
+
+export function IconoRayo(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <path d="M13 3.5 6 13.5h5l-1 7 7-10h-5l1-7Z" />
+    </Trazo>
+  );
+}
+
+export function IconoMegafono(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <path d="M4 10v4h3l8 4.5v-13L7 10H4ZM18.5 9.5a4 4 0 0 1 0 5M7 14l1.2 5h2.3L9.5 15" />
+    </Trazo>
+  );
+}
+
+export function IconoMaletin(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 13h17" />
+    </Trazo>
+  );
+}
+
+export function IconoBolsa(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <path d="M5.5 8h13l-1 11.5h-11L5.5 8ZM9 10.5V7a3 3 0 0 1 6 0v3.5" />
+    </Trazo>
+  );
+}
+
+export function IconoComputadora(p: PropsIcono) {
+  return (
+    <Trazo {...p}>
+      <rect x="3.5" y="5" width="17" height="11" rx="1.5" />
+      <path d="M9 20h6M12 16v4" />
+    </Trazo>
+  );
+}

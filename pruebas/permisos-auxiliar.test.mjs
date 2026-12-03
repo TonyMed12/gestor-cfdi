@@ -171,7 +171,7 @@ const ACCIONES = {
   },
   "src/app/claves/acciones.ts": { guardarClaveCategoria: "decisor", guardarClavesCategoria: "decisor" },
   "src/app/clientes/[clienteId]/acciones.ts": {
-    procesarXml: "personal", reconsultarSat: "decisor", reintentarLectura: "personal", generarEnlaceEnvio: "decisor",
+    procesarXml: "personal", reconsultarSat: "decisor", actualizarImpuestosDelXml: "decisor", reintentarLectura: "personal", generarEnlaceEnvio: "decisor",
     subirXmlPorEnlace: "enlace", subirAEntrada: "personal", urlArchivo: "personal", actualizarCliente: "decisor",
     guardarCategoriaCliente: "decisor", reconsultarPeriodo: "decisor", procesarDocumentoArchivo: "personal",
     subirPorPortal: "portal", // G8: la cuenta del cliente; quién es lo responde la base (portal_cliente)
@@ -182,7 +182,7 @@ const ACCIONES = {
   "src/app/clientes/[clienteId]/acciones-relleno.ts": { completarDatosDesdeXml: "decisor" }, // L7 y C9
   "src/app/revision/[facturaId]/acciones-tipo-cambio.ts": { capturarTipoCambio: "decisor" }, // L7
   "src/app/enviar/[token]/acciones.ts": { desbloquearEnlace: "enlace" },
-  "src/app/entrada/acciones.ts": { asignarArchivo: "decisor", descartarArchivo: "decisor", urlArchivoEntrada: "personal" }, // T4
+  "src/app/entrada/acciones.ts": { asignarArchivo: "decisor", asignarPendientesAlCliente: "decisor", descartarArchivo: "decisor", urlArchivoEntrada: "personal" }, // T4
   "src/app/reglas/acciones.ts": {
     guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor",
     probarReglaPropia: "decisor", guardarReglaPropia: "decisor", cambiarReglaPropia: "decisor", // B-18
@@ -207,6 +207,7 @@ const ACCIONES = {
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5
+  "src/app/arco/acciones.ts": { registrarSolicitudArco: "administrador", actualizarSolicitudArco: "administrador" }, // L4
   "src/app/clientes/[clienteId]/archivos/[archivoId]/acciones.ts": { corregirCampoLectura: "decisor", confirmarLecturaArchivo: "decisor" }, // E6 y M3
 };
 // Cómo se ve, en el código, que una acción revisa el rol al inicio (directo o con su función de apoyo).

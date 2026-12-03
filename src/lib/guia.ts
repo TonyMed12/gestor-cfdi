@@ -172,6 +172,18 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
       { pregunta: "¿Se pueden recuperar los datos de un cliente eliminado?", respuesta: "No. Antes de eliminar se exporta una copia completa; el registro solo conserva la constancia." },
     ],
   },
+  "/arco": {
+    ilustracion: "lista",
+    paraQue: "Lleva el registro de las solicitudes de acceso, rectificación, cancelación y oposición (derechos ARCO) de las personas titulares de los datos.",
+    pasos: [
+      "Se registra cada solicitud con su fecha de recepción; el sistema calcula el plazo de respuesta (20 días hábiles).",
+      "Se actualiza su estado hasta resolverla; una solicitud resuelta ya no cambia.",
+    ],
+    preguntas: [
+      { pregunta: "¿Qué son los derechos ARCO?", respuesta: "Son los derechos de acceder, rectificar, cancelar u oponerse al uso de los datos personales. El despacho debe poder atenderlos y dejar constancia." },
+      { pregunta: "¿Quién ve esta pantalla?", respuesta: "Solo el administrador. Las solicitudes no se borran: son la constancia de que se atendieron." },
+    ],
+  },
   "/bitacora": {
     ilustracion: "lista",
     paraQue: "Registra quién hizo cada acción y cuándo. No puede modificarse ni borrarse.",
@@ -190,12 +202,11 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
     pasos: [
       "Se define el límite de pagos en efectivo que genera una alerta.",
       "Se carga la lista 69-B del SAT para avisar de emisores en ella.",
-      "Se activan, si se desea, la confirmación automática de lecturas y la aprobación automática de facturas de bajo riesgo.",
+      "Se activa, si se desea, la confirmación automática de lecturas de PDF y fotos.",
       "El régimen fiscal de cada cliente puede cambiar cómo se cuentan sus gastos.",
     ],
     preguntas: [
       { pregunta: "¿Qué es la lista 69-B?", respuesta: "Es una lista pública del SAT de contribuyentes con operaciones presuntamente inexistentes. El sistema avisa en la factura, como alerta para revisar y no como acusación." },
-      { pregunta: "¿Qué hace la aprobación automática?", respuesta: "Aprueba sola una factura de XML con estado vigente ante el SAT, categoría por clave o regla de emisor, sin alertas, en un periodo abierto y por menos del tope. Está apagada por omisión y toda aprobación automática queda en la bitácora." },
       { pregunta: "¿Qué hace la confirmación automática de lecturas?", respuesta: "Confirma sola la lectura de un PDF o foto cuando todos sus campos superan el porcentaje de confianza indicado. No aprueba la clasificación." },
     ],
   },

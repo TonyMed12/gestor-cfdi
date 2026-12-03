@@ -52,6 +52,7 @@ export function confianzaDeTexto(palabras: Palabra[], crudo: string | undefined 
   return minima === null ? null : Math.round(minima);
 }
 
+const MOTIVO_DEDUCIDO = "se dedujo sin una etiqueta clara. Podría existir alguna variación respecto al archivo original";
 const MOTIVO_BAJA = "el OCR no está seguro de este dato";
 
 // Confianza de cada campo de la lectura. `palabras`: las del OCR (solo en escaneos e imágenes).
@@ -77,7 +78,7 @@ export function evaluarCampos(lectura: LecturaFactura, origen: "texto" | "ocr", 
     const inferido = lectura.inferidos.includes(campo);
     if (origen === "texto") {
       campos[campo] = inferido
-        ? { valor: valores[campo], confianza: CONFIANZA_TEXTO.inferido, motivo: "se dedujo sin una etiqueta clara" }
+        ? { valor: valores[campo], confianza: CONFIANZA_TEXTO.inferido, motivo: MOTIVO_DEDUCIDO }
         : { valor: valores[campo], confianza: CONFIANZA_TEXTO.conEtiqueta };
       continue;
     }
@@ -85,7 +86,7 @@ export function evaluarCampos(lectura: LecturaFactura, origen: "texto" | "ocr", 
     let motivo: string | undefined = confianza < CONFIANZA_MINIMA ? MOTIVO_BAJA : undefined;
     if (inferido && confianza > CONFIANZA_TEXTO.inferido) {
       confianza = CONFIANZA_TEXTO.inferido;
-      motivo = "se dedujo sin una etiqueta clara";
+      motivo = MOTIVO_DEDUCIDO;
     }
     campos[campo] = { valor: valores[campo], confianza, motivo };
   }

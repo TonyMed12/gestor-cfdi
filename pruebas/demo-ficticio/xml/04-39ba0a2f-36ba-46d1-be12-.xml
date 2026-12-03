@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cfdi:Comprobante xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd" Version="4.0" Fecha="2026-10-07T23:24:07" Sello="c2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQt" FormaPago="03" NoCertificado="00001000000708617040" Certificado="Y2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQtY2VydC1jZXJ0LWNlcnQt" SubTotal="10674.00" Moneda="MXN" Total="10674.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="38735" xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <cfdi:Emisor Rfc="PROC800113AB3" Nombre="PRODUCTOR AGRICOLA C" RegimenFiscal="626" />
+  <cfdi:Receptor Rfc="ABJ180615QX3" Nombre="AGROPRODUCTOS DEL BAJIO SA DE CV" DomicilioFiscalReceptor="38750" RegimenFiscalReceptor="601" UsoCFDI="G01" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80141629" Cantidad="1" ClaveUnidad="ACT" Unidad="Actividad" Descripcion="COMPENSACION AL PRECIO DE MAIZ CICLO PRIMAVERA - VERANO 2025 A RAZON DE $150.00 POR TONELADA.LOS INGRESOS QUE AMPARA ESTE COMPROBANTE SE ENCUENTRAN EN EL SUPUESTO DE EXENCION A QUE SE REFIERE EL ARTICULO113-E NOVENO PARRAFO DE LA LEY DEL ISR." ValorUnitario="10674" Importe="10674.000000" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="10674.000000" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.000000" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="0.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="10674.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xsi:schemaLocation="http://www.sat.gob.mx/TimbreFiscalDigital http://www.sat.gob.mx/sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" Version="1.1" UUID="DE300000-0000-4000-8000-000000000004" FechaTimbrado="2026-10-07T23:24:21" RfcProvCertif="PAC010101AB1" SelloCFD="c2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQtc2VsbG8tY2ZkLXNlbGxvLWNmZC1zZWxsby1jZmQt" NoCertificadoSAT="00001000000705250068" SelloSAT="c2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQtc2VsbG8tc2F0LXNlbGxvLXNhdC1zZWxsby1zYXQt" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import {
   IconoAjustes, IconoBandejaEntrada, IconoBasura, IconoBitacora, IconoCarpeta, IconoClave, IconoErrorCirculo,
-  IconoEtiqueta, IconoRegla, IconoResumen, IconoRevisar, IconoTablero, IconoUsuarios, type PropsIcono,
+  IconoEscudo, IconoEtiqueta, IconoRegla, IconoResumen, IconoRevisar, IconoTablero, IconoUsuarios, type PropsIcono,
 } from "@/components/Iconos";
 
 // Menú principal, declarado como datos. Para agregar una pantalla: una entrada en el grupo que le toca.
@@ -65,15 +65,18 @@ export const MENU: GrupoMenu[] = [
       { href: "/usuarios", etiqueta: "Usuarios", icono: IconoUsuarios, roles: ADMIN },
       { href: "/usuarios/rechazados", etiqueta: "Archivos rechazados", icono: IconoErrorCirculo, roles: ADMIN },
       { href: "/clientes/eliminados", etiqueta: "Clientes eliminados", icono: IconoBasura, roles: ADMIN },
+      { href: "/arco", etiqueta: "Solicitudes ARCO", icono: IconoEscudo, roles: ADMIN },
       { href: "/bitacora", etiqueta: "Bitácora", icono: IconoBitacora, roles: ADMIN },
       { href: "/configuracion", etiqueta: "Configuración", icono: IconoAjustes, roles: ADMIN },
     ],
   },
 ];
 
-// Enlaces del pie del menú, junto al nombre de la persona. /verificacion es para todos los roles.
+// Enlaces del pie del menú, junto al nombre de la persona. /verificacion es para todos los roles;
+// /privacidad es pública (también se enlaza desde el inicio de sesión).
 export const PIE_MENU = {
   verificacion: { href: "/verificacion", etiqueta: "Verificación en dos pasos" },
+  privacidad: { href: "/privacidad", etiqueta: "Aviso de privacidad" },
 };
 
 // Página de inicio de cada rol (a dónde lleva el logo).

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { URL_PUBLICA } from "@/lib/config";
 import { IconoRecargar } from "@/components/Iconos";
 import { Aviso, BandaResultado } from "@/components/ui/Aviso";
 import { Boton } from "@/components/ui/Boton";
@@ -8,12 +9,6 @@ import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { Insignia } from "@/components/ui/Insignia";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { generarEnlaceEnvio } from "./acciones";
-
-// window solo existe en el navegador. En el servidor el origen queda vacío y React lo completa
-// al hidratar, sin desajuste entre lo que dibuja el servidor y el navegador.
-const sinSuscripcion = () => () => {};
-const origenNavegador = () => window.location.origin;
-const origenServidor = () => "";
 
 type Enlace = { token: string; venceEn: string };
 
@@ -33,8 +28,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  const origen = useSyncExternalStore(sinSuscripcion, origenNavegador, origenServidor);
-  const url = enlace ? `${origen}/enviar/${enlace.token}` : "";
+  const url = enlace ? `${URL_PUBLICA}/enviar/${enlace.token}` : "";
 
   async function generar() {
     setConfirmando(false);

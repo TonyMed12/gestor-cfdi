@@ -247,7 +247,7 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
   ]);
   if (resumen.ajusteNoDesglosado.facturas > 0) {
     l.parrafo(
-      `En ${resumen.ajusteNoDesglosado.facturas} factura(s) el total no coincide con sus conceptos e impuestos guardados: diferencia de ${pesos(resumen.ajusteNoDesglosado.importe)} (descuentos o impuestos locales). No está en las cifras de arriba.`,
+      `En ${resumen.ajusteNoDesglosado.facturas} factura(s) el total no coincide con sus conceptos e impuestos guardados: diferencia de ${pesos(resumen.ajusteNoDesglosado.importe)} (descuentos o impuestos locales). Esa diferencia no está en las cifras de arriba.`,
       { color: ROJO },
     );
   }

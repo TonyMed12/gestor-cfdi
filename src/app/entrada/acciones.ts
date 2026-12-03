@@ -104,6 +104,22 @@ export async function asignarArchivo(archivoId: string, clienteId: string): Prom
   return { ok: true, texto: `Asignado a ${cliente.razon_social}. ${lectura.texto}${nota}` };
 }
 
+// Al dar de alta un cliente: los archivos que esperaban en "Sin cliente" y que son de su RFC pasan solos a su repositorio.
+// Cada uno pasa por asignarArchivo, que vuelve a comprobar el RFC (RN-03): los que no corresponden se quedan donde están.
+export async function asignarPendientesAlCliente(clienteId: string): Promise<{ asignados: number; revisados: number }> {
+  const sesion = await sesionDeDecisor();
+  if ("error" in sesion || !UUID.test(clienteId)) return { asignados: 0, revisados: 0 };
+  const { data: pendientes } = await sesion.supabase
+    .from("archivo").select("id")
+    .eq("despacho_id", sesion.despachoId).is("cliente_id", null).is("descartado_en", null)
+    .order("recibido_en").limit(200); // shortcut: 200 por alta; si hay más, se asignan a mano desde la bandeja
+  let asignados = 0;
+  for (const a of pendientes ?? []) {
+    if ((await asignarArchivo(a.id as string, clienteId)).ok) asignados++;
+  }
+  return { asignados, revisados: pendientes?.length ?? 0 };
+}
+
 export async function descartarArchivo(archivoId: string, motivo: string): Promise<{ error?: string }> {
   const sesion = await sesionDeDecisor();
   if ("error" in sesion) return { error: sesion.error };

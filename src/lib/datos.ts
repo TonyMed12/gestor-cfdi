@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Cliente, Concepto, Factura, Impuesto, OrigenClasificacion } from "./types";
 import { describirPagina, paginaDe, POR_PAGINA, rangoDePagina, type Pagina } from "./paginacion";
 import { ordenarBandeja, type FiltrosBandeja } from "./filtros";
@@ -60,7 +61,7 @@ const aCliente = (f: FilaCliente): Cliente => ({
 export type Perfil = { id: string; nombre: string; rol: string; despacho: string };
 
 // Datos de la persona en sesión; es undefined si no tiene fila en la tabla usuario.
-export async function getPerfil(): Promise<Perfil | undefined> {
+async function leerPerfil(): Promise<Perfil | undefined> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return undefined;
@@ -240,7 +241,7 @@ async function contarCanceladas(supabase: Awaited<ReturnType<typeof supabaseServ
   }
 }
 
-export async function getClientes(): Promise<Cliente[]> {
+async function leerClientes(): Promise<Cliente[]> {
   const supabase = await supabaseServidor();
   // H2: la vista no trae si el cliente está activo; se lee aparte (RLS: los mismos clientes) para marcar los inactivos.
   const [{ data, error }, { data: estados }] = await Promise.all([
@@ -802,6 +803,9 @@ export async function getResumenPeriodo(
   const porReglas = conReglasDeDeducibilidad({ cerrado: periodo.estado === "cerrado", cerradoEn: periodo.cerrado_en });
   const limiteEfectivo = await getLimiteEfectivo();
   const filas = data as unknown as FilaFacturaResumen[];
+  // Impuestos locales (script 70): aparte, porque sin el script la columna no existe y no debe romper el resumen.
+  const { data: locales } = await supabase.from("factura").select("id, impuestos_locales").eq("periodo_id", periodo.id);
+  const localesPorFactura = new Map((locales ?? []).map((l) => [l.id as string, Number(l.impuestos_locales ?? 0)]));
   // CL-14: sin el script 67 la columna no existe y la consulta no devuelve nada.
   const { data: delCliente } = await supabase.from("clientes").select("regimen_fiscal").eq("id", clienteId).maybeSingle();
   const regimen = porReglas ? (delCliente?.regimen_fiscal as string | null | undefined) : undefined;
@@ -812,6 +816,7 @@ export async function getResumenPeriodo(
   const facturas: FacturaExportable[] = filas.map((f) => ({
     id: f.id,
     ivaPendiente: sinComplemento.has(f.id),
+    impuestosLocales: localesPorFactura.get(f.id) ?? 0,
     uuid: f.uuid_fiscal,
     fecha: f.emitido_en,
     rfcEmisor: f.rfc_emisor,
@@ -1367,3 +1372,8 @@ export async function getSinConsultaSat(periodoId: string, horas: number): Promi
   if (error) throw new Error(`No se pudo leer la consulta al SAT del periodo: ${error.message}`);
   return sinConsultaReciente(data, new Date(), horas);
 }
+
+// Una pantalla pide varias veces el perfil y la lista de clientes (la propia página, el menú, las funciones de apoyo):
+// con cache() se consultan una sola vez por solicitud.
+export const getPerfil = cache(leerPerfil);
+export const getClientes = cache(leerClientes);

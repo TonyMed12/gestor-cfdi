@@ -38,7 +38,6 @@ import { dinero, fechaHoraMx, nombreMes } from "@/lib/formato";
 import { CategoriasDelCliente, EditarCliente, ReconsultarPeriodo } from "./AjustesCliente";
 import { FiltrosArchivos as BarraFiltrosArchivos } from "./FiltrosArchivos";
 import { EnlaceEnvio } from "./EnlaceEnvio";
-import { CorreoEntrante } from "./CorreoEntrante";
 import { CompletarDesdeXml } from "./CompletarDesdeXml";
 import { PestanasCliente } from "./PestanasCliente";
 import { ReintentarLectura } from "./ReintentarLectura";
@@ -355,11 +354,10 @@ export default async function ClienteDetallePage({
 
       {vista === "recibir" && (
         <>
-          <Aviso tono="info" titulo="Tres formas de recibir las facturas de este cliente">
+          <Aviso tono="info" titulo="Formas de recibir las facturas de este cliente">
             <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
               <li>Cargarlas desde este equipo (sección inferior).</li>
-              <li>Darle al cliente un enlace de envío con contraseña para que suba sus XML.</li>
-              <li>Darle una dirección de correo: lo que llegue adjunto entra a su repositorio.</li>
+              <li>Proporcionar al cliente un enlace de envío con contraseña para que suba sus facturas (XML, PDF o imagen).</li>
             </ol>
             <span>
               También pueden cargarse sin elegir cliente en la <Link href="/entrada">bandeja de entrada</Link>.
@@ -369,9 +367,6 @@ export default async function ClienteDetallePage({
           <SubirArchivos clienteId={cliente.id} />
 
           {puedeEditar && <EnlaceEnvio clienteId={cliente.id} enlaceInicial={enlace} />}
-
-          {/* J2: correo dedicado del cliente (solo administrador y contador). */}
-          {puedeEditar && <CorreoEntrante clienteId={cliente.id} clienteActivo={cliente.activo ?? true} />}
 
           {!puedeEditar && (
             <Aviso tono="info" titulo="El enlace de envío y el correo los administran otras personas">
@@ -425,10 +420,10 @@ export default async function ClienteDetallePage({
             {/* L7 y C9: completar tipo de cambio y complementos de pago de facturas ya guardadas. */}
             <CompletarDesdeXml clienteId={cliente.id} />
 
-            {/* D5 y L5: exportar o eliminar sus datos y retención. */}
+            {/* D5, L5 y L4: exportar o eliminar sus datos, retención y aviso de privacidad. */}
             <Tarjeta
               titulo="Exportar o eliminar sus datos"
-              descripcion="Plazo de conservación de cinco años, exportación completa y eliminación de los datos del cliente."
+              descripcion="Aceptación del aviso de privacidad, plazo de conservación de cinco años, exportación completa y eliminación de los datos del cliente."
             >
               <div>
                 <BotonEnlace

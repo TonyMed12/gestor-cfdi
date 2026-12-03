@@ -65,7 +65,12 @@ export default async function ClientesPage() {
                   className="flex h-full flex-col gap-2.5 rounded-card border border-border bg-surface p-5 text-text no-underline shadow-card hover:border-accent hover:text-text"
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="font-semibold break-words">{c.razonSocial}</span>
+                    <span className="flex min-w-0 items-start gap-2.5">
+                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                        <IconoCarpeta size={20} />
+                      </span>
+                      <span className="font-semibold break-words">{c.razonSocial}</span>
+                    </span>
                     <span className="mt-0.5 shrink-0 text-text-muted">
                       <IconoChevronDerecha size={16} />
                     </span>

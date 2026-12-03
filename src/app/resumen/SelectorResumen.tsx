@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { IconoGirando } from "@/components/Iconos";
@@ -36,24 +37,35 @@ export function SelectorResumen({
       onSubmit={(e) => e.preventDefault()}
       className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-card border border-border bg-surface px-5 py-4 shadow-card"
     >
-      <CampoSeleccion
-        id="resumen-cliente"
-        etiqueta="Cliente"
-        claseCampo="min-w-[240px] flex-1"
-        value={clienteId}
-        disabled={cargando}
-        onChange={(e) => {
-          const elegido = clientes.find((c) => c.id === e.target.value);
-          if (elegido) ir(elegido.id, elegido.periodos[0]?.mesAnio ?? "");
-        }}
-      >
-        {!actual && <option value="">Elegir un cliente</option>}
-        {clientes.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.razonSocial}
-          </option>
-        ))}
-      </CampoSeleccion>
+      {actual ? (
+        // Con un cliente elegido, solo se cambia el periodo; para otro cliente se vuelve a la lista.
+        <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+          <span className="text-small font-medium">Cliente</span>
+          <span className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold">{actual.razonSocial}</span>
+            <Link href="/resumen" className="text-sm">Cambiar de cliente</Link>
+          </span>
+        </div>
+      ) : (
+        <CampoSeleccion
+          id="resumen-cliente"
+          etiqueta="Cliente"
+          claseCampo="min-w-[240px] flex-1"
+          value={clienteId}
+          disabled={cargando}
+          onChange={(e) => {
+            const elegido = clientes.find((c) => c.id === e.target.value);
+            if (elegido) ir(elegido.id, elegido.periodos[0]?.mesAnio ?? "");
+          }}
+        >
+          <option value="">Elegir un cliente</option>
+          {clientes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.razonSocial}
+            </option>
+          ))}
+        </CampoSeleccion>
+      )}
       <CampoSeleccion
         id="resumen-periodo"
         etiqueta="Periodo"

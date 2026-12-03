@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoFlechaDerecha } from "@/components/Iconos";
+import {
+  IconoAlerta, IconoBandejaEntrada, IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoDocumento, IconoErrorCirculo, IconoEscudo,
+  IconoFlechaDerecha, IconoRevisar, IconoUsuarios,
+} from "@/components/Iconos";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -10,8 +13,6 @@ import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { TablaAciertos } from "@/components/TablaAciertos";
-import { getAciertos } from "@/lib/aciertos-datos";
 import { getFacturasConAlerta } from "@/lib/alertas-datos";
 import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
 import { contarPorCliente } from "@/lib/faltantes";
@@ -36,8 +37,8 @@ const saludo = () => {
 function EtapaTablero({ numero, titulo, descripcion, children }: { numero: string; titulo: string; descripcion: string; children: React.ReactNode }) {
   return (
     <section aria-label={titulo} className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-small font-bold text-accent-soft-text">
+      <div className="flex items-center gap-3 border-b border-border pb-3">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-body font-bold text-white">
           {numero}
         </span>
         <div className="flex flex-col">
@@ -71,7 +72,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [clientesBase, sinCliente, { faltantes, fallos }] = await Promise.all([getClientes(), getArchivosSinCliente(), getFaltantes()]);
   // T17: facturas por revisar con alertas o con emisor en la lista 69-B. Si falla, el tablero se muestra sin ellas.
   const alertas = await getFacturasConAlerta().catch(() => null);
-  const aciertos = await getAciertos(); // T22
   const delCliente = (lista: { clienteId: string }[], id: string) => lista.filter((f) => f.clienteId === id).length;
   // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
   const faltantesPorCliente = contarPorCliente(faltantes);
@@ -195,22 +195,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </section>
       ) : (
         clientes.length > 0 && (
-          <Tarjeta titulo="Qué hacer hoy">
-            <EstadoVacio
-              compacto
-              tono="exito"
-              icono={<IconoCheckCirculo size={22} />}
-              titulo="Todo está al día"
-              descripcion="No hay pendientes con las facturas de los clientes. Las nuevas aparecerán aquí."
-              accion={<BotonEnlace href="/resumen" variante="secundario">Ir al resumen del periodo</BotonEnlace>}
-            />
-          </Tarjeta>
+          <section aria-labelledby="titulo-hoy" className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-success-border border-l-4 border-l-success bg-success-soft/50 px-5 py-4 shadow-card">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success text-white">
+              <IconoCheckCirculo size={24} />
+            </span>
+            <div className="flex min-w-[220px] flex-1 flex-col">
+              <h2 id="titulo-hoy" className="m-0 text-subtitle font-semibold text-success-text">Todo está al día</h2>
+              <p className="m-0 text-sm text-text-muted">No hay pendientes con las facturas de los clientes. Las nuevas aparecerán aquí.</p>
+            </div>
+            <BotonEnlace href="/resumen" variante="secundario">Ir al resumen del periodo</BotonEnlace>
+          </section>
         )
       )}
 
       <EtapaTablero numero="1" titulo="Recibir" descripcion="Archivos recibidos de los clientes y resultado de su lectura.">
         <TarjetaCifra
           etiqueta="Archivos sin leer"
+          icono={<IconoDocumento size={16} />}
           valor={total.sinLeer}
           tono={total.sinLeer > 0 ? "aviso" : "neutro"}
           nota={total.sinLeer > 0 ? "Recibidos o en lectura" : "Todo lo recibido ya se leyó"}
@@ -218,6 +219,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
         <TarjetaCifra
           etiqueta="Con error"
+          icono={<IconoErrorCirculo size={16} />}
           valor={total.conError}
           tono={total.conError > 0 ? "error" : "neutro"}
           nota={total.conError > 0 ? "El motivo está en cada cliente" : "Todo se pudo leer"}
@@ -225,6 +227,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
         <TarjetaCifra
           etiqueta="Sin cliente"
+          icono={<IconoUsuarios size={16} />}
           valor={total.sinCliente}
           tono={total.sinCliente > 0 ? "aviso" : "neutro"}
           nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
@@ -235,6 +238,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <EtapaTablero numero="2" titulo="Revisar" descripcion="Facturas por decidir, documentos por solicitar y casos que requieren atención.">
         <TarjetaCifra
           etiqueta="Por revisar o confirmar"
+          icono={<IconoRevisar size={16} />}
           valor={total.porRevisar}
           tono={total.porRevisar > 0 ? "aviso" : "neutro"}
           nota={total.porRevisar > 0 ? "Esperan aprobación" : "No hay facturas pendientes"}
@@ -243,6 +247,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
         <TarjetaCifra
           etiqueta="Faltantes"
+          icono={<IconoBandejaEntrada size={16} />}
           valor={total.faltantes}
           tono={total.faltantes > 0 ? "aviso" : "neutro"}
           nota={total.faltantes > 0 ? "Documentos por pedir al cliente" : "No falta ningún documento"}
@@ -252,6 +257,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <>
             <TarjetaCifra
               etiqueta="Con alertas"
+              icono={<IconoAlerta size={16} />}
               valor={alertas.anomalias.length}
               tono={alertas.anomalias.length > 0 ? "aviso" : "neutro"}
               nota="Monto atípico, repetida o efectivo sobre el límite"
@@ -259,6 +265,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             />
             <TarjetaCifra
               etiqueta="Emisores en la lista 69-B"
+              icono={<IconoEscudo size={16} />}
               valor={alertas.lista69b.length}
               tono={alertas.lista69b.length > 0 ? "aviso" : "neutro"}
               nota="Facturas por revisar de esos emisores"
@@ -418,16 +425,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </>
         )}
       </Tarjeta>
-
-      <details className="group rounded-card border border-border bg-surface shadow-card">
-        <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-5 py-3">
-          <span className="text-subtitle font-semibold">Qué tan bien propone el sistema</span>
-          <span className="text-small text-text-muted">Categorías propuestas que se aprobaron sin corregir</span>
-        </summary>
-        <div className="border-t border-border p-4">
-      <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
-        </div>
-      </details>
     </AppShell>
   );
 }

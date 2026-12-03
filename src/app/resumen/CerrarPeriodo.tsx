@@ -180,7 +180,10 @@ export function CerrarPeriodo({
   );
 
   return (
-    <div id="cerrar-periodo" className="scroll-mt-6">
+    <div id="cerrar-periodo" className="scroll-mt-6 rounded-card border-2 border-accent bg-accent-soft p-3 shadow-card sm:p-4">
+      <p className="m-0 mb-2 text-sm font-semibold text-accent-soft-text">
+        Último paso del periodo: con el cierre el resumen queda fijo y ya no se puede reabrir.
+      </p>
       <Asistente
         titulo={`Cerrar el periodo de ${nombreMes}`}
         textoTerminar="Cerrar el periodo"

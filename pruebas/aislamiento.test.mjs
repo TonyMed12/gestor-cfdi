@@ -395,7 +395,7 @@ test("G1: cada uso de la clave de servicio (que salta RLS) está revisado en doc
   // La clave de servicio salta RLS: cada uso debe comprobar antes, con la sesión del usuario, que el dato es suyo.
   // Si cambia este conteo, revisa el uso nuevo y actualiza docs/17-aislamiento-entre-despachos.md y esta lista.
   const revisados = {
-    "src/app/clientes/[clienteId]/acciones.ts": 14, // +1 en G8: subirPorPortal; +1 en O-17: aprobarSiCumple, solo tras guardar una factura ya autorizada; la base comprueba todo
+    "src/app/clientes/[clienteId]/acciones.ts": 15, // +1: actualizarImpuestosDelXml (solo decisor, archivo de su despacho por RLS; descarga el XML y actualiza impuestos_locales); +1 en G8: subirPorPortal; +1 en O-17: aprobarSiCumple, solo tras guardar una factura ya autorizada; la base comprueba todo
     "src/app/clientes/[clienteId]/subida.ts": 1, // G3: solo para dejar constancia del archivo rechazado
     "src/app/clientes/[clienteId]/datos/acciones.ts": 2, // D5: archivos y cuentas del portal de un cliente ya eliminado; las rutas y cuentas las entrega la base
     // J1: src/app/enviar/[token]/acciones.ts ya no la usa; el contador de intentos pasó a src/lib/enlace.ts.

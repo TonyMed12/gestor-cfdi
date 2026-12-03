@@ -209,7 +209,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
     filas.push([
       texto("Diferencia no desglosada", "tenue"),
       pesos(resumen.ajusteNoDesglosado.importe, "monedaTenue"),
-      texto(`En ${resumen.ajusteNoDesglosado.facturas} factura(s) el total no coincide con sus conceptos e impuestos (descuentos o impuestos locales). No está en las cifras de arriba.`, "tenue"),
+      texto(`En ${resumen.ajusteNoDesglosado.facturas} factura(s) el total no coincide con sus conceptos e impuestos (descuentos o impuestos locales). Esa diferencia no está en las cifras de arriba.`, "tenue"),
     ]);
   }
 

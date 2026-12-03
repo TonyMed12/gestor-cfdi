@@ -48,7 +48,7 @@ const frase = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1) 
 
 // Qué tan segura quedó la lectura de un campo. Solo resaltan los que piden atención.
 function InsigniaConfianza({ c }: { c: CampoEnPantalla }) {
-  if (c.corregido) return <Insignia tono="exito">Corregido a mano</Insignia>;
+  if (c.corregido) return <Insignia tono="exito">{c.corregido.anterior === c.valor ? "Confirmado a mano" : "Corregido a mano"}</Insignia>;
   if (c.pendiente) return <Insignia tono="error">Sin leer</Insignia>;
   if (c.confianza === null) return <Insignia tono="neutro" icono={false}>Sin medida de confianza</Insignia>;
   if (c.baja) return <Insignia tono="aviso">Confianza baja: {c.confianza} %</Insignia>;
@@ -105,6 +105,21 @@ export function CorregirLectura({
     }
     cerrar(c.campo);
     avisar(`Se corrigió "${c.etiqueta}". El cambio quedó registrado en la bitácora.`);
+    router.refresh();
+  }
+
+  // "Está bien": la persona comprobó el dato contra el original y lo deja como está. Usa la misma vía que corregir
+  // (queda en la bitácora con autor y fecha, y la confianza del campo pasa a 100).
+  async function confirmarCampo(c: CampoEnPantalla) {
+    setEnviando(true);
+    setErrorConfirmar("");
+    const r = await corregirCampoLectura(archivoId, c.campo, c.valor);
+    setEnviando(false);
+    if (r.error) {
+      setErrorConfirmar(r.requiereMotivo ? `"${c.etiqueta}": en un periodo cerrado el cambio pide motivo; usar Corregir.` : r.error);
+      return;
+    }
+    avisar(`Se confirmó "${c.etiqueta}". Quedó registrado en la bitácora.`);
     router.refresh();
   }
 
@@ -200,6 +215,18 @@ export function CorregirLectura({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <InsigniaConfianza c={c} />
+                    {puedeCorregir && editando !== c.campo && c.baja && !c.pendiente && c.valor && (
+                      <Boton
+                        variante="sutil"
+                        tamano="sm"
+                        icono={<IconoCheck size={16} />}
+                        onClick={() => void confirmarCampo(c)}
+                        disabled={enviando}
+                        aria-label={`Está bien ${c.etiqueta}`}
+                      >
+                        Está bien
+                      </Boton>
+                    )}
                     {puedeCorregir && editando !== c.campo && (
                       <Boton
                         id={`boton-corregir-${c.campo}`}

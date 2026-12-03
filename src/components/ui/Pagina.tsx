@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconoChevronDerecha } from "@/components/Iconos";
+import { IconoDePantalla } from "@/components/ui/IconoDePantalla";
 
 export type Miga = { etiqueta: string; href?: string };
 
@@ -60,10 +61,12 @@ export function EncabezadoPagina({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex max-w-[72ch] min-w-0 flex-col gap-1.5">
           <div className="flex items-center gap-3">
-            {icono && (
+            {icono ? (
               <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-accent-soft text-accent-soft-text">
                 {icono}
               </span>
+            ) : (
+              <IconoDePantalla />
             )}
             <h1 className="m-0 text-display font-bold break-words">{titulo}</h1>
           </div>

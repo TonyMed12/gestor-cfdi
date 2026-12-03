@@ -2,15 +2,13 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Aviso } from "@/components/ui/Aviso";
 import { Ayuda, AyudaTermino } from "@/components/ui/Ayuda";
-import { BotonEnlace } from "@/components/ui/Boton";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
-import { Tarjeta } from "@/components/ui/Tarjeta";
+import { Tarjeta, TarjetaPlegable } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { getAprobacionAutomatica, getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
+import { getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
 import { getPerfil } from "@/lib/datos";
 import { fechaEnPalabras } from "@/lib/faltantes";
 import { URL_LISTA_69B } from "@/lib/lista-69b";
-import { FormAprobacionAuto } from "./FormAprobacionAuto";
 import { FormConfianza } from "./FormConfianza";
 import { FormLimiteEfectivo } from "./FormLimiteEfectivo";
 import { FormLista69b } from "./FormLista69b";
@@ -23,8 +21,8 @@ export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 export default async function ConfiguracionPage() {
   const perfil = await getPerfil();
   if (perfil?.rol !== "administrador") redirect("/dashboard");
-  const [limite, lista, politica, automatica, regimenes] = await Promise.all([
-    getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getAprobacionAutomatica(), getRegimenesDeClientes(),
+  const [limite, lista, politica, regimenes] = await Promise.all([
+    getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getRegimenesDeClientes(),
   ]);
 
   return (
@@ -32,7 +30,7 @@ export default async function ConfiguracionPage() {
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Configuración del despacho"
-        descripcion="Ajustes de las alertas, la confirmación de lecturas y la aprobación automática. Cada cambio queda registrado en la bitácora."
+        descripcion="Ajustes de las alertas y la confirmación de lecturas. Cada cambio queda registrado en la bitácora."
       />
 
       <Tarjeta
@@ -54,7 +52,7 @@ export default async function ConfiguracionPage() {
         <FormLimiteEfectivo limite={limite} />
       </Tarjeta>
 
-      <Tarjeta
+      <TarjetaPlegable
         titulo="Confirmación automática de lecturas"
         descripcion="Para facturas leídas de un PDF o de una foto. Los XML no cambian."
       >
@@ -64,29 +62,9 @@ export default async function ConfiguracionPage() {
           aprueba la factura: la clasificación la sigue aprobando el contador.
         </p>
         <FormConfianza auto={politica.auto} umbral={politica.umbral} />
-      </Tarjeta>
+      </TarjetaPlegable>
 
-      <Tarjeta
-        titulo="Aprobación automática de facturas"
-        descripcion="Aprueba sin revisión individual las facturas de bajo riesgo. Apagada por omisión."
-      >
-        <p className="m-0 text-sm text-text-muted">
-          Una factura se aprueba sola únicamente si cumple todo: es un XML de ingreso, está vigente ante el SAT, todas sus
-          categorías vienen de una clave asignada a mano o de una regla por emisor, no tiene alertas (monto atípico,
-          repetida, efectivo sobre el límite, lista 69-B, PPD sin complemento o falta de tipo de cambio), su periodo está
-          abierto y no pasa del tope. Cada una queda en la bitácora y puede devolverse a revisión.
-        </p>
-        {automatica.disponible ? (
-          <FormAprobacionAuto activa={automatica.activa} tope={automatica.tope} />
-        ) : (
-          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">
-            Esta opción necesita el script 56. Mientras no se ejecute, ninguna factura se aprueba sola.
-          </Aviso>
-        )}
-        <BotonEnlace href="/bandeja/automaticas" variante="secundario">Ver las aprobadas automáticamente</BotonEnlace>
-      </Tarjeta>
-
-      <Tarjeta
+      <TarjetaPlegable
         titulo="Régimen fiscal de los clientes"
         descripcion="Cambia la deducibilidad del resumen solo cuando se captura. Por validar con el contador."
       >
@@ -95,7 +73,7 @@ export default async function ConfiguracionPage() {
         ) : (
           <Aviso tono="aviso" titulo="Falta actualizar la base de datos">Esta opción necesita el script 67.</Aviso>
         )}
-      </Tarjeta>
+      </TarjetaPlegable>
 
       <Tarjeta
         titulo="Lista 69-B del SAT"
@@ -115,10 +93,11 @@ export default async function ConfiguracionPage() {
           </Aviso>
         )}
         <p className="m-0 text-sm text-text-muted">
-          Si el emisor de una factura aparece en la lista (artículo 69-B del CFF), la factura muestra un aviso para
-          revisarla, con su situación y la fecha de la lista. El aviso no es una acusación ni bloquea nada. El SAT
-          actualiza la lista cada cierto tiempo: conviene importarla de nuevo cada mes. Al importar, la lista anterior
-          se reemplaza.
+          Si el emisor de una factura figura en el listado del artículo 69-B del Código Fiscal de la Federación, la
+          factura muestra un aviso para su revisión, con la situación del contribuyente y la fecha del listado. El aviso
+          es informativo: no constituye una acusación ni impide aprobar la factura. El SAT actualiza el listado
+          periódicamente, por lo que se recomienda importarlo de nuevo cada mes; al hacerlo, el listado anterior se
+          reemplaza.
         </p>
         <FormLista69b urlOficial={URL_LISTA_69B} />
       </Tarjeta>

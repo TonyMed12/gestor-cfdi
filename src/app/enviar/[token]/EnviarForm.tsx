@@ -13,9 +13,9 @@ export function EnviarForm({ token }: { token: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
-        <span>Por este enlace se envían los archivos XML de las facturas.</span>
+        <span>Por este enlace se envían las facturas: de preferencia el XML; también se aceptan PDF e imágenes (JPG, PNG).</span>
         <Ayuda titulo="El archivo XML de una factura" etiqueta="¿Cuál es el XML?">
-          Cada factura llega en dos archivos: un PDF, que es el que se imprime, y un XML, que es el que vale ante el SAT. El emisor envía ambos, casi siempre por correo. Aquí se envía el XML: su nombre termina en &quot;.xml&quot;.
+          Cada factura llega en dos archivos: un PDF, que es el que se imprime, y un XML, que es el que vale ante el SAT. El emisor envía ambos, casi siempre por correo. Si se tiene el XML, es mejor enviarlo (su nombre termina en &quot;.xml&quot;); si solo hay PDF o foto, también se puede enviar y el contador confirma los datos leídos.
         </Ayuda>
       </div>
       <SubidorXml
@@ -25,7 +25,9 @@ export function EnviarForm({ token }: { token: string }) {
           if (!respuesta.error) setRecibidos(respuesta.resultados.filter((r) => r.bien).length);
           return respuesta;
         }}
-        pista="Hasta 20 archivos XML por envío, de máximo 20 MB cada uno."
+        etiqueta="Elegir archivos"
+        aceptar=".xml,.pdf,.jpg,.jpeg,.png,application/xml,text/xml,application/pdf,image/jpeg,image/png"
+        pista="Hasta 20 archivos por envío (XML, PDF, JPG o PNG), de máximo 20 MB cada uno."
         pasosPrevios={[PASO_CONTRASENA]}
       />
       {recibidos > 0 && (

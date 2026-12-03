@@ -42,7 +42,8 @@ export type FacturaLeida = {
 };
 
 // exclusion: motivo por el que la factura se guarda pero queda fuera de los resúmenes (RF-40).
-export type CfdiLeido = { factura: FacturaLeida; conceptos: ConceptoLeido[]; exclusion: string | null };
+// impuestosLocales: neto del complemento ImpuestosLocales (traslados menos retenciones locales, p. ej. la cedular), en pesos.
+export type CfdiLeido = { factura: FacturaLeida; conceptos: ConceptoLeido[]; exclusion: string | null; impuestosLocales: number };
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -226,6 +227,7 @@ export function leerCfdi(xml: string): CfdiLeido | { error: string } {
     },
     conceptos,
     exclusion,
+    impuestosLocales: (centavos(localTrasladado) - centavos(localRetenido)) / 100,
   };
 }
 
