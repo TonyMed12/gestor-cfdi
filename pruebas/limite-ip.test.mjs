@@ -46,6 +46,6 @@ test("G6: la IP de la petición: la primera de x-forwarded-for, luego x-real-ip;
 });
 
 test("G6: el mensaje dice cuánto esperar", () => {
-  assert.equal(mensajeBloqueoIp(1), "Demasiados intentos desde esta conexión. Espera 1 minuto y vuelve a intentar.");
-  assert.equal(mensajeBloqueoIp(6), "Demasiados intentos desde esta conexión. Espera 6 minutos y vuelve a intentar.");
+  assert.equal(mensajeBloqueoIp(1), "Demasiados intentos desde esta conexión. Es necesario esperar 1 minuto y volver a intentar.");
+  assert.equal(mensajeBloqueoIp(6), "Demasiados intentos desde esta conexión. Es necesario esperar 6 minutos y volver a intentar.");
 });

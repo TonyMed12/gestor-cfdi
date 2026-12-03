@@ -55,7 +55,7 @@ test("L5: con facturas en retención hay que declarar la solicitud del cliente y
 
 test("D5: los errores de la base se dicen en palabras, y los conteos también", () => {
   assert.match(mensajeErrorEliminacion({ code: "ED004" }), /exportar/);
-  assert.match(mensajeErrorEliminacion({ code: "ED005" }), /Exporta de nuevo/);
+  assert.match(mensajeErrorEliminacion({ code: "ED005" }), /exportarse de nuevo/);
   assert.match(mensajeErrorEliminacion({ code: "RT002" }), /retención/);
   assert.match(mensajeErrorEliminacion({ code: "XX000" }), /No se borró nada/);
   assert.match(mensajeErrorEliminacion(null), /No se borró nada/);

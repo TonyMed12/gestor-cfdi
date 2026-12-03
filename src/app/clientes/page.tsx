@@ -38,8 +38,7 @@ export default async function ClientesPage() {
         <NuevoClienteForm abiertoAlEntrar={clientes.length === 0} />
       ) : (
         <Aviso tono="info" titulo="Solo consulta">
-          El administrador o el contador dan de alta a los clientes. Tú puedes abrir los que tienes asignados y subir sus
-          facturas.
+          El administrador o el contador dan de alta a los clientes. Este rol consulta los que tiene asignados y carga sus facturas.
         </Aviso>
       )}
 
@@ -51,7 +50,7 @@ export default async function ClientesPage() {
             descripcion={
               puedeCrear
                 ? "El primer cliente se agrega con el formulario superior: solo se requieren su razón social y su RFC."
-                : "Cuando el administrador o el contador den de alta clientes y te los asignen, aparecerán aquí."
+                : "Los clientes aparecerán aquí cuando el administrador o el contador los den de alta y los asignen."
             }
           />
         </section>
@@ -89,8 +88,8 @@ export default async function ClientesPage() {
 
       {clientes.length > 0 && (
         <SiguientePaso
-          texto="Sube facturas sin elegir cliente"
-          detalle="En la bandeja de entrada cada factura se lee y va sola al repositorio de su emisor o receptor."
+          texto="Carga de facturas sin elegir cliente"
+          detalle="En la bandeja de entrada cada factura se lee y se envía al repositorio de su emisor o receptor."
           href="/entrada"
           etiqueta="Ir a la bandeja de entrada"
         />

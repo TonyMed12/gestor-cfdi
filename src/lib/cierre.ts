@@ -9,7 +9,7 @@ export const MOTIVO_MAXIMO = 300;
 export function leerMotivoCierre(texto: string | undefined): { motivo: string } | { error: string } {
   const motivo = (texto ?? "").replace(/\s+/g, " ").trim();
   if (motivo.length < MOTIVO_MINIMO) {
-    return { error: "El periodo de esta factura está cerrado: escribe el motivo del cambio (al menos 5 letras)." };
+    return { error: "El periodo de esta factura está cerrado: se requiere el motivo del cambio (al menos 5 letras)." };
   }
   if (motivo.length > MOTIVO_MAXIMO) return { error: `El motivo no puede pasar de ${MOTIVO_MAXIMO} caracteres.` };
   return { motivo };
@@ -50,8 +50,8 @@ export function puedeCerrar(conteo: { porRevisar: number; porConfirmar: number }
     ok: false,
     motivo:
       pendientes === 1
-        ? "Falta 1 factura por revisar: apruébala o recházala antes de cerrar."
-        : `Faltan ${pendientes} facturas por revisar: apruébalas o recházalas antes de cerrar.`,
+        ? "Falta 1 factura por revisar: debe aprobarse o rechazarse antes de cerrar."
+        : `Faltan ${pendientes} facturas por revisar: deben aprobarse o rechazarse antes de cerrar.`,
   };
 }
 
@@ -69,9 +69,9 @@ export function mensajeErrorCierre(error: { code?: string; message?: string } | 
     case "PC001":
       return "La factura es de un periodo cerrado: el cambio necesita un motivo.";
     case "PC002":
-      return error.message ?? "El periodo tiene facturas por revisar: apruébalas o recházalas antes de cerrar.";
+      return error.message?.replace("apruébalas o recházalas", "deben aprobarse o rechazarse") ?? "El periodo tiene facturas por revisar: deben aprobarse o rechazarse antes de cerrar.";
     case "PC004":
-      return "Hay facturas sin una consulta reciente al SAT: consúltalas antes de cerrar.";
+      return "Hay facturas sin una consulta reciente al SAT: deben consultarse antes de cerrar.";
     case "PC003":
       return "Un periodo cerrado no se puede reabrir ni editar.";
     default:

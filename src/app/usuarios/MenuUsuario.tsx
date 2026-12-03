@@ -100,7 +100,7 @@ export function MenuUsuario({
       await navigator.clipboard.writeText(temporal);
       avisar("Contraseña copiada.");
     } catch {
-      avisar("No se pudo copiar. Selecciónala y cópiala a mano.");
+      avisar("No se pudo copiar. Puede seleccionarse y copiarse a mano.");
     }
   }
 
@@ -167,7 +167,7 @@ export function MenuUsuario({
         alCancelar={cerrar}
       >
         <p className="m-0">
-          Su contraseña actual dejará de servir. Verás una contraseña temporal una sola vez para que se la entregues.
+          Su contraseña actual dejará de servir. Se mostrará una sola vez una contraseña temporal para entregarla.
         </p>
       </DialogoConfirmacion>
 
@@ -179,7 +179,7 @@ export function MenuUsuario({
         alConfirmar={() => void copiar()}
         alCancelar={() => { setTemporal(""); cerrar(); }}
       >
-        <p className="m-0">Entrégasela a la persona. No se volverá a mostrar.</p>
+        <p className="m-0">Debe entregarse a la persona. No se volverá a mostrar.</p>
         <code className="select-all rounded-control border border-border bg-surface-muted px-4 py-3 text-center font-mono text-subtitle font-semibold tracking-wide break-all text-text">
           {temporal}
         </code>
@@ -268,7 +268,7 @@ export function MenuUsuario({
         alCancelar={cerrar}
       >
         <p className="m-0">
-          Úsalo si perdió o cambió su teléfono. Tendrá que dar de alta una app nueva al entrar. Su contraseña no cambia.
+          Se usa cuando la persona perdió o cambió su teléfono. Deberá dar de alta una app nueva al entrar. Su contraseña no cambia.
         </p>
       </DialogoConfirmacion>
     </div>

@@ -228,7 +228,7 @@ export async function restablecerContrasena(id: string): Promise<{ error?: strin
   try {
     await registrarAccion(sesion.supabase, "restablecio_contrasena", { usuario_id: id, nombre: persona.nombre });
   } catch {
-    return { error: "No se pudo anotar en la bitácora, así que no se cambió la contraseña. Avisa a quien administra el sistema." };
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió la contraseña. Debe avisarse a quien administra el sistema." };
   }
   const contrasena = contrasenaTemporal(randomInt);
   const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password: contrasena });
@@ -265,7 +265,7 @@ export async function cambiarRolUsuario(id: string, rol: string, clienteId = "")
       ...(rol === "cliente" ? { cliente_id: clienteId } : {}),
     });
   } catch {
-    return { error: "No se pudo anotar en la bitácora, así que no se cambió el rol. Avisa a quien administra el sistema." };
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió el rol. Debe avisarse a quien administra el sistema." };
   }
   const { data, error } = await sesion.supabase
     .from("usuario").update({ rol, cliente_id: rol === "cliente" ? clienteId : null }).eq("id", id).select("id");

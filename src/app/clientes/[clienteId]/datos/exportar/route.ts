@@ -285,13 +285,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cli
     preparado = await prepararResumenes(datosCliente, generado);
   } catch (error) {
     console.error(`Exportación de los datos del cliente ${cliente.id}:`, error);
-    return new Response("No se pudieron calcular los resúmenes del cliente. Intenta de nuevo.", { status: 500 });
+    return new Response("No se pudieron calcular los resúmenes del cliente. Es necesario intentarlo de nuevo.", { status: 500 });
   }
   // Primero la bitácora: si no se puede registrar, no se entrega nada (como las demás exportaciones, D6).
   try {
     await registrarAccion(supabase, "exporto", { tipo: "datos_cliente", cliente_id: cliente.id, completa: false });
   } catch {
-    return new Response("No se pudo registrar la exportación en la bitácora. Intenta de nuevo.", { status: 500 });
+    return new Response("No se pudo registrar la exportación en la bitácora. Es necesario intentarlo de nuevo.", { status: 500 });
   }
 
   const zip = crearZip();

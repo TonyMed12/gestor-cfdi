@@ -69,7 +69,7 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
             </CampoSeleccion>
           </>
         ) : (
-          <p className="m-0">No la usa nada. No se puede deshacer.</p>
+          <p className="m-0">Ningún registro la utiliza. No se puede deshacer.</p>
         )}
       </DialogoConfirmacion>
     </div>

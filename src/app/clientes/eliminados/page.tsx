@@ -55,7 +55,7 @@ export default async function ClientesEliminadosPage() {
             </BotonEnlace>
           }
         >
-          Si necesitas un dato de un cliente eliminado, pídeselo al administrador del despacho.
+          Cualquier dato de un cliente eliminado debe solicitarse al administrador del despacho.
         </Aviso>
       </AppShell>
     );
@@ -79,8 +79,7 @@ export default async function ClientesEliminadosPage() {
 
       {error ? (
         <Aviso tono="error" titulo="No se pudo leer el registro">
-          Vuelve a cargar la página. Si es la primera vez que se usa, avisa a quien administra la instalación: falta
-          actualizar la base de datos.
+          Es necesario volver a cargar la página. Si es la primera vez que se usa, debe avisarse a quien administra la instalación: falta actualizar la base de datos.
         </Aviso>
       ) : (
         <>
@@ -93,8 +92,7 @@ export default async function ClientesEliminadosPage() {
                   : `${aMedias} eliminaciones quedaron a medias: faltan archivos por borrar`
               }
             >
-              Los datos ya no están en la base, pero algunos archivos originales siguen en el almacenamiento. Usa &quot;Borrar
-              los archivos pendientes&quot; en su fila.
+              Los datos ya no están en la base, pero algunos archivos originales siguen en el almacenamiento. Se eliminan con &quot;Borrar los archivos pendientes&quot; en su fila.
             </Aviso>
           )}
           <Tarjeta titulo={`Registro de eliminaciones (${eliminaciones.length})`} relleno={false}>

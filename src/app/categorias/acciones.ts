@@ -89,7 +89,7 @@ const MENSAJES_BORRADO: Record<string, string> = {
   CA005: "Esa categoría no sirve como destino.",
 };
 const mensajeBorrado = (codigo?: string) =>
-  MENSAJES_BORRADO[codigo ?? ""] ?? "No se pudo completar. Si es la primera vez que se usa, avisa a quien administra la instalación.";
+  MENSAJES_BORRADO[codigo ?? ""] ?? "No se pudo completar. Si es la primera vez que se usa, debe avisarse a quien administra la instalación.";
 
 export async function editarCategoria(id: string, datos: FormData): Promise<{ error?: string }> {
   const sesion = await sesionDeDecisor();

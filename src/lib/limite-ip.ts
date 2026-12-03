@@ -27,4 +27,4 @@ export function bloqueoPorIp(fallos: Date[], ahora: Date): { bloqueada: false } 
 }
 
 export const mensajeBloqueoIp = (minutos: number) =>
-  `Demasiados intentos desde esta conexión. Espera ${minutos} ${minutos === 1 ? "minuto" : "minutos"} y vuelve a intentar.`;
+  `Demasiados intentos desde esta conexión. Es necesario esperar ${minutos} ${minutos === 1 ? "minuto" : "minutos"} y volver a intentar.`;

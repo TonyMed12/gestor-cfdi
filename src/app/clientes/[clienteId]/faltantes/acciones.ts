@@ -12,7 +12,7 @@ import { supabaseServidor } from "@/lib/supabase-servidor";
 export async function registrarAviso(clienteId: string, medio: MedioAviso): Promise<{ ok: boolean; texto: string }> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, texto: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { ok: false, texto: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol, activo").eq("id", user.id).maybeSingle();
   if (!yo?.activo || !["administrador", "contador"].includes(yo.rol)) {
     return { ok: false, texto: "Solo el administrador o el contador pueden avisar al cliente." };
@@ -35,7 +35,7 @@ export async function registrarAviso(clienteId: string, medio: MedioAviso): Prom
     });
   } catch (e) {
     console.error("registrarAviso:", e instanceof Error ? e.message : e);
-    return { ok: false, texto: "El aviso está listo, pero no se pudo registrar en la bitácora. Avisa a quien administra la instalación: falta actualizar la base de datos." };
+    return { ok: false, texto: "El aviso está listo, pero no se pudo registrar en la bitácora. Debe avisarse a quien administra la instalación: falta actualizar la base de datos." };
   }
   return { ok: true, texto: "Quedó registrado en la bitácora que se generó el aviso." };
 }

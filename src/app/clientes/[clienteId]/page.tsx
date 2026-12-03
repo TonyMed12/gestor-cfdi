@@ -134,7 +134,7 @@ export default async function ClienteDetallePage({
       {cliente.activo === false && (
         <Aviso tono="aviso" titulo="Cliente desactivado">
           No recibe facturas nuevas por la bandeja de entrada ni por su enlace de envío. Lo ya recibido se conserva.
-          {puedeEditar && " Para reactivarlo, marca \"Cliente activo\" en \"Ajustes y datos\"."}
+          {puedeEditar && " Se reactiva al marcar \"Cliente activo\" en \"Ajustes y datos\"."}
         </Aviso>
       )}
 
@@ -357,12 +357,12 @@ export default async function ClienteDetallePage({
         <>
           <Aviso tono="info" titulo="Tres formas de recibir las facturas de este cliente">
             <ol className="m-0 flex list-decimal flex-col gap-1 pl-5">
-              <li>Subirlas tú desde tu equipo (aquí abajo).</li>
+              <li>Cargarlas desde este equipo (sección inferior).</li>
               <li>Darle al cliente un enlace de envío con contraseña para que suba sus XML.</li>
               <li>Darle una dirección de correo: lo que llegue adjunto entra a su repositorio.</li>
             </ol>
             <span>
-              También puedes subirlas sin elegir cliente en la <Link href="/entrada">bandeja de entrada</Link>.
+              También pueden cargarse sin elegir cliente en la <Link href="/entrada">bandeja de entrada</Link>.
             </span>
           </Aviso>
 
@@ -375,8 +375,7 @@ export default async function ClienteDetallePage({
 
           {!puedeEditar && (
             <Aviso tono="info" titulo="El enlace de envío y el correo los administran otras personas">
-              Solo el administrador o el contador pueden generarlos y compartirlos con el cliente. Tú puedes subir sus
-              facturas desde aquí.
+              Solo el administrador o el contador pueden generarlos y compartirlos con el cliente. Este rol puede cargar sus facturas desde aquí.
             </Aviso>
           )}
         </>
@@ -411,8 +410,7 @@ export default async function ClienteDetallePage({
               {periodoAbierto ? (
                 <>
                   <p className="m-0 text-sm text-text-muted">
-                    Se consulta el periodo abierto más reciente: {nombreMes(periodoAbierto.mesAnio)}. Para otro periodo, usa el
-                    botón en su <Link href={`/clientes/${cliente.id}/periodos`}>lista de periodos</Link>.
+                    Se consulta el periodo abierto más reciente: {nombreMes(periodoAbierto.mesAnio)}. Para otro periodo, se usa el botón en su <Link href={`/clientes/${cliente.id}/periodos`}>lista de periodos</Link>.
                   </p>
                   <ReconsultarPeriodo clienteId={cliente.id} mesAnio={periodoAbierto.mesAnio} />
                 </>
@@ -460,22 +458,22 @@ export default async function ClienteDetallePage({
         />
       ) : porRevisar > 0 ? (
         <SiguientePaso
-          texto={`Revisa ${cuantos(porRevisar, "factura pendiente", "facturas pendientes")} de este cliente`}
-          detalle="En la bandeja de revisión apruebas, corriges o rechazas cada una. Nada entra al resumen sin aprobarse."
+          texto={`Revisar ${cuantos(porRevisar, "factura pendiente", "facturas pendientes")} de este cliente`}
+          detalle="En la bandeja de revisión cada una se aprueba, se corrige o se rechaza. Ninguna entra al resumen sin aprobarse."
           href={`/bandeja?cliente=${cliente.id}`}
           etiqueta="Ir a la bandeja de revisión"
         />
       ) : sinArchivos && vista !== "recibir" ? (
         <SiguientePaso
-          texto="Sube las primeras facturas de este cliente"
-          detalle="En XML, PDF o foto. También puedes darle un enlace o un correo para que él las mande."
+          texto="Cargar las primeras facturas de este cliente"
+          detalle="En XML, PDF o foto. También puede recibirlas del cliente mediante un enlace o un correo."
           href={`${base}?vista=recibir`}
           etiqueta="Ir a recibir facturas"
         />
       ) : sinArchivos ? null : sinLeer > 0 ? (
         <SiguientePaso
           texto={`${cuantos(sinLeer, "archivo sigue", "archivos siguen")} sin leer`}
-          detalle="Están recibidos o en lectura. Si alguno se quedó atorado, usa &quot;Reintentar&quot; en su fila."
+          detalle="Están recibidos o en lectura. Si alguno no avanza, puede usarse &quot;Reintentar&quot; en su fila."
           href={`${base}#archivos`}
           etiqueta="Ver los archivos"
         />
@@ -483,7 +481,7 @@ export default async function ClienteDetallePage({
         <SiguientePaso
           listo
           texto="Este cliente no tiene pendientes de lectura ni de revisión"
-          detalle="Revisa si le falta algún documento o mira los totales de su periodo."
+          detalle="Conviene revisar si falta algún documento o consultar los totales de su periodo."
           href={`/resumen?cliente=${cliente.id}`}
           etiqueta="Ver el resumen del periodo"
         />

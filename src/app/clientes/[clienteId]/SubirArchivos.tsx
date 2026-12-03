@@ -79,7 +79,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
       try {
         agregar(await paso());
       } catch {
-        agregar({ nombre, texto: "Error inesperado; vuelve a intentarlo", bien: false });
+        agregar({ nombre, texto: "Error inesperado; es necesario volver a intentarlo", bien: false });
       }
     };
 
@@ -174,7 +174,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-subtitle font-semibold">Subir facturas</h2>
           <p className="m-0 text-sm text-text-muted">
-            Carga desde el equipo. Cada archivo se revisa, se guarda y se lee en el momento.
+            Carga desde este equipo. Cada archivo se revisa, se guarda y se lee en el momento.
           </p>
         </div>
         <IndicadorPasos pasos={PASOS} actual={etapa} terminado={etapa === 2 && !procesando} etiqueta="Pasos para subir facturas" />
@@ -201,7 +201,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
         {etapa === 0 && (
           <>
             <h3 ref={titulo} tabIndex={-1} className="m-0 text-body font-semibold outline-none">
-              Paso 1 de 3: elige los archivos
+              Paso 1 de 3: elegir los archivos
             </h3>
             <div
               onDragOver={(e) => {
@@ -221,7 +221,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
                 <IconoSubir size={22} />
               </span>
-              <p className="m-0 text-body">Arrastra aquí los archivos XML, PDF, JPG, PNG o un ZIP con varios documentos.</p>
+              <p className="m-0 text-body">Arrastrar aquí los archivos XML, PDF, JPG, PNG o un ZIP con varios documentos.</p>
               <Boton onClick={() => entrada.current?.click()}>Elegir archivos</Boton>
               <p className="m-0 text-small text-text-muted">
                 El archivo original se conserva sin modificarse. Límite: 20 MB por archivo y 100 MB por ZIP.
@@ -234,10 +234,10 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
           <>
             <div className="flex flex-col gap-1">
               <h3 ref={titulo} tabIndex={-1} className="m-0 text-body font-semibold outline-none">
-                Paso 2 de 3: revisa la lista
+                Paso 2 de 3: revisar la lista
               </h3>
               <p className="m-0 text-sm text-text-muted">
-                Se {elegidos.length === 1 ? "va" : "van"} a subir {cuantos(elegidos.length)} a este cliente. Antes de continuar se pueden quitar los que no correspondan.
+                Se van a subir {cuantos(elegidos.length)} a este cliente. Conviene quitar los que no correspondan antes de subir.
               </p>
             </div>
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
@@ -314,7 +314,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                 }
               >
                 {excluidas > 0 && <span className="block">{excluidas === 1 ? "1 quedó" : `${excluidas} quedaron`} fuera de los resúmenes; el motivo aparece junto al archivo.</span>}
-                {mal > 0 && <span>El motivo aparece junto a cada archivo que no se pudo recibir; después se puede intentar de nuevo.</span>}
+                {mal > 0 && <span>Cada archivo marcado con error indica el motivo y puede volver a intentarse.</span>}
               </Aviso>
             )}
             {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}

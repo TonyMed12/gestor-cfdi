@@ -168,7 +168,7 @@ export function correoDeJson(json: unknown, proveedor?: string | null): Leido {
   if (!json || typeof json !== "object" || Array.isArray(json)) return { error: "El cuerpo no es un objeto JSON" };
   if (proveedor === "postmark") return correoPostmark(json);
   if (proveedor === "generico") return correoGenerico(json);
-  if (proveedor) return { error: "Ese proveedor no envía JSON: usa multipart/form-data" };
+  if (proveedor) return { error: "Ese proveedor no envía JSON: debe usarse multipart/form-data" };
   return "MessageID" in json || "ToFull" in json ? correoPostmark(json) : correoGenerico(json);
 }
 
@@ -232,7 +232,7 @@ export async function correoMailgun(form: FormData): Promise<Leido> {
 export async function correoDeFormulario(form: FormData, proveedor?: string | null): Promise<Leido> {
   if (proveedor === "sendgrid") return correoSendgrid(form);
   if (proveedor === "mailgun") return correoMailgun(form);
-  if (proveedor) return { error: "Ese proveedor no envía multipart/form-data: usa JSON" };
+  if (proveedor) return { error: "Ese proveedor no envía multipart/form-data: debe usarse JSON" };
   if (form.has("envelope") || form.has("attachment-info")) return correoSendgrid(form);
   if (form.has("recipient")) return correoMailgun(form);
   return { error: "No se reconoce el formato del correo" };

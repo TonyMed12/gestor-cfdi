@@ -54,7 +54,7 @@ export function normalizarCorreccion(campo: string, texto: string): { valor: str
   if (campo === "emitido_en" || campo === "timbrado_en") {
     const m = valor.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/)
       ?? valor.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/)?.map((x, i, a) => (i === 1 ? a[3] : i === 3 ? a[1] : x));
-    if (!m) return { error: `${regla.etiqueta}: escribe la fecha como ${regla.ayuda}.` };
+    if (!m) return { error: `${regla.etiqueta}: la fecha se escribe como ${regla.ayuda}.` };
     const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] ?? "00"}-06:00`;
     const fecha = new Date(iso);
     if (Number.isNaN(fecha.getTime()) || fecha.getTime() > Date.now() + 86_400_000 || Number(m[1]) < 2010) {
@@ -77,9 +77,9 @@ export function mensajeErrorCorreccion(error: { code?: string; message?: string 
     case "CL003": return "La factura viene de un XML: sus datos no se corrigen.";
     case "CL004": return "El valor no es válido para ese campo.";
     case "CL005": return "El RFC del cliente debe ser el del emisor o el del receptor.";
-    case "PC001": return "La factura es de un periodo cerrado: escribe el motivo del cambio (al menos 5 letras).";
+    case "PC001": return "La factura es de un periodo cerrado: se requiere el motivo del cambio (al menos 5 letras).";
     case "23505": return "Este cliente ya tiene otra factura con ese UUID.";
-    case "PGRST202": case "42883": return "No se pudo guardar la corrección. Avisa a quien administra la instalación: falta actualizar la base de datos.";
+    case "PGRST202": case "42883": return "No se pudo guardar la corrección. Debe avisarse a quien administra la instalación: falta actualizar la base de datos.";
     default: return "No se pudo guardar la corrección.";
   }
 }

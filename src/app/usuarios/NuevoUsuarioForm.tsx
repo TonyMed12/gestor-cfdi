@@ -48,9 +48,9 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
     const nombre = String(datos.get("nombre") ?? "").trim();
     const rolCreado = String(datos.get("rol") ?? "");
     setCreado(
-      `Se creó la cuenta de ${nombre}. Dale su correo y su contraseña temporal para que entre.` +
+      `Se creó la cuenta de ${nombre}. Deben entregarse su correo y su contraseña temporal para que entre.` +
         (rolCreado === "contador" || rolCreado === "auxiliar"
-          ? " Ahora asígnale sus clientes en la columna \"Clientes\" de la lista: sin clientes no verá facturas."
+          ? " Ahora deben asignarse sus clientes en la columna \"Clientes\" de la lista: sin clientes no verá facturas."
           : ""),
     );
     form.reset();

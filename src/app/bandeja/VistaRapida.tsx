@@ -68,7 +68,7 @@ export function VistaRapida({
               <VistaFactura factura={factura} maxConceptos={8} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3.5">
-              <span className="text-small text-text-muted">Para ver el archivo original, abre la revisión.</span>
+              <span className="text-small text-text-muted">El archivo original se consulta en la revisión.</span>
               <BotonEnlace href={href} iconoFinal={<IconoFlechaDerecha size={16} />}>
                 Revisar esta factura
               </BotonEnlace>

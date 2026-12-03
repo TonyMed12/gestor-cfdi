@@ -36,7 +36,7 @@ export function AccionesSinCliente({
       avisar(r.texto);
       cerrar();
     } catch {
-      setError("No se pudo asignar; vuelve a intentarlo.");
+      setError("No se pudo asignar; es necesario volver a intentarlo.");
     } finally {
       setEnviando(false);
     }
@@ -72,12 +72,12 @@ export function AccionesSinCliente({
             textoConfirmar="Asignar y leer"
             cargando={enviando}
             error={abierto === "asignar" ? error || undefined : undefined}
-            alConfirmar={() => (cliente ? void asignar() : setError("Elige un cliente."))}
+            alConfirmar={() => (cliente ? void asignar() : setError("Debe elegirse un cliente."))}
             alCancelar={cerrar}
           >
             <p className="m-0">El archivo pasa al repositorio del cliente y se vuelve a leer. Su RFC debe corresponder.</p>
             <CampoSeleccion id={`asignar-${id}`} etiqueta="Cliente" value={cliente} onChange={(e) => setCliente(e.target.value)}>
-              <option value="">Elige un cliente</option>
+              <option value="">Elegir un cliente</option>
               {clientes.map((c) => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
             </CampoSeleccion>
           </DialogoConfirmacion>

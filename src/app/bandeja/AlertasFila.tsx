@@ -24,7 +24,7 @@ export function AlertasFila({
     lista.push({
       clave: "tipo-cambio",
       titulo: "Falta el tipo de cambio",
-      motivo: "Está en otra moneda: sin tipo de cambio queda excluida del resumen. Captúralo al revisarla.",
+      motivo: "Está en otra moneda: sin tipo de cambio queda excluida del resumen. Debe capturarse al revisarla.",
       tono: "aviso",
     });
   }

@@ -37,7 +37,7 @@ export default async function EntradaPage() {
       <SubidorXml
         enviar={subirAEntrada}
         etiqueta="Elegir archivos"
-        pista="Puedes elegir varios archivos a la vez: XML, PDF, JPG o PNG."
+        pista="Pueden elegirse varios archivos a la vez: XML, PDF, JPG o PNG."
         aceptar=".xml,.pdf,.jpg,.jpeg,.png,application/xml,text/xml,application/pdf,image/jpeg,image/png"
       />
 
@@ -104,8 +104,8 @@ export default async function EntradaPage() {
       )}
 
       <SiguientePaso
-        texto="Revisa las facturas que ya se leyeron"
-        detalle="En la bandeja de revisión apruebas, corriges o rechazas cada una. Nada queda firme sin tu aprobación."
+        texto="Revisar las facturas que ya se leyeron"
+        detalle="En la bandeja de revisión cada una se aprueba, se corrige o se rechaza. Ninguna queda firme sin aprobación."
         href="/bandeja"
         etiqueta="Ir a la bandeja de revisión"
       />

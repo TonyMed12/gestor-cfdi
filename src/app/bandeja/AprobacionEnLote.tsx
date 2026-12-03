@@ -89,7 +89,7 @@ function Formulario({ children, titulo, descripcion, acciones }: Omit<Props, "ac
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span aria-live="polite" className="text-sm font-semibold">
               {seleccionadas === 0
-                ? "Marca varias facturas para aprobarlas juntas"
+                ? "Selección de varias facturas para aprobarlas juntas"
                 : seleccionadas === 1
                   ? "1 factura seleccionada"
                   : `${seleccionadas} facturas seleccionadas`}
@@ -114,7 +114,7 @@ function Formulario({ children, titulo, descripcion, acciones }: Omit<Props, "ac
           <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
             {resultado?.error && (
               <Aviso tono="error" compacto>
-                {resultado.error} Revisa la selección y vuelve a intentarlo.
+                {resultado.error} Conviene revisar la selección y volver a intentarlo.
               </Aviso>
             )}
             {resultado && !resultado.error && resultado.aprobadas.length > 0 && (
@@ -136,8 +136,8 @@ function Formulario({ children, titulo, descripcion, acciones }: Omit<Props, "ac
                 resultado
                 titulo={
                   resultado.noAprobadas.length === 1
-                    ? "1 factura no se aprobó. Ábrela para resolverla:"
-                    : `${resultado.noAprobadas.length} facturas no se aprobaron. Abre cada una para resolverla:`
+                    ? "1 factura no se aprobó. Debe abrirse para resolverla:"
+                    : `${resultado.noAprobadas.length} facturas no se aprobaron. Cada una debe abrirse para resolverla:`
                 }
               >
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -167,7 +167,7 @@ function Formulario({ children, titulo, descripcion, acciones }: Omit<Props, "ac
       >
         <ul className="m-0 flex flex-col gap-1 pl-5">
           <li>Cada una queda aprobada con la categoría que se ve en la tabla y entra al resumen de su periodo.</li>
-          <li>Las que tengan conceptos sin categoría, o sean de un periodo cerrado, no se aprueban: te diremos cuáles.</li>
+          <li>Las que tengan conceptos sin categoría, o sean de un periodo cerrado, no se aprueban y se indican al final.</li>
           <li>Una factura aprobada ya no se puede corregir.</li>
         </ul>
       </DialogoConfirmacion>

@@ -39,8 +39,8 @@ export default async function PortalPage() {
     return (
       <AppShell active="/portal">
         <EncabezadoPagina titulo="Mis facturas" />
-        <Aviso tono="aviso" titulo="Tu cuenta no tiene acceso al portal en este momento">
-          Comunícate con tu contador para que revise tu cuenta.
+        <Aviso tono="aviso" titulo="Esta cuenta no tiene acceso al portal en este momento">
+          Debe contactarse al contador para que revise la cuenta.
         </Aviso>
       </AppShell>
     );
@@ -53,7 +53,7 @@ export default async function PortalPage() {
       <EncabezadoPagina
         contexto={cliente.razonSocial}
         titulo="Mis facturas"
-        descripcion="Envía aquí tus facturas (XML, PDF o foto) y revisa si tu contador ya las recibió."
+        descripcion="Envío de facturas (XML, PDF o foto) y consulta de su recepción por el contador."
       >
         <span>
           RFC <span className="font-mono text-text">{cliente.rfc}</span>
@@ -69,25 +69,25 @@ export default async function PortalPage() {
               : `${resumen.conError} archivos no se pudieron procesar`
           }
         >
-          Búscalos abajo, en &quot;Archivos enviados&quot;: junto a cada uno dice qué pasó y qué hacer.
+          Aparecen abajo, en &quot;Archivos enviados&quot;, con lo ocurrido y los pasos a seguir.
         </Aviso>
       )}
 
       {cliente.activo ? (
         <SubirPortal />
       ) : (
-        <Aviso tono="aviso" titulo="Tu cuenta ya no recibe facturas nuevas">
-          Puedes seguir consultando lo que ya enviaste. Si necesitas enviar más, comunícate con tu contador.
+        <Aviso tono="aviso" titulo="Esta cuenta ya no recibe facturas nuevas">
+          Lo ya enviado puede seguir consultándose. Para enviar más, debe contactarse al contador.
         </Aviso>
       )}
 
       {archivos.length > 0 && (
-        <RejillaCifras etiqueta="Resumen de tus archivos">
+        <RejillaCifras etiqueta="Resumen de los archivos">
           <TarjetaCifra
             etiqueta="Listos"
             valor={resumen.listos}
             tono={resumen.listos > 0 ? "exito" : "neutro"}
-            nota="Tu contador ya los tiene"
+            nota="El contador ya los tiene"
             icono={<IconoCheckCirculo size={16} />}
           />
           <TarjetaCifra
@@ -101,7 +101,7 @@ export default async function PortalPage() {
             etiqueta="Con error"
             valor={resumen.conError}
             tono={resumen.conError > 0 ? "error" : "neutro"}
-            nota={resumen.conError > 0 ? "Revisa qué pasó con cada uno" : "Ninguno"}
+            nota={resumen.conError > 0 ? "Cada uno indica lo ocurrido" : "Ninguno"}
           />
         </RejillaCifras>
       )}
@@ -110,7 +110,7 @@ export default async function PortalPage() {
         titulo="Archivos enviados"
         descripcion={
           archivos.length === 0
-            ? "Aquí verás cada archivo que envíes y cómo va."
+            ? "Aquí aparecerá cada archivo enviado y su avance."
             : `${resumen.total === 1 ? "1 archivo" : `${resumen.total} archivos`}, del más reciente al más antiguo.`
         }
         relleno={false}
@@ -118,11 +118,11 @@ export default async function PortalPage() {
         {archivos.length === 0 ? (
           <EstadoVacio
             icono={<IconoSubir size={22} />}
-            titulo="Aún no has enviado archivos"
+            titulo="Aún no hay archivos enviados"
             descripcion={
               cliente.activo
-                ? "Empieza arriba, en \"Paso 1 de 3: elige los archivos\". Cuando los envíes, aquí verás si ya los recibimos."
-                : "Cuando envíes archivos, aquí verás si ya los recibimos."
+                ? "El envío comienza arriba, en \"Paso 1 de 3: elegir los archivos\". Después de enviarlos, aquí se indicará si ya se recibieron."
+                : "Después de enviar archivos, aquí se indicará si ya se recibieron."
             }
           />
         ) : (

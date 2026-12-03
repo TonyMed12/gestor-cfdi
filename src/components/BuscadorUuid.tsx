@@ -80,7 +80,7 @@ export function ResultadosUuid({
             : resultados.length === 1
               ? "1 factura, en cualquier estado de revisión."
               : `${resultados.length} facturas, en cualquier estado de revisión.`}
-          {resultados.length >= limite && ` Se muestran las primeras ${limite}; escribe más caracteres para afinar.`}
+          {resultados.length >= limite && ` Se muestran las primeras ${limite}; con más caracteres la búsqueda es más precisa.`}
         </p>
       </div>
       {resultados.length > 0 ? (
@@ -90,7 +90,7 @@ export function ResultadosUuid({
           compacto
           icono={<IconoBuscar size={22} />}
           titulo="Sin resultados"
-          descripcion="Revisa que el folio esté bien escrito o prueba con menos caracteres: la búsqueda acepta una parte del folio."
+          descripcion="Conviene verificar el folio o intentar con menos caracteres: la búsqueda acepta una parte del folio."
         />
       )}
     </section>

@@ -66,11 +66,11 @@ export type FilaEnlace = {
 export type ContadorEnlace = Pick<FilaEnlace, "intentos_fallidos" | "bloqueado_hasta">;
 
 export const MENSAJE_CLIENTE_INACTIVO =
-  "Este enlace ya no recibe facturas porque el cliente está desactivado. Comunícate con tu contador.";
-export const MENSAJE_VENCIDO = "Este enlace venció. Pide uno nuevo a tu contador.";
+  "Este enlace ya no recibe facturas porque el cliente está desactivado. Debe contactarse al contador.";
+export const MENSAJE_VENCIDO = "Este enlace venció. Debe solicitarse uno nuevo al contador.";
 
 export const mensajeBloqueo = (minutos: number) =>
-  `Demasiados intentos. Espera ${minutos} ${minutos === 1 ? "minuto" : "minutos"} y vuelve a intentar.`;
+  `Demasiados intentos. Es necesario esperar ${minutos} ${minutos === 1 ? "minuto" : "minutos"} y volver a intentar.`;
 
 // Lo que el desbloqueo necesita de afuera (base, cookies, reloj). En las pruebas se sustituye por memoria.
 export type DepsDesbloqueo = {
@@ -105,7 +105,7 @@ export async function desbloquear(deps: DepsDesbloqueo, token: string, contrasen
   const ahora = deps.ahora();
   if (new Date(acceso.vence_en).getTime() < ahora) return { error: MENSAJE_VENCIDO };
   if (!acceso.cliente_activo) return { error: MENSAJE_CLIENTE_INACTIVO };
-  if (!acceso.password_hash) return { error: "Este enlace ya no tiene contraseña. Pide uno nuevo a tu contador." };
+  if (!acceso.password_hash) return { error: "Este enlace ya no tiene contraseña. Debe solicitarse uno nuevo al contador." };
 
   const hasta = acceso.bloqueado_hasta ? new Date(acceso.bloqueado_hasta).getTime() : 0;
   if (hasta > ahora) return fallar(mensajeBloqueo(Math.max(1, Math.ceil((hasta - ahora) / 60_000))));
@@ -121,14 +121,14 @@ export async function desbloquear(deps: DepsDesbloqueo, token: string, contrasen
       bloqueado_hasta: bloquear ? new Date(ahora + MINUTOS_BLOQUEO * 60_000).toISOString() : null,
     },
   );
-  if (!anotado) return { error: "Hay otro intento en curso con este enlace. Vuelve a intentar." };
+  if (!anotado) return { error: "Hay otro intento en curso con este enlace. Es necesario volver a intentar." };
 
   if (!contrasenaCoincide(normalizarContrasena(contrasena), acceso.password_hash)) {
     const quedan = MAX_INTENTOS - intentos;
     return fallar(
       bloquear
         ? mensajeBloqueo(MINUTOS_BLOQUEO)
-        : `La contraseña no es correcta. ${quedan === 1 ? "Te queda 1 intento" : `Te quedan ${quedan} intentos`}.`,
+        : `La contraseña no es correcta. ${quedan === 1 ? "Queda 1 intento" : `Quedan ${quedan} intentos`}.`,
     );
   }
 
@@ -142,6 +142,6 @@ export function motivoParaNoRecibir(acceso: FilaEnlace | null, sesion: boolean, 
   if (!acceso) return "Este enlace no es válido o ya fue reemplazado.";
   if (new Date(acceso.vence_en).getTime() < ahora) return MENSAJE_VENCIDO;
   if (!acceso.cliente_activo) return MENSAJE_CLIENTE_INACTIVO;
-  if (!sesion) return "Escribe la contraseña para continuar.";
+  if (!sesion) return "La contraseña es necesaria para continuar.";
   return null;
 }

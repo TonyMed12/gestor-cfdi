@@ -219,8 +219,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       setModo("rechazar");
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("motivo-rechazo")?.focus()));
     } else if (modo !== "rechazar") {
-      if (faltaCategoria) return avisar("Falta elegir categoría: usa \"Corregir categorías\".");
-      if (faltaMotivoCierre) return avisar("Escribe primero el motivo del cambio (periodo cerrado).");
+      if (faltaCategoria) return avisar("Falta elegir categoría: se hace con \"Corregir categorías\".");
+      if (faltaMotivoCierre) return avisar("Primero se requiere el motivo del cambio (periodo cerrado).");
       setError("");
       setConfirmando("aprobar");
     }
@@ -322,15 +322,14 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           >
             <p className="m-0">
               La factura está en {factura.moneda} y no trae tipo de cambio. Mientras no lo tenga, queda fuera del
-              resumen del periodo{puedeDecidir ? ": captúralo en \"Moneda y tipo de cambio\"." : "."}
+              resumen del periodo{puedeDecidir ? ": se captura en \"Moneda y tipo de cambio\"." : "."}
             </p>
           </Aviso>
         )}
         {factura.fuente === "pdf" && (
           <Aviso tono="aviso" titulo="Los datos se leyeron de un PDF">
             <p className="m-0">
-              Pueden tener errores de lectura: compáralos con el archivo original antes de aprobar y confírmalos
-              cuando llegue el XML.
+              Pueden tener errores de lectura: deben compararse con el archivo original antes de aprobar y confirmarse cuando llegue el XML.
             </p>
           </Aviso>
         )}
@@ -339,7 +338,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
         {avisos}
         {factura.emisorNuevo && (
           <Aviso tono="info" titulo="Emisor nuevo">
-            <p className="m-0">Es la primera factura de este proveedor para el cliente: revisa con calma su categoría.</p>
+            <p className="m-0">Es la primera factura de este proveedor para el cliente: conviene revisar con cuidado su categoría.</p>
           </Aviso>
         )}
       </div>
@@ -376,9 +375,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
           <Tarjeta titulo="Más datos de la factura">
             <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 text-body">
-              <Dato etiqueta="Relación con tu cliente">
+              <Dato etiqueta="Relación con el cliente">
                 {recibida ? "Recibida" : "Emitida"}
-                {comprobante.clasifica ? `: es un ${lado} del cliente` : " por tu cliente"}
+                {comprobante.clasifica ? `: es un ${lado} del cliente` : " por el cliente"}
               </Dato>
               <Dato etiqueta="Tipo de comprobante">{describir(TIPO_COMPROBANTE, factura.tipoComprobante)}</Dato>
               <Dato etiqueta="Emisión">{fechaHoraMx(factura.fechaEmision)}</Dato>
@@ -404,7 +403,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 {consultaSat && !Number.isNaN(consultaSat.getTime()) && (
                   <span className="text-small text-text-muted">
                     Consultado el{" "}
-                    {consultaSat.toLocaleString("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: "America/Mexico_City" })}
+                    {fechaHoraMx(consultaSat.toISOString())}
                   </span>
                 )}
               </Dato>
@@ -509,7 +508,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                               }
                               className={clasesControl({ compacto: true, invalido: !elegida, className: "w-full min-w-[150px] px-2.5" })}
                             >
-                              <option value="">Elige una categoría</option>
+                              <option value="">Elegir una categoría</option>
                               {categorias.filter((k) => k.id === elegida || esCategoriaDeIngreso(k.nombre) === (lado === "ingreso")).map((k) => (
                                 <option key={k.id} value={k.id}>{k.nombre}</option>
                               ))}
@@ -750,7 +749,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 </div>
                 {faltaMotivoCierre && (
                   <p id="motivo-no-rechazar" className="m-0 text-sm text-text-muted">
-                    Escribe también el motivo del cambio (periodo cerrado) para poder rechazar.
+                    Para rechazar se requiere también el motivo del cambio (periodo cerrado).
                   </p>
                 )}
               </div>
@@ -790,9 +789,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
                   {faltaCategoria
                     ? modo === "corregir"
-                      ? "Elige la categoría de todos los conceptos para poder aprobar."
-                      : "Hay conceptos sin categoría: usa \"Corregir categorías\" para poder aprobar."
-                    : "Escribe el motivo del cambio (periodo cerrado) para poder aprobar o rechazar."}
+                      ? "Para aprobar, todos los conceptos requieren categoría."
+                      : "Hay conceptos sin categoría: para aprobar, se asignan con \"Corregir categorías\"."
+                    : "Para aprobar o rechazar se requiere el motivo del cambio (periodo cerrado)."}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
@@ -845,7 +844,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       {aprobada || rechazada ? (
         pendientes?.siguienteId ? (
           <SiguientePaso
-            texto="Revisa la siguiente factura"
+            texto="Revisar la siguiente factura"
             detalle={pendientes.total === 1 ? "Queda 1 factura por revisar en la bandeja." : `Quedan ${pendientes.total} facturas por revisar en la bandeja.`}
             href={`/revision/${pendientes.siguienteId}`}
             etiqueta="Siguiente factura"
@@ -854,14 +853,14 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           <SiguientePaso
             listo
             texto="No queda nada por revisar"
-            detalle="Mira el resumen del periodo: si el mes está completo, puedes exportarlo y cerrarlo."
+            detalle="El resumen del periodo permite exportar y cerrar el mes cuando está completo."
             href={urlResumen}
             etiqueta="Ir al resumen del periodo"
           />
         )
       ) : (
         <SiguientePaso
-          texto={editable ? "Decide sobre esta factura y sigue con la siguiente" : "Vuelve a la bandeja para ver las demás facturas"}
+          texto={editable ? "Decide sobre esta factura y sigue con la siguiente" : "Regresar a la bandeja para ver las demás facturas"}
           detalle={editable ? "Al aprobar o rechazar, aquí aparecerá el enlace a la siguiente factura por revisar." : undefined}
           href="/bandeja"
           etiqueta="Volver a la bandeja"
@@ -894,12 +893,12 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               : `${comprobante.motivo}.`}
           </li>
           <li>Una factura aprobada ya no se puede corregir.</li>
-          {periodoCerrado && <li>El periodo está cerrado: tu motivo queda en la bitácora.</li>}
+          {periodoCerrado && <li>El periodo está cerrado: el motivo queda en la bitácora.</li>}
         </ul>
         {cambios.length > 0 && (
           <div className="flex flex-col gap-1">
             <span className="font-semibold text-text">
-              {cambios.length === 1 ? "Vas a cambiar 1 categoría:" : `Vas a cambiar ${cambios.length} categorías:`}
+              {cambios.length === 1 ? "Se va a cambiar 1 categoría:" : `Se van a cambiar ${cambios.length} categorías:`}
             </span>
             <ul className="m-0 flex flex-col gap-1 pl-5">
               {cambios.map((c, i) => (
@@ -924,7 +923,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
         <ul className="m-0 flex flex-col gap-1 pl-5">
           <li>Sale de la clasificación y no entra al resumen del periodo.</li>
           <li>Se conserva con su motivo: &quot;{sinPuntoFinal(motivo)}&quot;.</li>
-          <li>Queda en la bitácora con tu nombre.</li>
+          <li>Queda registrado en la bitácora.</li>
         </ul>
       </DialogoConfirmacion>
     </AppShell>

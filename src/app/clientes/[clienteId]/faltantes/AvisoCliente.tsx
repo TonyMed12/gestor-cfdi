@@ -58,7 +58,7 @@ export function AvisoCliente({
     try {
       await navigator.clipboard.writeText(`${asunto}\n\n${texto}`);
     } catch {
-      return setEstado({ ok: false, texto: "No se pudo copiar. Selecciona el texto del paso anterior y cópialo a mano." });
+      return setEstado({ ok: false, texto: "No se pudo copiar. El texto del paso anterior puede seleccionarse y copiarse a mano." });
     }
     await registrar("copiar", "Texto copiado.");
   }
@@ -76,12 +76,10 @@ export function AvisoCliente({
         <Aviso tono="exito" resultado titulo={`Aviso para ${destinatario} listo`}>
           <span>
             Lo sacaste {medios.map((m) => NOMBRE_MEDIO[m]).join(" y ")}
-            {hora ? `, hoy a las ${hora}` : ""}. Recuerda que el sistema no lo envía por sí mismo: lo mandas tú desde tu
-            correo o tu WhatsApp.
+            {hora ? `, hoy a las ${hora}` : ""}. El sistema no lo envía por sí mismo: debe enviarse desde el correo o WhatsApp.
           </span>
           <span>
-            Cuando el cliente mande los documentos, súbelos en &quot;Recibir facturas&quot;: los faltantes se quitan solos de esta
-            lista.
+            Cuando el cliente envíe los documentos, se cargan en &quot;Recibir facturas&quot;: los faltantes salen solos de esta lista.
           </span>
         </Aviso>
       }
@@ -89,15 +87,14 @@ export function AvisoCliente({
         {
           id: "lista",
           titulo: "Qué se le pide",
-          encabezado: "Revisa qué se le va a pedir",
+          encabezado: "Revisión de lo que se va a solicitar",
           contenido: (
             <div className="flex flex-col gap-2 text-sm">
               <p className="m-0 text-body">
                 El aviso para {destinatario} incluye {partes.length > 0 ? partes.join(" y ") : "lo que aparece en esta página"}.
               </p>
               <p className="m-0 text-text-muted">
-                Es la misma lista de arriba, redactada para el cliente: no lleva notas internas ni clasificaciones. Si algo
-                de la lista ya llegó, súbelo antes de avisar para no pedirlo de más.
+                Es la misma lista superior, redactada para el cliente, sin notas internas ni clasificaciones. Lo que ya haya llegado debe cargarse antes de avisar.
               </p>
             </div>
           ),
@@ -105,8 +102,8 @@ export function AvisoCliente({
         {
           id: "mensaje",
           titulo: "El mensaje",
-          encabezado: "Lee el mensaje antes de mandarlo",
-          descripcion: "Así lo va a recibir el cliente. No se puede editar aquí: si quieres cambiar algo, cópialo y ajústalo en tu correo.",
+          encabezado: "Lectura del mensaje antes de enviarlo",
+          descripcion: "Así lo recibirá el cliente. No se puede editar aquí: para cambiarlo, puede copiarse y ajustarse en el correo.",
           contenido: (
             <>
               <div className="flex flex-col gap-1">
@@ -129,11 +126,11 @@ export function AvisoCliente({
         {
           id: "mandar",
           titulo: "Mandarlo",
-          encabezado: "Elige cómo lo mandas",
+          encabezado: "Forma de envío",
           descripcion:
-            "El sistema no lo envía solo: cópialo o ábrelo en tu correo o en WhatsApp y mándalo tú. Cada salida queda en la bitácora.",
+            "El sistema no lo envía: puede copiarse o abrirse en el correo o en WhatsApp para enviarlo. Cada salida queda en la bitácora.",
           puedeSeguir: medios.length > 0,
-          motivoBloqueo: "Copia el texto o ábrelo en tu correo o en WhatsApp para continuar.",
+          motivoBloqueo: "Para continuar, copiar el texto o abrirlo en el correo o en WhatsApp.",
           contenido: (
             <>
               <div className="flex flex-wrap gap-2.5">
@@ -144,7 +141,7 @@ export function AvisoCliente({
                     externo
                     target="_self"
                     variante="secundario"
-                    onClick={() => registrar("correo", "Se abrió tu programa de correo.")}
+                    onClick={() => registrar("correo", "Se abrió el programa de correo.")}
                   >
                     Enviar por correo
                   </BotonEnlace>
@@ -164,15 +161,13 @@ export function AvisoCliente({
                   <>El correo se abre dirigido a <strong>{correo}</strong>.</>
                 ) : (
                   <>
-                    Este cliente no tiene correo registrado: copia el texto y mándalo por donde acostumbres, o agrega su
-                    correo en los ajustes de su ficha.
+                    Este cliente no tiene correo registrado: puede copiarse el texto y enviarse por el medio habitual, o agregarse su correo en los ajustes de su ficha.
                   </>
                 )}
               </p>
               {texto.length > LARGO_MAXIMO_ENLACE && (
                 <Aviso tono="aviso" compacto>
-                  El aviso es largo: en el correo y en WhatsApp se abre recortado. Para mandarlo completo, usa &quot;Copiar el
-                  texto&quot;.
+                  El aviso es largo: en el correo y en WhatsApp se abre recortado. Para enviarlo completo se usa &quot;Copiar el texto&quot;.
                 </Aviso>
               )}
               <BandaResultado ok={estado?.ok ? estado.texto : undefined} error={estado && !estado.ok ? estado.texto : undefined} />

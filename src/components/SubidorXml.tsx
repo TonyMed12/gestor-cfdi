@@ -94,7 +94,7 @@ export function SubidorXml({
     try {
       respuesta = await enviar(datos);
     } catch {
-      respuesta = { resultados: [], error: "No se pudieron enviar los archivos. Revisa tu conexión y vuelve a intentarlo." };
+      respuesta = { resultados: [], error: "No se pudieron enviar los archivos. Conviene revisar la conexión y volver a intentarlo." };
     }
     setEnviando(false);
     if (respuesta.error) return setError(respuesta.error);
@@ -139,7 +139,7 @@ export function SubidorXml({
         {paso === 0 && (
           <>
             <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-              Paso {previos + 1} de {total}: elige los archivos
+              Paso {previos + 1} de {total}: elegir los archivos
             </h2>
             <div
               onDragOver={(e) => {
@@ -159,7 +159,7 @@ export function SubidorXml({
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-text">
                 <IconoSubir size={22} />
               </span>
-              <p className="m-0 text-body">Arrastra aquí tus archivos o elígelos de tu equipo.</p>
+              <p className="m-0 text-body">Los archivos pueden arrastrarse aquí o elegirse del equipo.</p>
               <Boton onClick={() => entrada.current?.click()}>{etiqueta}</Boton>
               <p className="m-0 text-small text-text-muted">{pista}</p>
             </div>
@@ -170,10 +170,10 @@ export function SubidorXml({
           <>
             <div className="flex flex-col gap-1">
               <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-                Paso {previos + 2} de {total}: revisa la lista
+                Paso {previos + 2} de {total}: revisar la lista
               </h2>
               <p className="m-0 text-sm text-text-muted">
-                Vas a enviar {cuantos(archivos.length)}. Quita los que no correspondan antes de enviar.
+                Se van a enviar {cuantos(archivos.length)}. Conviene quitar los que no correspondan antes de enviar.
               </p>
             </div>
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">

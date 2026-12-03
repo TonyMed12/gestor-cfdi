@@ -49,7 +49,7 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarLimiteEfectivo:", error?.message);
-    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos." };
+    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa, debe avisarse a quien administra la instalación: falta actualizar la base de datos." };
   }
   if (anterior !== leido.limite) await anotar(sesion.supabase, { tipo: "limite_efectivo", limite: leido.limite, anterior });
   revalidatePath("/configuracion");
@@ -74,7 +74,7 @@ export async function guardarConfianza(datos: FormData): Promise<Resultado> {
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarConfianza:", error?.message);
-    return { ok: false, texto: "No se pudo guardar. Avisa a quien administra el sistema." };
+    return { ok: false, texto: "No se pudo guardar. Debe avisarse a quien administra el sistema." };
   }
   if (antes.auto !== auto || antes.umbral !== umbral) {
     await anotar(sesion.supabase, { tipo: "confianza", auto, umbral });
@@ -103,7 +103,7 @@ async function guardarLista(
       ok: false,
       texto: error.code === "LB001"
         ? "Solo el administrador puede importar la lista 69-B."
-        : "No se pudo guardar la lista. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos.",
+        : "No se pudo guardar la lista. Si es la primera vez que se usa, debe avisarse a quien administra la instalación: falta actualizar la base de datos.",
     };
   }
   await anotar(sesion.supabase, { tipo: "lista_69b", origen, fecha_lista: fecha, contribuyentes: Number(data ?? lista.filas.length) });
@@ -141,7 +141,7 @@ export async function descargarLista69b(): Promise<Resultado> {
     bytes = new Uint8Array(await respuesta.arrayBuffer());
   } catch (e) {
     console.error("descargarLista69b:", e instanceof Error ? e.message : e);
-    return { ok: false, texto: "No se pudo descargar la lista del SAT. Descárgala a mano del portal del SAT y súbela aquí." };
+    return { ok: false, texto: "No se pudo descargar la lista del SAT. Puede descargarse a mano del portal del SAT y subirse aquí." };
   }
   if (bytes.length > MAX_BYTES_LISTA) return { ok: false, texto: "Lo que se descargó pasa de 30 MB: no parece la lista 69-B." };
   return guardarLista(sesion, bytes, "", "descarga");

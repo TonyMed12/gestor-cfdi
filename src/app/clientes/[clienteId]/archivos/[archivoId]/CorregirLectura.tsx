@@ -104,7 +104,7 @@ export function CorregirLectura({
       return;
     }
     cerrar(c.campo);
-    avisar(`Se corrigió "${c.etiqueta}". Quedó en la bitácora con tu nombre.`);
+    avisar(`Se corrigió "${c.etiqueta}". El cambio quedó registrado en la bitácora.`);
     router.refresh();
   }
 
@@ -147,7 +147,7 @@ export function CorregirLectura({
           </>
         ) : sinMedida ? (
           <span className="text-sm text-text-muted">
-            No hay medida de confianza guardada para esta lectura: compara los datos con el documento original.
+            No hay medida de confianza guardada para esta lectura: los datos deben compararse con el documento original.
           </span>
         ) : (
           <>
@@ -175,7 +175,7 @@ export function CorregirLectura({
           }
         >
           <p className="m-0">
-            Para corregir un dato tendrás que escribir el motivo del cambio. Queda en la bitácora con tu nombre.
+            La corrección de un dato requiere el motivo del cambio, que queda registrado en la bitácora.
           </p>
         </Aviso>
       )}
@@ -241,7 +241,7 @@ export function CorregirLectura({
                     }}
                   >
                     <p className="m-0 text-sm text-text-muted">
-                      Busca &quot;{c.etiqueta}&quot; en el documento original y escribe el valor tal como aparece ahí.
+                      Debe localizarse &quot;{c.etiqueta}&quot; en el documento original y capturarse el valor tal como aparece.
                     </p>
                     <div className="flex flex-col gap-0.5">
                       <span className="text-small text-text-muted">{c.corregido ? "Valor actual (ya corregido)" : "Valor leído"}</span>
@@ -259,7 +259,7 @@ export function CorregirLectura({
                       autoComplete="off"
                       spellCheck={false}
                       className={c.mono ? "font-mono" : ""}
-                      ayuda={`${frase(c.ayuda)}${c.opcional ? " Déjalo vacío si el documento no lo trae." : ""}`}
+                      ayuda={`${frase(c.ayuda)}${c.opcional ? " Puede quedar vacío si el documento no lo trae." : ""}`}
                       error={errorCampo && !errorCampo.enMotivo ? errorCampo.texto : undefined}
                     />
                     {periodoCerrado && (
@@ -271,7 +271,7 @@ export function CorregirLectura({
                         maxLength={MOTIVO_MAXIMO}
                         rows={2}
                         placeholder="Por ejemplo: el total se leyó mal del escaneo"
-                        ayuda={`El periodo está cerrado: di por qué cambia el dato (al menos ${MOTIVO_MINIMO} letras). Queda en la bitácora.`}
+                        ayuda={`El periodo está cerrado: se requiere el motivo del cambio (al menos ${MOTIVO_MINIMO} letras), que queda en la bitácora.`}
                         error={errorCampo?.enMotivo ? errorCampo.texto : undefined}
                       />
                     )}
@@ -310,11 +310,10 @@ export function CorregirLectura({
             <>
               {bajos > 0 && (
                 <p className="m-0">
-                  {bajos === 1 ? "Queda 1 campo marcado" : `Quedan ${bajos} campos marcados`}: compáralos con el
-                  documento antes de confirmar.
+                  {bajos === 1 ? "Queda 1 campo marcado" : `Quedan ${bajos} campos marcados`}: deben compararse con el documento antes de confirmar.
                 </p>
               )}
-              <p className="m-0">Si ya comparaste los datos con el documento original, confírmala:</p>
+              <p className="m-0">Una vez comparados los datos con el documento original, puede confirmarse:</p>
               <div className="mt-1 flex flex-col gap-2">
                 <Boton
                   icono={<IconoCheck size={16} />}
@@ -326,13 +325,13 @@ export function CorregirLectura({
                 </Boton>
                 {editando !== null && (
                   <span id="motivo-no-confirmar" className="text-small text-text-muted">
-                    Guarda o cancela la corrección abierta para poder confirmar.
+                    Para confirmar, primero debe guardarse o cancelarse la corrección abierta.
                   </span>
                 )}
               </div>
             </>
           ) : (
-            <p className="m-0">La confirma el administrador o el contador.</p>
+            <p className="m-0">La confirmación corresponde al administrador o al contador.</p>
           )}
         </Aviso>
       )}

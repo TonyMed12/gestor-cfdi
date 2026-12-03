@@ -13,11 +13,11 @@ const FORMATO = /^\d{1,6}(\.\d{1,6})?$/;
 // Tipo de cambio escrito (en el XML o por el contador): un número positivo con hasta 6 decimales.
 export function leerTipoCambio(texto: string | null | undefined): { tipoCambio: number } | { error: string } {
   const limpio = (texto ?? "").trim();
-  if (!limpio) return { error: "Escribe el tipo de cambio." };
+  if (!limpio) return { error: "El tipo de cambio es obligatorio." };
   if (!FORMATO.test(limpio)) return { error: "El tipo de cambio debe ser un número con punto decimal y hasta 6 decimales (por ejemplo, 18.5032)." };
   const tipoCambio = Number(limpio);
   if (!(tipoCambio > 0)) return { error: "El tipo de cambio debe ser mayor que cero." };
-  if (tipoCambio > TIPO_CAMBIO_MAXIMO) return { error: "El tipo de cambio es demasiado alto: revisa que no sea un importe." };
+  if (tipoCambio > TIPO_CAMBIO_MAXIMO) return { error: "El tipo de cambio es demasiado alto: conviene verificar que no sea un importe." };
   return { tipoCambio };
 }
 

@@ -40,7 +40,7 @@ export function AyudaAtajos({ abierta, puedeDecidir, alCerrar }: { abierta: bool
             </div>
           ))}
         </dl>
-        <p className="m-0 text-small text-text-muted">No actúan mientras escribes en un campo o tienes abierta una lista.</p>
+        <p className="m-0 text-small text-text-muted">No actúan al escribir en un campo ni con una lista abierta.</p>
         <div className="flex justify-end">
           <Boton variante="secundario" onClick={alCerrar} autoFocus>Cerrar</Boton>
         </div>

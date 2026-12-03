@@ -20,7 +20,7 @@ export async function GET(peticion: Request) {
   try {
     registros = await todosLosRegistros(supabase, filtros);
   } catch {
-    return new Response("No se pudo leer la bitácora. Intenta de nuevo.", { status: 500 });
+    return new Response("No se pudo leer la bitácora. Es necesario intentarlo de nuevo.", { status: 500 });
   }
   const nombres = await nombresDeClientes(supabase, registros);
 
@@ -28,7 +28,7 @@ export async function GET(peticion: Request) {
   try {
     await registrarAccion(supabase, "exporto", { tipo: "bitacora", formato: "csv", registros: registros.length });
   } catch {
-    return new Response("No se pudo registrar la exportación en la bitácora. Intenta de nuevo.", { status: 500 });
+    return new Response("No se pudo registrar la exportación en la bitácora. Es necesario intentarlo de nuevo.", { status: 500 });
   }
 
   return new Response(csvBitacora(registros, nombres), {

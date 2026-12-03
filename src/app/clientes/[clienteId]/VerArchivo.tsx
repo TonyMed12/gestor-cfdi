@@ -21,7 +21,7 @@ export function VerArchivo({ ruta, nombre, etiqueta = "Ver" }: { ruta: string; n
     setAbriendo(false);
     if (!resultado.url) {
       ventana?.close();
-      setError(resultado.error ?? "No se pudo abrir el archivo. Vuelve a intentarlo.");
+      setError(resultado.error ?? "No se pudo abrir el archivo. Es necesario volver a intentarlo.");
       return;
     }
     if (ventana) ventana.location.href = resultado.url;

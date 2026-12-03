@@ -144,14 +144,14 @@ export default async function PeriodosClientePage({ params }: { params: Promise<
 
       {pendiente ? (
         <SiguientePaso
-          texto={`Revisa las facturas pendientes de ${nombreMes(pendiente.mesAnio)}`}
+          texto={`Revisar las facturas pendientes de ${nombreMes(pendiente.mesAnio)}`}
           detalle={`Tiene ${pendiente.conteo.porRevisar + pendiente.conteo.porConfirmar} por revisar. Un periodo no se puede cerrar con facturas pendientes.`}
           href={`/bandeja?cliente=${cliente.id}&periodo=${pendiente.mesAnio}`}
           etiqueta="Ir a la bandeja de revisión"
         />
       ) : abierto ? (
         <SiguientePaso
-          texto={`Mira el resumen de ${nombreMes(abierto.mesAnio)}`}
+          texto={`Consultar el resumen de ${nombreMes(abierto.mesAnio)}`}
           detalle="No tiene facturas por revisar. En el resumen ves los totales, exportas y cierras el periodo."
           href={`/resumen?cliente=${cliente.id}&periodo=${abierto.mesAnio}`}
           etiqueta="Ir al resumen del periodo"

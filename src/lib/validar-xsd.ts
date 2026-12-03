@@ -74,7 +74,7 @@ function fallaDeCatalogoGrande(xml: string): FallaXsd | null {
 }
 
 const NO_ES_XML: FallaXsd = { motivo: "El archivo no es un XML válido", raizAjena: true };
-const SIN_VALIDAR: FallaXsd = { motivo: "No se pudo validar el XML contra el esquema del SAT; vuelve a intentarlo", raizAjena: false };
+const SIN_VALIDAR: FallaXsd = { motivo: "No se pudo validar el XML contra el esquema del SAT; es necesario volver a intentarlo", raizAjena: false };
 
 const sinEspacio = (nombre: string) => nombre.replace(/^\{[^}]*\}/, "");
 const esperados = (texto: string) => texto.split(",").map((n) => sinEspacio(n.trim())).filter(Boolean).join(", ");

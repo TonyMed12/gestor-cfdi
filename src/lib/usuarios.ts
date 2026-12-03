@@ -48,7 +48,7 @@ export function consecuenciasDeCambiarRol(rolActual: string, rolNuevo: string): 
     if (conAsignados(rolActual)) textos.push("Su lista de clientes asignados se borra: el administrador ve a todos.");
   }
   if (conAsignados(rolNuevo) && !conAsignados(rolActual)) {
-    textos.push("Empieza sin clientes asignados: asígnaselos en la columna \"Clientes\".");
+    textos.push("Empieza sin clientes asignados: se asignan en la columna \"Clientes\".");
   }
   if (rolNuevo === "auxiliar") textos.push("Ya no podrá aprobar, rechazar, cerrar periodos ni cambiar clientes.");
   if (rolActual === "administrador" && rolNuevo !== "administrador") {

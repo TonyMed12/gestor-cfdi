@@ -20,7 +20,7 @@ export function CompletarDesdeXml({ clienteId }: { clienteId: string }) {
       setResultado(await completarDatosDesdeXml(clienteId));
       router.refresh();
     } catch {
-      setResultado({ ok: false, texto: "No se pudo completar; vuelve a intentarlo." });
+      setResultado({ ok: false, texto: "No se pudo completar; es necesario volver a intentarlo." });
     } finally {
       setEnviando(false);
     }

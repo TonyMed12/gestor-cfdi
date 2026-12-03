@@ -86,7 +86,7 @@ export function Asistente({
       try {
         r = await accion();
       } catch {
-        r = "Algo salió mal. Vuelve a intentarlo.";
+        r = "Algo salió mal. Es necesario volver a intentarlo.";
       }
       setOcupado(false);
       if (typeof r === "string") return setError(r);

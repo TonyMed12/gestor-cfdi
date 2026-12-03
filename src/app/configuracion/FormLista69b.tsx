@@ -57,7 +57,7 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
           >
             Descargar del SAT e importar
           </Boton>
-          <p className="m-0 text-small text-text-muted">Si el SAT no responde, usa la opción 2.</p>
+          <p className="m-0 text-small text-text-muted">Si el SAT no responde, se usa la opción 2.</p>
         </section>
 
         <form onSubmit={subir} aria-labelledby="lista-opcion-2" className="flex flex-col gap-3 rounded-card border border-border bg-surface-muted p-4">

@@ -16,7 +16,7 @@ test("a) una factura leída de PDF es un faltante: falta su XML", () => {
   assert.equal(f.tipo, "pdf_sin_xml");
   assert.deepEqual({ c: f.clienteId, fa: f.facturaId, a: f.archivoId, u: f.uuid }, { c: "c1", fa: "f1", a: "a1", u: "AAAAAAAA-1111-4222-8333-444444444444" });
   assert.equal(f.motivo, "Se leyó del PDF y su XML no ha llegado: factura de Proveedor Uno SA de CV por $1,160.50 del 15 de noviembre de 2026.");
-  assert.equal(f.paraCliente, "Factura de Proveedor Uno SA de CV por $1,160.50 del 15 de noviembre de 2026 (folio fiscal AAAAAAAA-1111-4222-8333-444444444444): tenemos el PDF, falta el archivo XML.");
+  assert.equal(f.paraCliente, "Factura de Proveedor Uno SA de CV por $1,160.50 del 15 de noviembre de 2026 (folio fiscal AAAAAAAA-1111-4222-8333-444444444444): se recibió el PDF, falta el archivo XML.");
 });
 
 test("a) en emitidas se nombra al receptor; sin nombre, el RFC; otra moneda se indica", () => {
@@ -87,5 +87,5 @@ test("c) una factura PPD sin complemento de pago (la detecta el módulo de pagos
   const [f] = faltantesDePpd([{ facturaId: "f7", clienteId: "c1", uuid: "PPD-1", relacion: "emitida", contraparte: "Comprador SA", fecha: "2026-10-02T09:00:00", total: "5800", moneda: "MXN" }]);
   assert.deepEqual({ t: f.tipo, c: f.clienteId, fa: f.facturaId, u: f.uuid }, { t: "ppd_sin_pago", c: "c1", fa: "f7", u: "PPD-1" });
   assert.equal(f.motivo, "Factura PPD para Comprador SA por $5,800.00 del 2 de octubre de 2026 sin complemento de pago en el repositorio.");
-  assert.match(f.paraCliente, /nos falta el XML del comprobante de pago \(complemento de pago\)\.$/);
+  assert.match(f.paraCliente, /falta el XML del comprobante de pago \(complemento de pago\)\.$/);
 });

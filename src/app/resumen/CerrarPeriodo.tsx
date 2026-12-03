@@ -133,7 +133,7 @@ export function CerrarPeriodo({
     try {
       r = await cerrarPeriodo(clienteId, mesAnio, conExcepcion ? motivoSinSat : undefined);
     } catch {
-      r = { error: "No se pudo cerrar el periodo. Vuelve a intentarlo." };
+      r = { error: "No se pudo cerrar el periodo. Es necesario volver a intentarlo." };
     }
     setCerrando(false);
     if (r.error) return setErrorCierre(r.error);

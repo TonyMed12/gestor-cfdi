@@ -38,11 +38,11 @@ export function ilegibleParaCliente(a: FilaArchivoAviso): Ilegible | null {
   if (a.estado === "error") {
     const motivo = a.motivo_error ?? "";
     if (MOTIVOS_INTERNOS.some((m) => m.test(motivo))) return null;
-    if (/rfc del cliente/i.test(motivo)) problema = "el RFC de la factura no coincide con el tuyo (no eres el emisor ni el receptor)";
+    if (/rfc del cliente/i.test(motivo)) problema = "el RFC de la factura no coincide con el del cliente (no aparece como emisor ni como receptor)";
     else if (/no se pudo (abrir|subir)/i.test(motivo)) problema = "el archivo llegó dañado o incompleto";
     else problema = a.tipo === "xml" ? "no se pudo leer como factura (CFDI)" : "no se pudo leer";
   } else if (a.estado === "por_revisar" && (a.tipo === "pdf" || a.tipo === "imagen")) {
-    problema = a.tipo === "pdf" ? "no pudimos leer los datos de la factura en el PDF" : "no pudimos leer los datos de la factura en la foto";
+    problema = a.tipo === "pdf" ? "no fue posible leer los datos de la factura en el PDF" : "no fue posible leer los datos de la factura en la foto";
   }
   if (!problema) return null;
   const nombre = nombreDe(a.ruta_original);
@@ -66,30 +66,30 @@ export function redactarAviso(datos: {
 }): Aviso | null {
   const { faltantes, ilegibles } = datos;
   if (faltantes.length === 0 && ilegibles.length === 0) return null;
-  const despacho = datos.despacho.trim() || "tu despacho contable";
+  const despacho = datos.despacho.trim() || "el despacho contable";
   const lineas: string[] = [
     `Hola, ${datos.cliente.trim()}:`,
     "",
-    `Te escribimos de ${despacho}. Al revisar tus facturas encontramos documentos que necesitamos para completar tu contabilidad.`,
+    `Mensaje de ${despacho}. Al revisar las facturas se encontraron documentos necesarios para completar la contabilidad.`,
   ];
   if (faltantes.length > 0) {
-    lineas.push("", faltantes.length === 1 ? "Nos falta 1 factura:" : `Nos faltan ${faltantes.length} facturas:`);
+    lineas.push("", faltantes.length === 1 ? "Falta 1 factura:" : `Faltan ${faltantes.length} facturas:`);
     faltantes.forEach((f, i) => lineas.push(`${i + 1}. ${f.paraCliente}`));
   }
   if (ilegibles.length > 0) {
-    lineas.push("", ilegibles.length === 1 ? "No pudimos leer 1 archivo que nos enviaste:" : `No pudimos leer ${ilegibles.length} archivos que nos enviaste:`);
+    lineas.push("", ilegibles.length === 1 ? "No fue posible leer 1 archivo enviado:" : `No fue posible leer ${ilegibles.length} archivos enviados:`);
     ilegibles.forEach((a, i) => lineas.push(`${i + 1}. ${a.paraCliente}`));
   }
   lineas.push(
     "",
-    "¿Qué necesitamos? El archivo XML de cada factura (es el que te envía quien la emite, junto con el PDF). Puedes mandarlo por el medio de siempre.",
+    "¿Qué se necesita? El archivo XML de cada factura (lo envía quien la emite, junto con el PDF). Puede enviarse por el medio habitual.",
     "",
     "Gracias.",
     despacho,
   );
   const total = faltantes.length + ilegibles.length;
   return {
-    asunto: `${despacho}: ${total === 1 ? "necesitamos 1 documento" : `necesitamos ${total} documentos`} de ${datos.cliente.trim()}`,
+    asunto: `${despacho}: ${total === 1 ? "se requiere 1 documento" : `se requieren ${total} documentos`} de ${datos.cliente.trim()}`,
     texto: lineas.join("\n"),
     faltantes: faltantes.length,
     ilegibles: ilegibles.length,

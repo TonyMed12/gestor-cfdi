@@ -56,7 +56,7 @@ export function LoginForm({ alVerContrasena }: { alVerContrasena?: (visible: boo
       />
       {error && (
         <Aviso tono="error" compacto titulo={error}>
-          Revisa que estén bien escritos y vuelve a intentarlo.
+          Conviene verificar que estén bien escritos y volver a intentarlo.
         </Aviso>
       )}
       <Boton type="submit" tamano="lg" completo cargando={cargando} textoCargando="Entrando…">

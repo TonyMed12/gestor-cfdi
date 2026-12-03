@@ -42,12 +42,12 @@ export function EscenaLogin() {
       <div className="relative flex flex-col gap-10">
         <div className="flex flex-col gap-3">
           <p className="m-0 text-[2.25rem] leading-[2.75rem] font-bold text-text">
-            Recibe, lee y clasifica.
+            Recibir, leer y clasificar.
             <br />
-            <span className="text-accent-soft-text">Tú solo apruebas.</span>
+            <span className="text-accent-soft-text">Solo queda aprobar.</span>
           </p>
           <p className="m-0 max-w-[44ch] text-body text-text-soft">
-            Las facturas de tus clientes llegan ordenadas, con su estado ante el SAT y una categoría propuesta.
+            Las facturas de los clientes llegan ordenadas, con su estado ante el SAT y una categoría propuesta.
           </p>
         </div>
 

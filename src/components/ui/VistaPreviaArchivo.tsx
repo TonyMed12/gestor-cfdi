@@ -98,7 +98,7 @@ export function VistaPreviaArchivo({
       if (!respuesta.ok) return { estado: "error", mensaje: "No se pudo leer el XML guardado." };
       return { estado: "listo", url: r.url, xml: formatearXml((await respuesta.text()).slice(0, MAX_XML)) };
     } catch {
-      return { estado: "error", mensaje: "No se pudo cargar la vista previa. Revisa tu conexión y vuelve a intentarlo." };
+      return { estado: "error", mensaje: "No se pudo cargar la vista previa. Conviene revisar la conexión y volver a intentarlo." };
     }
   }
 
@@ -201,11 +201,11 @@ export function VistaPreviaArchivo({
       <div className="relative bg-surface-muted" style={{ height: conVista ? alto : undefined }} aria-busy={carga.estado === "cargando"}>
         {!conVista ? (
           <p className="m-0 px-5 py-8 text-center text-sm text-text-muted">
-            Este tipo de archivo no tiene vista previa. Ábrelo en otra pestaña o descárgalo.
+            Este tipo de archivo no tiene vista previa. Puede abrirse en otra pestaña o descargarse.
           </p>
         ) : carga.estado === "inactivo" ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center">
-            <p className="m-0 text-sm text-text-muted">La vista previa se carga cuando la pides.</p>
+            <p className="m-0 text-sm text-text-muted">La vista previa se carga al solicitarla.</p>
             <Boton variante="secundario" onClick={cargar}>Mostrar vista previa</Boton>
           </div>
         ) : carga.estado === "cargando" ? (
@@ -248,7 +248,7 @@ export function VistaPreviaArchivo({
 
       {tipo === "pdf" && carga.estado === "listo" && (
         <p className="m-0 border-t border-border px-4 py-2 text-micro text-text-muted">
-          Si el documento no aparece (pasa en algunos teléfonos), usa &quot;Abrir en otra pestaña&quot;.
+          Si el documento no aparece (ocurre en algunos teléfonos), puede usarse &quot;Abrir en otra pestaña&quot;.
         </p>
       )}
     </figure>

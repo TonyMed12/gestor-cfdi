@@ -22,7 +22,7 @@ export function revisarConfirmacion(
   c: ConfirmacionEliminacion,
 ): { ok: true; rfc: string; motivo: string | null } | { ok: false; error: string } {
   const rfc = limpiarRfc(c.rfcEscrito);
-  if (!rfc) return { ok: false, error: "Escribe el RFC del cliente para confirmar." };
+  if (!rfc) return { ok: false, error: "Para confirmar se requiere el RFC del cliente." };
   if (rfc !== limpiarRfc(c.rfcCliente)) return { ok: false, error: "El RFC escrito no coincide con el del cliente." };
   const motivo = c.motivo.trim();
   if (motivo.length > MOTIVO_MAXIMO) return { ok: false, error: `El motivo no puede pasar de ${MOTIVO_MAXIMO} caracteres.` };
@@ -30,11 +30,11 @@ export function revisarConfirmacion(
     if (!c.aSolicitudDelCliente) {
       return {
         ok: false,
-        error: `Hay ${c.facturasEnRetencion === 1 ? "1 factura" : `${c.facturasEnRetencion} facturas`} en retención de cinco años: solo se pueden borrar si el cliente lo pide al terminar la relación. Marca la declaración.`,
+        error: `Hay ${c.facturasEnRetencion === 1 ? "1 factura" : `${c.facturasEnRetencion} facturas`} en retención de cinco años: solo se pueden borrar si el cliente lo pide al terminar la relación. Debe marcarse la declaración.`,
       };
     }
     if (motivo.length < MOTIVO_MINIMO) {
-      return { ok: false, error: `Escribe el motivo de la solicitud del cliente (mínimo ${MOTIVO_MINIMO} caracteres).` };
+      return { ok: false, error: `Se requiere el motivo de la solicitud del cliente (mínimo ${MOTIVO_MINIMO} caracteres).` };
     }
   }
   return { ok: true, rfc, motivo: motivo || null };
@@ -43,22 +43,22 @@ export function revisarConfirmacion(
 // Mensajes de los errores de la base (supabase/39-eliminar-datos-y-retencion.sql).
 const MENSAJES: Record<string, string> = {
   RT001: "Hay facturas en retención de cinco años: no se pueden borrar antes de tiempo.",
-  RT002: "Hay facturas en retención de cinco años: declara que el cliente pidió el borrado y escribe el motivo (mínimo 10 caracteres).",
+  RT002: "Hay facturas en retención de cinco años: debe declararse que el cliente pidió el borrado y escribirse el motivo (mínimo 10 caracteres).",
   ED001: "Solo el administrador puede eliminar los datos de un cliente.",
-  ED002: "No se encontró ese cliente en tu despacho.",
+  ED002: "No se encontró ese cliente en el despacho.",
   ED003: "El RFC escrito no coincide con el del cliente.",
-  ED004: "Antes de eliminar hay que exportar los datos del cliente. Descarga la exportación completa e intenta de nuevo.",
-  ED005: "Llegaron archivos o hubo cambios después de la última exportación. Exporta de nuevo antes de eliminar.",
-  ED006: "Hay datos ligados al cliente que no se pueden borrar por esta vía. No se borró nada; avisa a soporte.",
-  PC001: "Una factura de un periodo cerrado bloqueó el borrado. No se borró nada; avisa a soporte.",
-  PC003: "Un periodo cerrado bloqueó el borrado. No se borró nada; avisa a soporte.",
-  BT001: "La bitácora bloqueó el borrado. No se borró nada; avisa a soporte.",
-  "42883": "No se pudieron eliminar los datos. Avisa a quien administra la instalación: falta actualizar la base de datos.",
-  PGRST202: "No se pudieron eliminar los datos. Avisa a quien administra la instalación: falta actualizar la base de datos.",
+  ED004: "Antes de eliminar deben exportarse los datos del cliente. Se requiere descargar la exportación completa e intentar de nuevo.",
+  ED005: "Llegaron archivos o hubo cambios después de la última exportación. Debe exportarse de nuevo antes de eliminar.",
+  ED006: "Hay datos ligados al cliente que no se pueden borrar por esta vía. No se borró nada; debe avisarse a soporte.",
+  PC001: "Una factura de un periodo cerrado bloqueó el borrado. No se borró nada; debe avisarse a soporte.",
+  PC003: "Un periodo cerrado bloqueó el borrado. No se borró nada; debe avisarse a soporte.",
+  BT001: "La bitácora bloqueó el borrado. No se borró nada; debe avisarse a soporte.",
+  "42883": "No se pudieron eliminar los datos. Debe avisarse a quien administra la instalación: falta actualizar la base de datos.",
+  PGRST202: "No se pudieron eliminar los datos. Debe avisarse a quien administra la instalación: falta actualizar la base de datos.",
 };
 
 export const mensajeErrorEliminacion = (error: { code?: string | null } | null | undefined): string =>
-  MENSAJES[error?.code ?? ""] ?? "No se pudieron eliminar los datos. No se borró nada; intenta de nuevo.";
+  MENSAJES[error?.code ?? ""] ?? "No se pudieron eliminar los datos. No se borró nada; es necesario intentarlo de nuevo.";
 
 export type ConteosEliminacion = {
   archivos?: number; facturas?: number; conceptos?: number; periodos?: number;

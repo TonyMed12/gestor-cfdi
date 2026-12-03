@@ -16,7 +16,7 @@ export function ReintentarLectura({ archivoId, nombre }: { archivoId: string; no
       const resultado = await reintentarLectura(archivoId);
       setMensaje(resultado.texto);
     } catch {
-      setMensaje("No se pudo reintentar; vuelve a intentarlo.");
+      setMensaje("No se pudo reintentar; es necesario volver a intentarlo.");
     } finally {
       setEnviando(false);
     }

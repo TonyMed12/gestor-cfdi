@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const mesAnio = url.searchParams.get("periodo") ?? "";
   const formato = url.searchParams.get("formato") ?? "csv";
   if (!/^[0-9a-f-]{36}$/i.test(clienteId) || !esMesAnio(mesAnio) || (formato !== "csv" && formato !== "xlsx" && formato !== "pdf")) {
-    return new Response("Elige un cliente, un periodo y un formato válidos.", { status: 400 });
+    return new Response("Deben elegirse un cliente, un periodo y un formato válidos.", { status: 400 });
   }
 
   const cliente = await getCliente(clienteId);
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       incluidas: datos.resumen.incluidas,
     });
   } catch {
-    return new Response("No se pudo registrar la exportación en la bitácora. Intenta de nuevo.", { status: 500 });
+    return new Response("No se pudo registrar la exportación en la bitácora. Es necesario intentarlo de nuevo.", { status: 500 });
   }
 
   const exportacion: DatosExportacion = {

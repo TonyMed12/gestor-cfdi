@@ -11,12 +11,12 @@ import { rfcsEn } from "@/lib/texto-fiscal";
 
 // T4: lo que se hace con un archivo de la bandeja de entrada que no coincidió con ningún cliente.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_ESTA = "El archivo ya no está en \"Sin cliente\"; recarga la página.";
+const NO_ESTA = "El archivo ya no está en \"Sin cliente\"; es necesario recargar la página.";
 
 async function sesionDeDecisor() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("despacho_id, rol, activo").eq("id", user.id).maybeSingle();
   if (!yo?.activo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden hacer esto." } as const;
@@ -37,7 +37,7 @@ async function archivoSinCliente(supabase: Awaited<ReturnType<typeof supabaseSer
 export async function asignarArchivo(archivoId: string, clienteId: string): Promise<{ ok: boolean; texto: string }> {
   const sesion = await sesionDeDecisor();
   if ("error" in sesion) return { ok: false, texto: sesion.error ?? "" };
-  if (!UUID.test(archivoId) || !UUID.test(clienteId)) return { ok: false, texto: "Elige un cliente." };
+  if (!UUID.test(archivoId) || !UUID.test(clienteId)) return { ok: false, texto: "Debe elegirse un cliente." };
   const archivo = await archivoSinCliente(sesion.supabase, archivoId, sesion.despachoId);
   if (!archivo || archivo.descartado_en) return { ok: false, texto: NO_ESTA };
   // RLS: solo un cliente de su despacho que la persona pueda ver.
@@ -66,7 +66,7 @@ export async function asignarArchivo(archivoId: string, clienteId: string): Prom
         rfcsEn(doc.texto),
       );
     } catch {
-      return { ok: false, texto: "No se pudo leer el documento para comprobar su RFC. Inténtalo de nuevo." };
+      return { ok: false, texto: "No se pudo leer el documento para comprobar su RFC. Es necesario intentarlo de nuevo." };
     }
   }
   if (motivo) return { ok: false, texto: motivo };
@@ -81,13 +81,13 @@ export async function asignarArchivo(archivoId: string, clienteId: string): Prom
   const nombre = archivo.ruta_original.split("/").pop() as string;
   const ruta = `${cliente.id}/${archivo.id}/${nombre}`;
   const { error: errorMover } = await admin.storage.from("facturas").move(archivo.ruta_original, ruta);
-  if (errorMover) return { ok: false, texto: "No se pudo mover el archivo; vuelve a intentarlo." };
+  if (errorMover) return { ok: false, texto: "No se pudo mover el archivo; es necesario volver a intentarlo." };
   const { data: movido, error } = await admin
     .from("archivo").update({ cliente_id: cliente.id, ruta_original: ruta, estado: "recibido", motivo_error: null })
     .eq("id", archivo.id).is("cliente_id", null).is("descartado_en", null).select("id");
   if (error || !movido?.length) {
     await admin.storage.from("facturas").move(ruta, archivo.ruta_original);
-    return { ok: false, texto: "No se pudo asignar el archivo; vuelve a intentarlo." };
+    return { ok: false, texto: "No se pudo asignar el archivo; es necesario volver a intentarlo." };
   }
 
   // El mismo camino que al reintentar la lectura desde la ficha del cliente.
@@ -109,7 +109,7 @@ export async function descartarArchivo(archivoId: string, motivo: string): Promi
   if ("error" in sesion) return { error: sesion.error };
   const razon = String(motivo ?? "").trim();
   if (!UUID.test(archivoId)) return { error: NO_ESTA };
-  if (razon.length < 3 || razon.length > 300) return { error: "Escribe el motivo (de 3 a 300 caracteres)." };
+  if (razon.length < 3 || razon.length > 300) return { error: "El motivo es obligatorio (de 3 a 300 caracteres)." };
   const archivo = await archivoSinCliente(sesion.supabase, archivoId, sesion.despachoId);
   if (!archivo || archivo.descartado_en) return { error: NO_ESTA };
 
@@ -117,14 +117,14 @@ export async function descartarArchivo(archivoId: string, motivo: string): Promi
     .from("archivo")
     .update({ descartado_en: new Date().toISOString(), descartado_por: sesion.userId, motivo_descarte: razon })
     .eq("id", archivo.id).is("cliente_id", null).is("descartado_en", null).select("id");
-  if (error || !data?.length) return { error: "No se pudo descartar el archivo. Avisa a quien administra el sistema." };
+  if (error || !data?.length) return { error: "No se pudo descartar el archivo. Debe avisarse a quien administra el sistema." };
   try {
     await registrarAccion(sesion.supabase, "descarto_archivo", {
       archivo: archivo.ruta_original.split("/").pop(), motivo: razon,
     });
   } catch {
     revalidatePath("/entrada");
-    return { error: "Se descartó, pero no quedó en la bitácora. Avisa a quien administra el sistema." };
+    return { error: "Se descartó, pero no quedó en la bitácora. Debe avisarse a quien administra el sistema." };
   }
   revalidatePath("/entrada");
   revalidatePath("/dashboard");
@@ -136,10 +136,10 @@ export async function descartarArchivo(archivoId: string, motivo: string): Promi
 export async function urlArchivoEntrada(archivoId: string): Promise<{ url?: string; error?: string }> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("despacho_id, rol, activo").eq("id", user.id).maybeSingle();
   if (!yo?.activo || !["administrador", "contador", "auxiliar"].includes(yo.rol) || !UUID.test(archivoId)) {
-    return { error: "No tienes permiso para ver este archivo." };
+    return { error: "No hay permiso para ver este archivo." };
   }
   const archivo = await archivoSinCliente(supabase, archivoId, yo.despacho_id);
   if (!archivo) return { error: NO_ESTA };

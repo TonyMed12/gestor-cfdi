@@ -43,7 +43,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
     const resultado = await generarEnlaceEnvio(clienteId);
     setEnviando(false);
     if (resultado.error || !resultado.token || !resultado.contrasena || !resultado.venceEn) {
-      return setError(resultado.error ?? "No se pudo generar el enlace. Intenta de nuevo.");
+      return setError(resultado.error ?? "No se pudo generar el enlace. Es necesario intentarlo de nuevo.");
     }
     setEnlace({ token: resultado.token, venceEn: resultado.venceEn });
     setContrasenaNueva(resultado.contrasena);
@@ -57,7 +57,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
       setError("");
       setCopiado(cual);
     } catch {
-      setError("No se pudo copiar. Selecciona el texto y cópialo a mano.");
+      setError("No se pudo copiar. El texto puede seleccionarse y copiarse a mano.");
     }
   }
 
@@ -69,7 +69,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
     >
       {enlace ? (
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">1. Manda este enlace al cliente</span>
+          <span className="text-sm font-semibold">1. Enviar este enlace al cliente</span>
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 rounded-control bg-surface-muted px-3 py-2.5 font-mono text-sm break-all">{url}</code>
             <Boton variante="secundario" tamano="sm" onClick={() => copiar(url, "enlace")} aria-label="Copiar el enlace de envío">
@@ -79,12 +79,12 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
         </div>
       ) : (
         <p className="m-0 text-sm text-text-muted">
-          Aún no se ha generado un enlace para este cliente. Al generarlo verás el enlace y su contraseña temporal.
+          Aún no se ha generado un enlace para este cliente. Al generarlo se mostrarán el enlace y su contraseña temporal.
         </p>
       )}
 
       {contrasenaNueva ? (
-        <Aviso tono="aviso" titulo="2. Comparte la contraseña temporal por un medio distinto al enlace">
+        <Aviso tono="aviso" titulo="2. Compartir la contraseña temporal por un medio distinto al enlace">
           <div className="flex flex-wrap items-center gap-2">
             <code className="rounded-control border border-border bg-surface px-3 py-2 font-mono text-subtitle tracking-widest">
               {mostrarContrasena ? contrasenaNueva : "•".repeat(contrasenaNueva.length)}
@@ -96,12 +96,12 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
               {copiado === "contrasena" ? "Copiada" : "Copiar contraseña"}
             </Boton>
           </div>
-          <span>Se muestra una sola vez: si sales de esta página sin copiarla, tendrás que generar un enlace nuevo.</span>
+          <span>Se muestra una sola vez: si se sale de esta página sin copiarla, será necesario generar un enlace nuevo.</span>
         </Aviso>
       ) : (
         enlace && (
           <p className="m-0 text-sm text-text-muted">
-            2. La contraseña temporal solo se mostró al generar el enlace. Si el cliente la perdió, genera un enlace nuevo.
+            2. La contraseña temporal solo se mostró al generar el enlace. Si el cliente la perdió, debe generarse un enlace nuevo.
           </p>
         )
       )}
@@ -128,7 +128,7 @@ export function EnlaceEnvio({ clienteId, enlaceInicial }: {
         alCancelar={() => setConfirmando(false)}
       >
         <p className="m-0">
-          El enlace y la contraseña actuales dejarán de funcionar. Tendrás que mandarle los nuevos al cliente.
+          El enlace y la contraseña actuales dejarán de funcionar. Los nuevos deberán enviarse al cliente.
         </p>
       </DialogoConfirmacion>
     </Tarjeta>
