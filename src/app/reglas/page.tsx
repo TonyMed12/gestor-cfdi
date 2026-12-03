@@ -9,12 +9,14 @@ import { getCategorias, getPerfil, getReglasEmisor } from "@/lib/datos";
 import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
 import { BotonBorrarRegla, FormRegla } from "./FormRegla";
 import { ReglasPropias } from "./ReglasPropias";
+import { ReglasAprendidas } from "./ReglasAprendidas";
+import { getHistorialDeReglas } from "@/lib/reglas-aprendidas-datos";
 
 export const metadata = { title: `Reglas · ${NOMBRE_APP}` };
 
 export default async function ReglasPage() {
   const perfil = await getPerfil();
-  const [reglas, categorias, propias] = await Promise.all([getReglasEmisor(), getCategorias(), getReglasGuardadas()]);
+  const [reglas, categorias, propias, historial] = await Promise.all([getReglasEmisor(), getCategorias(), getReglasGuardadas(), getHistorialDeReglas()]);
   const puedeEditar = perfil?.rol === "administrador" || perfil?.rol === "contador";
 
   return (
@@ -81,6 +83,8 @@ export default async function ReglasPage() {
           </Tabla>
         )}
       </Tarjeta>
+      <ReglasAprendidas historial={historial} puedeEditar={puedeEditar} />
+
       <ReglasPropias reglas={propias} opciones={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} puedeEditar={puedeEditar} />
     </AppShell>
   );

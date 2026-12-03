@@ -19,7 +19,7 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
     if (categoria && esCategoriaDeIngreso(categoria) === (lado === "ingreso")) lista.push({ categoria, capa, origen, confianza, motivo, nivel });
   };
   probar(e.manual, 1, "mano", 100, `Clave ${e.clave}: asignada a mano`);
-  probar(e.deEmisor, 2, "emisor", 95, "Regla por emisor");
+  probar(e.deEmisor, 2, "emisor", e.emisorAprendido ? 85 : 95, e.emisorAprendido ? "Regla por emisor aprendida, sin confirmar" : "Regla por emisor");
   for (const h of reglasDeConcepto(e.clave, e.descripcion, e.reglas?.concepto)) {
     probar(h.categoria, 3, "concepto", 90, `Clave ${e.clave} y «${h.palabra}» en la descripción`, "la descripción");
   }

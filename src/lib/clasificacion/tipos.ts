@@ -31,6 +31,7 @@ export type EntradaConcepto = Cabecera & {
   tipoComprobante?: string; // I por omisión
   manual?: string; // categoría asignada a mano a la clave
   deEmisor?: string; // regla por RFC
+  emisorAprendido?: boolean; // esa regla salió del historial y no se ha confirmado (CL-12)
   base?: string; // regla base por clave exacta
   heredada?: Herencia;
   reglas?: ReglasPropias; // las que agregó el despacho (CL-11)

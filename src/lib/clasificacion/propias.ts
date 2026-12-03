@@ -21,7 +21,10 @@ export type ReglaPropia = {
   categoria: string; // nombre
 };
 
-export type ReglasPropias = { concepto: ReglaDeTexto[]; palabra: ReglaDeTexto[]; prefijos: Record<string, string> };
+export type ReglasPropias = {
+  concepto: ReglaDeTexto[]; palabra: ReglaDeTexto[]; prefijos: Record<string, string>;
+  aprendidos?: Set<string>; // RFC con regla por emisor aprendida y sin confirmar (CL-12)
+};
 
 export const SIN_REGLAS_PROPIAS: ReglasPropias = { concepto: [], palabra: [], prefijos: {} };
 

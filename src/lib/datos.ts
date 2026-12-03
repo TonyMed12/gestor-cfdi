@@ -998,6 +998,7 @@ function conCategoria(
       tipoComprobante: factura.tipoComprobante,
       manual: porClave.get(c.claveProdServ),
       deEmisor,
+      emisorAprendido: propias.aprendidos?.has(contraparte),
       usoCfdi: factura.usoCfdi,
       formaPago: factura.formaPago,
       totalEnPesos: factura.moneda === "MXN" ? Number(factura.total) : undefined,

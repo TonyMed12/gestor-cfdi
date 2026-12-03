@@ -8,6 +8,7 @@ import { mapaClaveCategoria, mapaReglasEmisor } from "@/lib/datos";
 import { getLimiteEfectivo } from "@/lib/configuracion-datos";
 import { REGLAS_BASE } from "@/lib/reglas-base-claves";
 import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
+import { getHistorialDeReglas } from "@/lib/reglas-aprendidas-datos";
 
 const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 
@@ -50,6 +51,8 @@ export async function guardarReglaEmisor(
       { onConflict: "despacho_id,rfc" },
     );
   if (error) return { error: "No se pudo guardar la regla." };
+  // CL-12: guardarla a mano la deja confirmada. Sin el script 66 estas columnas no existen y no pasa nada.
+  await yo.supabase.from("regla_emisor").update({ origen: "contador", correcciones: 0 }).eq("despacho_id", yo.despacho_id).eq("rfc", limpio);
 
   await anotarAccion(yo.supabase, "cambio_regla", { rfc: limpio, cambio: "regla guardada" });
   revalidatePath("/reglas");
@@ -185,6 +188,36 @@ export async function cambiarReglaPropia(id: string, cambio: "activar" | "desact
     .eq("id", id).select("id");
   if (error || !data?.length) return { error: "No se pudo cambiar la regla." };
   await anotarAccion(yo.supabase, "cambio_regla", { cambio: `regla propia: ${cambio}` });
+  actualizarPantallas();
+  return {};
+}
+
+// CL-12: sugerencias del historial. Nada se aplica sin que alguien la acepte.
+export async function decidirSugerencia(rfc: string, categoriaId: string, decision: "crear" | "ignorar"): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  // Se vuelve a calcular en el servidor: solo se decide sobre una sugerencia vigente.
+  const { sugerencias } = await getHistorialDeReglas();
+  if (!sugerencias.some((s) => s.rfc === rfc && s.categoriaId === categoriaId)) return { error: "La sugerencia ya no está vigente." };
+
+  const fila = { despacho_id: yo.despacho_id, rfc, categoria_id: categoriaId };
+  const { error } = decision === "crear"
+    ? await yo.supabase.from("regla_emisor").insert({ ...fila, origen: "aprendida" })
+    : await yo.supabase.from("regla_emisor_descartada").upsert({ ...fila, motivo: "ignorada" });
+  if (error) return { error: "No se pudo guardar la decisión." };
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc, cambio: decision === "crear" ? "regla aprendida creada" : "sugerencia ignorada" });
+  actualizarPantallas();
+  return {};
+}
+
+export async function confirmarReglaAprendida(rfc: string): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const { data, error } = await yo.supabase
+    .from("regla_emisor").update({ origen: "contador", correcciones: 0 })
+    .eq("despacho_id", yo.despacho_id).eq("rfc", rfc).select("rfc");
+  if (error || !data?.length) return { error: "No se pudo confirmar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc, cambio: "regla aprendida confirmada" });
   actualizarPantallas();
   return {};
 }

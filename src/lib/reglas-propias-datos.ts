@@ -24,5 +24,8 @@ export async function getReglasGuardadas(): Promise<ReglaGuardada[]> {
 }
 
 export async function getReglasPropias(): Promise<ReglasPropias> {
-  return armarReglas((await getReglasGuardadas()).filter((r) => r.activa));
+  const [guardadas, supabase] = await Promise.all([getReglasGuardadas(), supabaseServidor()]);
+  // Sin el script 66 la consulta falla y ninguna regla por emisor cuenta como aprendida.
+  const { data } = await supabase.from("regla_emisor").select("rfc").eq("origen", "aprendida");
+  return { ...armarReglas(guardadas.filter((r) => r.activa)), aprendidos: new Set(data?.map((r) => r.rfc as string)) };
 }

@@ -97,6 +97,7 @@ const PROHIBIDAS = {
   "crear una regla por emisor": `insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${D.despacho}', 'XEXX010101000', '${D.categoria}')`,
   "cambiar una regla por emisor": `update public.regla_emisor set categoria_id = '${D.categoria2}' where despacho_id = '${D.despacho}'`,
   "borrar una regla por emisor": `delete from public.regla_emisor where despacho_id = '${D.despacho}'`,
+  "ignorar una sugerencia de regla": `insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${D.despacho}', 'XEXX010101000', '${D.categoria}', 'ignorada')`,
   "crear una regla propia": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${D.despacho}', 'palabra', '{otra}', '${D.categoria}')`,
   "cambiar una regla propia": `update public.regla_clasificacion set activa = false where despacho_id = '${D.despacho}'`,
   "borrar una regla propia": `delete from public.regla_clasificacion where despacho_id = '${D.despacho}'`,
@@ -181,6 +182,7 @@ const ACCIONES = {
   "src/app/reglas/acciones.ts": {
     guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor",
     probarReglaPropia: "decisor", guardarReglaPropia: "decisor", cambiarReglaPropia: "decisor", // B-18
+    decidirSugerencia: "decisor", confirmarReglaAprendida: "decisor", // B-19
   },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
