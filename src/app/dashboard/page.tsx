@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoFlechaDerecha } from "@/components/Iconos";
+import { IconoBuscar, IconoCarpeta, IconoCheckCirculo } from "@/components/Iconos";
+import { QueHacerHoy, type Tarea } from "@/components/QueHacerHoy";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
@@ -53,8 +54,6 @@ const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}
 
 const sinAcentos = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-type Tarea = { clave: string; texto: string; detalle: string; href: string; etiqueta: string };
-
 // Destino de un pendiente: si es de un solo cliente, su ficha; si son varios, la tabla de clientes de esta página.
 const destino = (clientes: Cliente[], campo: "sinLeer" | "conError" | "faltantes", ruta: (c: Cliente) => string) => {
   const con = clientes.filter((c) => c[campo] > 0);
@@ -91,6 +90,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.conError > 0) {
     tareas.push({
       clave: "error",
+      urgencia: "error",
       texto: `Resuelve ${cuantos(total.conError, "archivo con error", "archivos con error")}`,
       detalle: `No se pudieron leer. ${donde(aConError)} Junto a cada archivo está el motivo.`,
       href: aConError.href,
@@ -100,6 +100,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.sinCliente > 0) {
     tareas.push({
       clave: "sin-cliente",
+      urgencia: "aviso",
       texto: `Ubica ${cuantos(total.sinCliente, "factura sin cliente", "facturas sin cliente")}`,
       detalle: "Su RFC no coincide con ningún cliente dado de alta. Revisa el motivo en la bandeja de entrada.",
       href: "/entrada",
@@ -109,6 +110,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.porRevisar > 0) {
     tareas.push({
       clave: "revisar",
+      urgencia: "aviso",
       texto: `Revisa ${cuantos(total.porRevisar, "factura pendiente", "facturas pendientes")}`,
       detalle: "Ya se leyeron y esperan tu aprobación. Nada entra al resumen sin aprobarse.",
       href: "/bandeja",
@@ -118,6 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.sinLeer > 0) {
     tareas.push({
       clave: "sin-leer",
+      urgencia: "info",
       texto: `Da seguimiento a ${cuantos(total.sinLeer, "archivo sin leer", "archivos sin leer")}`,
       detalle: `Están recibidos o en lectura. ${donde(aSinLeer)} Si alguno se quedó atorado, usa «Reintentar» en su fila.`,
       href: aSinLeer.href,
@@ -127,6 +130,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.faltantes > 0) {
     tareas.push({
       clave: "faltantes",
+      urgencia: "info",
       texto: `Pide ${cuantos(total.faltantes, "documento faltante", "documentos faltantes")}`,
       detalle: `${donde(aFaltantes)} En la lista de faltantes de cada cliente está el aviso listo para mandárselo.`,
       href: aFaltantes.href,
@@ -158,27 +162,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {/* La historia del día, en el orden del trabajo: qué hacer → recibir → revisar → vigilar → clientes. */}
       {tareas.length > 0 ? (
-        <Tarjeta titulo="Qué hacer hoy" descripcion="En el orden en que conviene hacerlo." relleno={false}>
-          <ol className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
-            {tareas.map((t, i) => (
-              <li key={t.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                <span
-                  aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-small font-semibold text-text-muted"
-                >
-                  {i + 1}
-                </span>
-                <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
-                  <span className="text-body font-semibold">{t.texto}</span>
-                  <span className="text-sm text-text-muted">{t.detalle}</span>
-                </div>
-                <BotonEnlace href={t.href} variante="secundario" tamano="sm" iconoFinal={<IconoFlechaDerecha size={16} />}>
-                  {t.etiqueta}
-                </BotonEnlace>
-              </li>
-            ))}
-          </ol>
-        </Tarjeta>
+        <QueHacerHoy tareas={tareas} />
       ) : (
         clientes.length > 0 && (
           <Tarjeta titulo="Qué hacer hoy">
