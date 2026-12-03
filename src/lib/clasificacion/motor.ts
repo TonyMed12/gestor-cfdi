@@ -3,8 +3,9 @@
 import { porcentajeDeducible } from "./deducible.ts";
 import { naturaleza, type Lado } from "./naturaleza.ts";
 import { palabrasSolas, reglasDeConcepto } from "./palabras.ts";
+import { enPesos, NOMBRE_DE_CONDICION, reglaDeMontoQueAplica } from "./montos.ts";
 import { categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
-import { alertasDeCabecera, CATEGORIA_POR_USO } from "./uso-cfdi.ts";
+import { alertasDeCabecera, usosVigentes } from "./uso-cfdi.ts";
 import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
 
 const CONFIANZA_DECENTE = 65; // desde aquí, una categoría distinta vuelve dudoso el resultado
@@ -25,7 +26,9 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
   }
   probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`, "la regla base");
   if (e.usoCfdi) {
-    probar(CATEGORIA_POR_USO[e.usoCfdi], 5, "uso_cfdi", 65, `Uso del CFDI ${e.usoCfdi} declarado por el receptor`, "el uso del CFDI");
+    const delDespacho = e.reglas?.usos && e.usoCfdi in e.reglas.usos;
+    probar(usosVigentes(e.reglas?.usos)[e.usoCfdi], 5, "uso_cfdi", 65,
+      delDespacho ? `Uso del CFDI ${e.usoCfdi}: regla del despacho` : `Uso del CFDI ${e.usoCfdi} declarado por el receptor`, "el uso del CFDI");
   }
   if (lado === "ingreso") {
     probar(categoriaDeIngresoDeClave(e.clave), 6, "prefijo", 50, `Segmento ${e.clave.slice(0, 2)} de la clave ${e.clave}`, "el segmento");
@@ -85,7 +88,12 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
     : [];
 
   const [primera, ...resto] = candidatas(e, n.lado);
-  if (n.lado === "gasto") alertas.push(...alertasDeCabecera(e, primera?.categoria));
+  // Sección 4.7: la regla por monto cambia la categoría propuesta, nunca una decisión del contador.
+  const porMonto = primera && n.lado === "gasto" && primera.capa > 2
+    ? reglaDeMontoQueAplica(e.reglas?.montos, primera.categoria, e.importeEnPesos)
+    : undefined;
+  const categoria = porMonto && !esCategoriaDeIngreso(porMonto.destino) ? porMonto.destino : primera?.categoria;
+  if (n.lado === "gasto") alertas.push(...alertasDeCabecera(e, categoria));
   if (!primera) {
     return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado, e) };
   }
@@ -100,15 +108,22 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
   const iguales = delContador ? [] : resto.filter((c) => c.categoria === primera.categoria);
   const igual = iguales.find((c) => c.capa === 7) ?? iguales[0];
   const coincide = Boolean(igual);
+  const motivo = igual ? `${primera.motivo}; ${igual.nivel ?? "otra regla"} coincide` : primera.motivo;
+  const cambiada = categoria !== primera.categoria;
+  const alternativas = [...(cambiada ? [primera] : []), ...distintas]
+    .filter((c) => c.categoria !== categoria)
+    .map((c) => ({ categoria: c.categoria, capa: c.capa, motivo: c.motivo }));
   return {
-    categoria: primera.categoria,
+    categoria,
     capa: primera.capa,
     origen: primera.origen,
     confianza: coincide ? Math.min(99, primera.confianza + 5) : primera.confianza,
-    motivo: igual ? `${primera.motivo}; ${igual.nivel ?? "otra regla"} coincide` : primera.motivo,
+    motivo: cambiada && porMonto
+      ? `${motivo}; por monto (${NOMBRE_DE_CONDICION[porMonto.condicion].toLowerCase()} ${enPesos(porMonto.monto)}): «${categoria}»`
+      : motivo,
     dudoso: Boolean(duda),
-    alternativas: distintas.map(({ categoria, capa, motivo }) => ({ categoria, capa, motivo })),
-    deducible: deducibilidad(primera.categoria, n.lado, e),
+    alternativas,
+    deducible: deducibilidad(categoria, n.lado, e),
     alertas,
   };
 }

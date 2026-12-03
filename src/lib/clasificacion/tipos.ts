@@ -35,4 +35,5 @@ export type EntradaConcepto = Cabecera & {
   base?: string; // regla base por clave exacta
   heredada?: Herencia;
   reglas?: ReglasPropias; // las que agregó el despacho (CL-11)
+  importeEnPesos?: number; // del concepto, para las reglas por monto
 };

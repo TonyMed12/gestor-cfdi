@@ -70,6 +70,9 @@ async function preparar() {
       insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}');
       insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${d.despacho}', '${d.clave}', '${d.categoria}');
       insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${d.despacho}', 'palabra', '{prueba}', '${d.categoria}'); -- B-18
+      insert into public.categoria (despacho_id, nombre) values ('${d.despacho}', 'Destino ${d.rfc}');
+      insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) select '${d.despacho}', '${d.categoria}', 'menor', 100, id from public.categoria where despacho_id = '${d.despacho}' and nombre = 'Destino ${d.rfc}'; -- B-21
+      insert into public.regla_uso (despacho_id, uso, categoria_id) values ('${d.despacho}', 'I04', '${d.categoria}'); -- B-21
       insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}', 'ignorada'); -- B-19
       insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${d.despacho}', 'XAXX010101000', 'Emisor', '${d.categoria}'); -- B-20
       insert into public.regla_base_apagada (despacho_id, regla_id) select '${d.despacho}', min(id) from public.regla_base; -- B-18
@@ -119,6 +122,8 @@ const TABLAS = {
   "public.regla": { de_b: `cliente_id = '${B.cliente}'`, columna: "condicion" },
   "public.regla_emisor": { de_b: `despacho_id = '${B.despacho}'`, columna: "rfc" },
   "public.regla_clasificacion": { de_b: `despacho_id = '${B.despacho}'`, columna: "tipo" }, // B-18
+  "public.regla_monto": { de_b: `despacho_id = '${B.despacho}'`, columna: "monto" }, // B-21
+  "public.regla_uso": { de_b: `despacho_id = '${B.despacho}'`, columna: "uso" }, // B-21
   "public.regla_emisor_descartada": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // B-19
   "public.emisor_conocido": { de_b: `despacho_id = '${B.despacho}'`, columna: "nombre" }, // B-20
   "public.regla_base_apagada": { de_b: `despacho_id = '${B.despacho}'`, columna: "regla_id" }, // B-18
@@ -265,6 +270,10 @@ test("G1: nadie de A crea datos dentro de B ni que apunten a datos de B", { skip
     "regla de A con categoría de B": `insert into public.regla (cliente_id, condicion, categoria_id) values ('${DESPACHOS.A.cliente}', '{}', '${B.categoria}')`,
     "clave de A con categoría de B": `insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${DESPACHOS.A.despacho}', '${B.clave}', '${B.categoria}')`,
     "concepto de A con categoría de B": `insert into public.concepto (factura_id, clave_prod_serv, descripcion, cantidad, importe, categoria_id) values ('${DESPACHOS.A.factura}', '${DESPACHOS.A.clave}', 'X', 1, 1, '${B.categoria}')`,
+    "regla por monto en B": `insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) values ('${B.despacho}', '${B.categoria}', 'desde', 1, '${DESPACHOS.A.categoria}')`,
+    "regla por monto de A con categorías de B": `insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) values ('${DESPACHOS.A.despacho}', '${B.categoria}', 'desde', 1, '${DESPACHOS.A.categoria}')`,
+    "uso del CFDI en B": `insert into public.regla_uso (despacho_id, uso) values ('${B.despacho}', 'I01')`,
+    "uso del CFDI de A con categoría de B": `insert into public.regla_uso (despacho_id, uso, categoria_id) values ('${DESPACHOS.A.despacho}', 'I02', '${B.categoria}')`,
     "regla propia en B": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${B.despacho}', 'palabra', '{otra}', '${B.categoria}')`,
     "regla propia de A con categoría de B": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${DESPACHOS.A.despacho}', 'palabra', '{otra}', '${B.categoria}')`,
     "regla de emisor de A con categoría de B": `insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${DESPACHOS.A.despacho}', 'XEXX010101000', '${B.categoria}')`,
@@ -316,6 +325,9 @@ test("G1: nadie de A pasa sus propios datos a B", { skip: omitir }, async () => 
     "su lista 69-B a B": `update public.lista_69b set despacho_id = '${B.despacho}', rfc = 'XEXX010101000' where despacho_id = '${A.despacho}'`,
     "su clave a B": `update public.clave_categoria set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
     "su regla a una categoría de B": `update public.regla set categoria_id = '${B.categoria}' where id = '${A.regla}'`,
+    "su regla por monto a una categoría de B": `update public.regla_monto set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
+    "su uso del CFDI a una categoría de B": `update public.regla_uso set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
+    "su uso del CFDI a B": `update public.regla_uso set despacho_id = '${B.despacho}', uso = 'I03' where despacho_id = '${A.despacho}'`,
     "su regla propia a B": `update public.regla_clasificacion set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
     "su regla propia a una categoría de B": `update public.regla_clasificacion set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
     "su regla de emisor a una categoría de B": `update public.regla_emisor set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,

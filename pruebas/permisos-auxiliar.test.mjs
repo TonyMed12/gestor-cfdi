@@ -189,6 +189,8 @@ const ACCIONES = {
     decidirSugerencia: "decisor", confirmarReglaAprendida: "decisor", // B-19
     guardarEmisorConocido: "decisor", eliminarEmisorConocido: "decisor", // B-20
     cambiarReglaDeFabrica: "decisor", // B-18
+    probarReglaDeMonto: "decisor", guardarReglaDeMonto: "decisor", cambiarReglaDeMonto: "decisor", // B-21
+    probarReglaDeUso: "decisor", guardarReglaDeUso: "decisor", restaurarReglaDeUso: "decisor", // B-21
   },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
@@ -211,7 +213,7 @@ const ACCIONES = {
 };
 // Cómo se ve, en el código, que una acción revisa el rol al inicio (directo o con su función de apoyo).
 const REVISA = {
-  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|aprobar\(|rolEnSesion\(|sesionDeDecisor\(|prepararRegla\(/,
+  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|prepararMonto\(|prepararUso\(|aprobar\(|rolEnSesion\(|sesionDeDecisor\(|prepararRegla\(/,
   administrador: /administradorActual\(/,
 };
 

@@ -5,7 +5,7 @@ import { CATEGORIAS_DE_INGRESO, PREFIJOS } from "./categorias-por-defecto.ts";
 import type { FiltrosBandeja } from "./filtros.ts";
 import { palabrasParaLaBase } from "./clasificacion/palabras.ts";
 import type { ReglasPropias } from "./clasificacion/propias.ts";
-import { CATEGORIA_POR_USO } from "./clasificacion/uso-cfdi.ts";
+import { usosVigentes } from "./clasificacion/uso-cfdi.ts";
 import { REGLAS_BASE } from "./reglas-base-claves.ts";
 
 export const reglasParaLaBase = (propias?: ReglasPropias) => ({
@@ -15,7 +15,7 @@ export const reglasParaLaBase = (propias?: ReglasPropias) => ({
   divisiones: Object.keys(PREFIJOS).filter((p) => p.length === 2 && PREFIJOS[p]),
   base: propias?.base ?? REGLAS_BASE,
   palabras: palabrasParaLaBase(propias), // supabase/61
-  usos: CATEGORIA_POR_USO, // supabase/64
+  usos: usosVigentes(propias?.usos), // supabase/64, con los cambios del despacho (supabase/70)
 });
 
 export const filtrosParaLaBase = (f: FiltrosBandeja, ids?: string[]) => ({

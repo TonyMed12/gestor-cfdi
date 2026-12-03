@@ -2,6 +2,7 @@
 // concepto van primero en su capa, y un prefijo propio sustituye al de fábrica del mismo largo.
 import { clasificarConcepto } from "./motor.ts";
 import { normalizar, type ReglaDeTexto } from "./palabras.ts";
+import type { ReglaDeMonto } from "./montos.ts";
 import { esCategoriaDeIngreso } from "./tablas.ts";
 import type { EntradaConcepto } from "./tipos.ts";
 
@@ -27,6 +28,9 @@ export type ReglasPropias = {
   // Las de fábrica leídas de la base, sin las apagadas (supabase/69); sin ellas valen las del código.
   base?: Record<string, string>;
   tabla?: Record<string, string | null>;
+  // supabase/70: cambios del despacho a los usos del CFDI (null: ese uso no sugiere nada) y reglas por monto.
+  usos?: Record<string, string | null>;
+  montos?: ReglaDeMonto[];
 };
 
 export const SIN_REGLAS_PROPIAS: ReglasPropias = { concepto: [], palabra: [], prefijos: {} };
@@ -68,16 +72,20 @@ export function armarReglas(reglas: ReglaPropia[]): ReglasPropias {
 export type ConceptoDePrueba = { entrada: Omit<EntradaConcepto, "reglas">; aprobado: boolean };
 export type Cambio<T> = { concepto: T; antes?: string; despues?: string };
 
-// «Probar»: qué conceptos ya guardados se propondrían en otra categoría si la regla nueva existiera.
-export function cambiosPorRegla<T extends ConceptoDePrueba>(
-  conceptos: T[], actuales: ReglaPropia[], nueva: ReglaPropia, fabrica?: Pick<ReglasPropias, "base" | "tabla" | "aprendidos">,
-): Cambio<T>[] {
-  const { base, tabla, aprendidos } = fabrica ?? {};
-  const antes = { ...armarReglas(actuales), base, tabla, aprendidos };
-  const despues = { ...armarReglas([nueva, ...actuales]), base, tabla, aprendidos };
+// «Probar»: qué conceptos ya guardados se propondrían en otra categoría con unas reglas distintas.
+export function cambiosEntre<T extends ConceptoDePrueba>(conceptos: T[], antes: ReglasPropias, despues: ReglasPropias): Cambio<T>[] {
   return conceptos.flatMap((concepto) => {
     const a = clasificarConcepto({ ...concepto.entrada, reglas: antes }).categoria;
     const d = clasificarConcepto({ ...concepto.entrada, reglas: despues }).categoria;
     return a === d ? [] : [{ concepto, antes: a, despues: d }];
   });
+}
+
+export function cambiosPorRegla<T extends ConceptoDePrueba>(
+  conceptos: T[], actuales: ReglaPropia[], nueva: ReglaPropia,
+  otras?: Pick<ReglasPropias, "base" | "tabla" | "aprendidos" | "usos" | "montos">,
+): Cambio<T>[] {
+  const { base, tabla, aprendidos, usos, montos } = otras ?? {};
+  const comunes = { base, tabla, aprendidos, usos, montos };
+  return cambiosEntre(conceptos, { ...armarReglas(actuales), ...comunes }, { ...armarReglas([nueva, ...actuales]), ...comunes });
 }

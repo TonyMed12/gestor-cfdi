@@ -73,7 +73,7 @@ export function Pestanas({
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={etiqueta} className="flex gap-1 overflow-x-auto border-b border-border">
+      <div role="tablist" aria-label={etiqueta} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border">
         {pestanas.map((p, i) => (
           <button
             key={p.id}

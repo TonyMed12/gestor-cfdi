@@ -1018,6 +1018,7 @@ function conCategoria(
       base: (propias.base ?? REGLAS_BASE)[c.claveProdServ],
       heredada,
       reglas: propias,
+      importeEnPesos: factura.moneda === "MXN" ? c.importe : factura.tipoCambio ? c.importe * factura.tipoCambio : undefined,
     });
     return {
       ...c, categoria: r.categoria, origen: origenDeResultado(r),

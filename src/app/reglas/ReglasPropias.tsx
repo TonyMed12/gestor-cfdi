@@ -2,11 +2,10 @@
 
 import { useRef, useState } from "react";
 import { cambiarReglaPropia, guardarReglaPropia, probarReglaPropia, type DatosDeRegla, type ResultadoDePrueba } from "./acciones";
-import { IconoBasura, IconoMas } from "@/components/Iconos";
-import { Aviso } from "@/components/ui/Aviso";
+import { AccionesDeRegla, AvisoDePrueba } from "./Comunes";
+import { IconoMas } from "@/components/Iconos";
 import { Boton } from "@/components/ui/Boton";
 import { CampoSeleccion, CampoTexto, ErrorCampo } from "@/components/ui/Campo";
-import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { avisar } from "@/components/ui/Toast";
@@ -87,55 +86,8 @@ function FormReglaPropia({ opciones }: { opciones: Opcion[] }) {
           Guardar regla
         </Boton>
       </div>
-      {prueba && (
-        <Aviso tono="info" resultado titulo={`Cambiarían ${prueba.pendientes} conceptos pendientes de ${prueba.revisadas} revisados`}>
-          <p className="m-0">
-            Se revisan las facturas más recientes. Conceptos ya aprobados que se propondrían distinto: {prueba.aprobados}; conservan su categoría.
-          </p>
-          {Boolean(prueba.muestra?.length) && (
-            <ul className="m-0 mt-2 flex list-disc flex-col gap-1 pl-5">
-              {prueba.muestra?.map((m, i) => (
-                <li key={i}>
-                  {m.descripcion} <span className="font-mono">({m.clave})</span>, {m.emisor}: de «{m.antes}» a «{m.despues}»
-                </li>
-              ))}
-            </ul>
-          )}
-        </Aviso>
-      )}
+      {prueba && <AvisoDePrueba prueba={prueba} />}
     </form>
-  );
-}
-
-function Acciones({ regla }: { regla: ReglaGuardada }) {
-  const [confirmando, setConfirmando] = useState(false);
-  const [error, setError] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
-  async function cambiar(cambio: "activar" | "desactivar" | "borrar") {
-    setError("");
-    setEnviando(true);
-    const r = await cambiarReglaPropia(regla.id, cambio);
-    setEnviando(false);
-    if (r.error) return cambio === "borrar" ? setError(r.error) : avisar(r.error);
-    setConfirmando(false);
-    avisar(cambio === "borrar" ? "Se borró la regla." : cambio === "activar" ? "Se activó la regla." : "Se desactivó la regla.");
-  }
-
-  return (
-    <div className="flex flex-wrap justify-end gap-2">
-      <Boton variante="sutil" tamano="sm" disabled={enviando} onClick={() => cambiar(regla.activa ? "desactivar" : "activar")}>
-        {regla.activa ? "Desactivar" : "Activar"}
-      </Boton>
-      <Boton variante="peligro-sutil" tamano="sm" icono={<IconoBasura size={16} />}
-        onClick={() => { setError(""); setConfirmando(true); }}>
-        Borrar
-      </Boton>
-      <DialogoConfirmacion abierto={confirmando} titulo="¿Borrar la regla?" textoConfirmar="Sí, borrar la regla" peligro
-        cargando={enviando} error={error} alConfirmar={() => cambiar("borrar")} alCancelar={() => setConfirmando(false)}>
-        <p className="m-0">Los conceptos pendientes volverán a clasificarse sin ella.</p>
-      </DialogoConfirmacion>
-    </div>
   );
 }
 
@@ -175,7 +127,9 @@ export function ReglasPropias({ reglas, opciones, puedeEditar }: { reglas: Regla
                   <Td>{condicion(r)}</Td>
                   <Td>{r.categoria}</Td>
                   <Td>{r.activa ? "Activa" : "Desactivada"}</Td>
-                  {puedeEditar && <Td alinear="derecha"><Acciones regla={r} /></Td>}
+                  {puedeEditar && (
+                    <Td alinear="derecha"><AccionesDeRegla activa={r.activa} alCambiar={(cambio) => cambiarReglaPropia(r.id, cambio)} /></Td>
+                  )}
                 </Fila>
               ))}
             </tbody>
