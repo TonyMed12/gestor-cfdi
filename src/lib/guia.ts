@@ -5,7 +5,8 @@
 // (src/components/menu.tsx), se agrega aquí su explicación: la prueba avisa si falta.
 
 export type EtapaGuia = { titulo: string; texto: string };
-export type Pregunta = { pregunta: string; respuesta: string };
+// `diagrama`: la respuesta lleva además un dibujo (src/components/ayuda/DiagramaClasificacion.tsx).
+export type Pregunta = { pregunta: string; respuesta: string; diagrama?: "clasificacion" };
 
 // Qué dibuja la ilustración animada de una pantalla (src/components/ayuda/Ilustraciones.tsx).
 export type TipoIlustracion = "tablero" | "subida" | "lista" | "decision" | "resumen" | "interruptores" | "regla";
@@ -210,6 +211,12 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
 
 // Preguntas que no pertenecen a una sola pantalla.
 export const GENERALES: Pregunta[] = [
+  {
+    pregunta: "¿Con qué criterios clasifica el sistema?",
+    respuesta:
+      "Primero identifica qué es el comprobante. Después prueba cuatro criterios en orden y gana el primero que aplica: la clave asignada a mano, la regla por emisor, la regla base de la clave y el grupo de la clave. El resultado trae la categoría, el motivo y un nivel de confianza, y el contador decide.",
+    diagrama: "clasificacion",
+  },
   { pregunta: "¿Para qué sirve el sistema?", respuesta: "Recibe las facturas electrónicas (CFDI) de los clientes del despacho, las lee, las valida ante el SAT, propone su clasificación y arma el resumen del mes. La decisión final es del contador." },
   { pregunta: "¿Se aprueban solas las facturas?", respuesta: "No. Ninguna clasificación queda firme sin aprobación, salvo las facturas de bajo riesgo si el administrador activó la aprobación automática, que queda apagada por omisión." },
   { pregunta: "¿Por qué el SAT dice No encontrada?", respuesta: "El SAT no tiene registrada esa factura. Es lo esperado en facturas de prueba; una factura real timbrada debe salir Vigente o Cancelada." },

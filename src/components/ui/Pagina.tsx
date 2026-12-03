@@ -39,6 +39,7 @@ export function EncabezadoPagina({
   contexto,
   migas,
   acciones,
+  icono,
   children,
 }: {
   titulo: ReactNode;
@@ -46,6 +47,7 @@ export function EncabezadoPagina({
   contexto?: ReactNode; // texto pequeño sobre el título (despacho, cliente); se omite si hay migas
   migas?: Miga[];
   acciones?: ReactNode; // acción principal (y como mucho una secundaria)
+  icono?: ReactNode; // ícono de la pantalla, en un recuadro de acento junto al título
   children?: ReactNode; // datos del encabezado: insignias, conteos
 }) {
   return (
@@ -57,7 +59,14 @@ export function EncabezadoPagina({
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex max-w-[72ch] min-w-0 flex-col gap-1.5">
-          <h1 className="m-0 text-display font-bold break-words">{titulo}</h1>
+          <div className="flex items-center gap-3">
+            {icono && (
+              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-accent-soft text-accent-soft-text">
+                {icono}
+              </span>
+            )}
+            <h1 className="m-0 text-display font-bold break-words">{titulo}</h1>
+          </div>
           {descripcion && <p className="m-0 text-body text-text-muted">{descripcion}</p>}
         </div>
         {acciones && <div className="flex flex-wrap items-center gap-2">{acciones}</div>}

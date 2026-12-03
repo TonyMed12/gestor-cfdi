@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import { CentroAyuda } from "@/components/ayuda/CentroAyuda";
+import { IconoAyuda } from "@/components/Iconos";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
@@ -15,6 +16,7 @@ export default async function AyudaPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || NOMBRE_APP}
         titulo="Ayuda"
+        icono={<IconoAyuda size={26} />}
         descripcion="Explicación de cada pantalla del sistema y respuestas a las preguntas más frecuentes."
       />
       <CentroAyuda rol={perfil?.rol ?? ""} />
