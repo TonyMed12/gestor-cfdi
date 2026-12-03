@@ -4,16 +4,17 @@ import { CRITERIO_ANOMALIAS } from "./anomalias.ts";
 import { CATEGORIAS_DE_INGRESO, PREFIJOS } from "./categorias-por-defecto.ts";
 import type { FiltrosBandeja } from "./filtros.ts";
 import { palabrasParaLaBase } from "./clasificacion/palabras.ts";
+import type { ReglasPropias } from "./clasificacion/propias.ts";
 import { CATEGORIA_POR_USO } from "./clasificacion/uso-cfdi.ts";
 import { REGLAS_BASE } from "./reglas-base-claves.ts";
 
-export const reglasParaLaBase = () => ({
+export const reglasParaLaBase = (propias?: ReglasPropias) => ({
   ingreso: [...CATEGORIAS_DE_INGRESO],
   // prefijos: supabase/60. divisiones: lo que entiende la función anterior a ese script (solo los segmentos).
-  prefijos: PREFIJOS,
+  prefijos: { ...PREFIJOS, ...propias?.prefijos }, // más los del despacho (CL-11)
   divisiones: Object.keys(PREFIJOS).filter((p) => p.length === 2 && PREFIJOS[p]),
   base: REGLAS_BASE,
-  palabras: palabrasParaLaBase(), // supabase/61
+  palabras: palabrasParaLaBase(propias), // supabase/61
   usos: CATEGORIA_POR_USO, // supabase/64
 });
 

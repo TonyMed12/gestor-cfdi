@@ -12,6 +12,8 @@ import {
 import { REGLAS_BASE } from "./reglas-base-claves";
 import { categoriaHeredada } from "./clasificacion/herencia";
 import { clasificarConcepto } from "./clasificacion/motor";
+import type { ReglasPropias } from "./clasificacion/propias";
+import { getReglasPropias } from "./reglas-propias-datos";
 import { seClasifica } from "./clasificacion/naturaleza";
 import type { Herencia } from "./clasificacion/tipos";
 import { criterioParaLaBase, faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
@@ -380,17 +382,18 @@ async function facturasDePagina(
   enPagina: FilaDePagina[],
   porClave: Map<string, string>,
   porEmisor: Map<string, string>,
+  propias: ReglasPropias,
 ): Promise<Factura[]> {
   if (enPagina.length === 0) return [];
   const { data, error } = await supabase.from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
   if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
   const porId = new Map((data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
-  const herencias = await getHerencias(supabase, notasPendientes([...porId.values()]), porClave, porEmisor);
+  const herencias = await getHerencias(supabase, notasPendientes([...porId.values()]), porClave, porEmisor, propias);
   const limite = await getLimiteEfectivo();
   return enPagina.flatMap((p) => {
     const fila = porId.get(p.id);
     if (!fila) return [];
-    const factura = conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id), limite);
+    const factura = conCategoria(aFactura(fila), porClave, porEmisor, propias, herencias.get(fila.id), limite);
     factura.emisorNuevo = p.emisorNuevo;
     if (p.alta) {
       factura.prioridad = "alta";
@@ -414,9 +417,10 @@ export async function getFacturasPorRevisar(
     const conAlerta = await getFacturasConAlerta();
     idsConAlerta = (filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id);
   }
+  const propias = await getReglasPropias();
   const enLaBase = await supabase.rpc("bandeja_pendientes", {
     p_filtros: filtrosParaLaBase(filtros, idsConAlerta),
-    p_reglas: { ...reglasParaLaBase(), criterio: criterioParaLaBase(await getLimiteEfectivo()) },
+    p_reglas: { ...reglasParaLaBase(propias), criterio: criterioParaLaBase(await getLimiteEfectivo()) },
     p_orden: filtros.orden, p_pagina: paginaPedida, p_por_pagina: POR_PAGINA,
   });
   if (!enLaBase.error) {
@@ -426,7 +430,7 @@ export async function getFacturasPorRevisar(
       id: f.id, alta: Boolean(f.motivo_alta), motivo: f.motivo_alta ?? undefined, emisorNuevo: f.emisor_nuevo,
     }));
     return {
-      facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor),
+      facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor, propias),
       pagina: describirPagina(paginaPedida, b.total),
       ids: b.ids,
       porIa: 0, // todavía no hay sugerencias de IA
@@ -485,7 +489,7 @@ export async function getFacturasPorRevisar(
     getFacturasConAlerta(),
   ]);
 
-  const herencias = await getHerencias(supabase, notasPendientes(ligeras), porClave, porEmisor);
+  const herencias = await getHerencias(supabase, notasPendientes(ligeras), porClave, porEmisor, propias);
 
   // 3) Prioridad (RF-31) de todas: primero las alertas urgentes, luego lo que bloquea el resumen.
   type Prioridad = {
@@ -497,7 +501,7 @@ export async function getFacturasPorRevisar(
     const elegidas = f.concepto.map((c) =>
       clasificarConcepto({
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, usoCfdi: f.uso_cfdi, tipoComprobante: f.tipo_comprobante,
-        manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id),
+        manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id), reglas: propias,
       }),
     );
     // Los pagos y traslados no se clasifican: no les falta categoría.
@@ -522,7 +526,7 @@ export async function getFacturasPorRevisar(
 
   // 4) La página: datos completos solo de sus facturas (B4).
   const pagina = describirPagina(paginaPedida, ordenadas.length);
-  const facturas = await facturasDePagina(supabase, paginaDe(ordenadas, pagina.pagina), porClave, porEmisor);
+  const facturas = await facturasDePagina(supabase, paginaDe(ordenadas, pagina.pagina), porClave, porEmisor, propias);
 
   return {
     facturas,
@@ -941,6 +945,7 @@ async function getHerencias(
   notas: string[],
   porClave: Map<string, string>,
   porEmisor: Map<string, string>,
+  propias: ReglasPropias,
 ): Promise<Map<string, Herencia>> {
   const herencias = new Map<string, Herencia>();
   for (let i = 0; i < notas.length; i += 150) {
@@ -952,7 +957,7 @@ async function getHerencias(
       .from("factura").select(SELECCION_FACTURA).in("id", relaciones.map((r) => r.factura_relacionada_id as string));
     if (errorOriginales) continue;
     const originales = new Map(
-      (data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, conCategoria(aFactura(f), porClave, porEmisor)]),
+      (data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, conCategoria(aFactura(f), porClave, porEmisor, propias)]),
     );
     for (const nota of new Set(relaciones.map((r) => r.factura_id as string))) {
       const suyas = relaciones.flatMap((r) => (r.factura_id === nota ? (originales.get(r.factura_relacionada_id as string) ?? []) : []));
@@ -973,6 +978,7 @@ function conCategoria(
   factura: Factura,
   porClave: Map<string, string>,
   porEmisor: Map<string, string>,
+  propias: ReglasPropias,
   heredada?: Herencia, // notas de crédito: la categoría de la factura que corrigen
   limiteEfectivo?: number,
 ): Factura {
@@ -998,6 +1004,7 @@ function conCategoria(
       limiteEfectivo,
       base: REGLAS_BASE[c.claveProdServ],
       heredada,
+      reglas: propias,
     });
     return {
       ...c, categoria: r.categoria, origen: origenDeResultado(r),
@@ -1050,8 +1057,9 @@ export async function getFacturaPorId(id: string): Promise<Factura | undefined> 
   if (!data) return undefined;
   const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
   const fila = data as unknown as FilaFacturaCompleta;
-  const herencias = await getHerencias(supabase, notasPendientes([fila]), porClave, porEmisor);
-  return conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id), await getLimiteEfectivo());
+  const propias = await getReglasPropias();
+  const herencias = await getHerencias(supabase, notasPendientes([fila]), porClave, porEmisor, propias);
+  return conCategoria(aFactura(fila), porClave, porEmisor, propias, herencias.get(fila.id), await getLimiteEfectivo());
 }
 
 export type Categoria = {
@@ -1147,6 +1155,7 @@ export async function getClavesEnUso(paginaPedida = 1): Promise<{ claves: ClaveE
     ]),
   );
 
+  const { prefijos: prefijosPropios } = await getReglasPropias();
   const lista = claves.map((clave): ClaveEnUso => {
     const { emitidas, recibidas, pendientes, aprobadas } =
       conteo.get(clave) ?? { emitidas: 0, recibidas: 0, pendientes: 0, aprobadas: 0 };
@@ -1155,7 +1164,7 @@ export async function getClavesEnUso(paginaPedida = 1): Promise<{ claves: ClaveE
     const sugerida =
       emitidas > 0 && recibidas === 0
         ? categoriaDeIngresoDeClave(clave)
-        : (REGLAS_BASE[clave] ?? categoriaSugeridaDeClave(clave));
+        : (REGLAS_BASE[clave] ?? categoriaSugeridaDeClave(clave, prefijosPropios));
     const sugeridaId = sugerida ? (idPorNombre.get(sugerida) ?? null) : null;
 
     // La categoría asignada a mano solo aplica a las facturas de su lado (ingreso o gasto).

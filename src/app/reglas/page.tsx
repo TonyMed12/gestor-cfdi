@@ -6,21 +6,23 @@ import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getPerfil, getReglasEmisor } from "@/lib/datos";
+import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
 import { BotonBorrarRegla, FormRegla } from "./FormRegla";
+import { ReglasPropias } from "./ReglasPropias";
 
 export const metadata = { title: `Reglas · ${NOMBRE_APP}` };
 
 export default async function ReglasPage() {
   const perfil = await getPerfil();
-  const [reglas, categorias] = await Promise.all([getReglasEmisor(), getCategorias()]);
+  const [reglas, categorias, propias] = await Promise.all([getReglasEmisor(), getCategorias(), getReglasGuardadas()]);
   const puedeEditar = perfil?.rol === "administrador" || perfil?.rol === "contador";
 
   return (
     <AppShell active="/reglas">
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
-        titulo="Reglas por emisor"
-        descripcion="Para un proveedor o cliente cuyas facturas pertenecen siempre a la misma categoría: al registrar su RFC una vez, sus facturas se clasifican automáticamente."
+        titulo="Reglas de clasificación"
+        descripcion="Por emisor: para un proveedor o cliente cuyas facturas pertenecen siempre a la misma categoría: al registrar su RFC una vez, sus facturas se clasifican automáticamente."
       />
 
       <Aviso tono="info" titulo="Cómo se aplica una regla">
@@ -79,6 +81,7 @@ export default async function ReglasPage() {
           </Tabla>
         )}
       </Tarjeta>
+      <ReglasPropias reglas={propias} opciones={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} puedeEditar={puedeEditar} />
     </AppShell>
   );
 }

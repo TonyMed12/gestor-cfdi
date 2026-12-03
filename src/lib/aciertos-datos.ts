@@ -4,6 +4,7 @@ import { medirAciertos, type Aprobada, type FilaAciertos } from "./aciertos";
 import { elegirCategoria } from "./categorias-por-defecto";
 import { seClasifica } from "./clasificacion/naturaleza";
 import { mapaClaveCategoria, mapaReglasEmisor, origenDeFactura } from "./datos";
+import { getReglasPropias } from "./reglas-propias-datos";
 import { mesDeFecha } from "./formato";
 import { REGLAS_BASE } from "./reglas-base-claves";
 import { supabaseServidor } from "./supabase-servidor";
@@ -39,10 +40,11 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
       if (error) throw new Error(error.message);
       for (const h of data ?? []) corregidos.add(h.concepto_id as string);
     }
-    const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
+    const [porClave, porEmisor, propias] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor(), getReglasPropias()]);
     return medirAciertos(delMes.map((f): Aprobada => {
       const deEmisor = porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor);
       const origenes = f.concepto.map((c) => elegirCategoria({
+        reglas: propias,
         clave: c.clave_prod_serv, descripcion: c.descripcion, usoCfdi: f.uso_cfdi, relacion: f.relacion, tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv],
       }).origen);
       return {

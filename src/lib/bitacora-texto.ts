@@ -27,7 +27,7 @@ export const ACCIONES: Record<string, string> = {
   genero_enlace: "Generó un enlace de envío",
   cambio_categoria: "Cambió una categoría",
   cambio_clave: "Cambió la categoría de claves del SAT",
-  cambio_regla: "Cambió una regla por emisor",
+  cambio_regla: "Cambió una regla de clasificación",
   creo_usuario: "Creó un usuario",
   aprobo_automaticamente: "Aprobación automática", // O-17
   devolvio_a_revision: "Devolvió una factura a revisión",

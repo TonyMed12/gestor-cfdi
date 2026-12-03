@@ -69,6 +69,7 @@ async function preparar() {
       insert into public.regla (id, cliente_id, condicion, categoria_id) values ('${d.regla}', '${d.cliente}', '{}', '${d.categoria}');
       insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}');
       insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${d.despacho}', '${d.clave}', '${d.categoria}');
+      insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${d.despacho}', 'palabra', '{prueba}', '${d.categoria}'); -- B-18
       insert into public.sugerencia (id, factura_id, modelo, version_modelo, confianza, categoria_sugerida, explicacion)
         values ('${d.sugerencia}', '${d.factura}', 'm', '1', 90, 'Categoría', 'Porque sí');
       insert into public.bitacora (factura_id, usuario_id, accion, detalle) values ('${d.factura}', '${d.admin}', 'aprobo', '{}');
@@ -114,6 +115,7 @@ const TABLAS = {
   "public.categoria": { de_b: `despacho_id = '${B.despacho}'`, columna: "nombre" },
   "public.regla": { de_b: `cliente_id = '${B.cliente}'`, columna: "condicion" },
   "public.regla_emisor": { de_b: `despacho_id = '${B.despacho}'`, columna: "rfc" },
+  "public.regla_clasificacion": { de_b: `despacho_id = '${B.despacho}'`, columna: "tipo" }, // B-18
   "public.clave_categoria": { de_b: `despacho_id = '${B.despacho}'`, columna: "categoria_id" },
   "public.sugerencia": { de_b: `factura_id = '${B.factura}'`, columna: "explicacion" },
   "public.bitacora": { de_b: `usuario_id in ('${B.admin}', '${B.contador}', '${B.auxiliar}') or factura_id = '${B.factura}'`, columna: "detalle" },
@@ -257,6 +259,8 @@ test("G1: nadie de A crea datos dentro de B ni que apunten a datos de B", { skip
     "regla de A con categoría de B": `insert into public.regla (cliente_id, condicion, categoria_id) values ('${DESPACHOS.A.cliente}', '{}', '${B.categoria}')`,
     "clave de A con categoría de B": `insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${DESPACHOS.A.despacho}', '${B.clave}', '${B.categoria}')`,
     "concepto de A con categoría de B": `insert into public.concepto (factura_id, clave_prod_serv, descripcion, cantidad, importe, categoria_id) values ('${DESPACHOS.A.factura}', '${DESPACHOS.A.clave}', 'X', 1, 1, '${B.categoria}')`,
+    "regla propia en B": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${B.despacho}', 'palabra', '{otra}', '${B.categoria}')`,
+    "regla propia de A con categoría de B": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${DESPACHOS.A.despacho}', 'palabra', '{otra}', '${B.categoria}')`,
     "regla de emisor de A con categoría de B": `insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${DESPACHOS.A.despacho}', 'XEXX010101000', '${B.categoria}')`,
     "clave en B": `insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${B.despacho}', '${DESPACHOS.A.clave}', '${B.categoria}') on conflict do nothing`,
     "sugerencia en una factura de B": `insert into public.sugerencia (factura_id, modelo, version_modelo, confianza, categoria_sugerida, explicacion) values ('${B.factura}', 'm', '1', 1, 'X', 'X')`,
@@ -306,6 +310,8 @@ test("G1: nadie de A pasa sus propios datos a B", { skip: omitir }, async () => 
     "su lista 69-B a B": `update public.lista_69b set despacho_id = '${B.despacho}', rfc = 'XEXX010101000' where despacho_id = '${A.despacho}'`,
     "su clave a B": `update public.clave_categoria set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
     "su regla a una categoría de B": `update public.regla set categoria_id = '${B.categoria}' where id = '${A.regla}'`,
+    "su regla propia a B": `update public.regla_clasificacion set despacho_id = '${B.despacho}' where despacho_id = '${A.despacho}'`,
+    "su regla propia a una categoría de B": `update public.regla_clasificacion set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
     "su regla de emisor a una categoría de B": `update public.regla_emisor set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
     "su clave a una categoría de B": `update public.clave_categoria set categoria_id = '${B.categoria}' where despacho_id = '${A.despacho}'`,
     "su sugerencia a una factura de B": `update public.sugerencia set factura_id = '${B.factura}' where id = '${A.sugerencia}'`,

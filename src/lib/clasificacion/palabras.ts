@@ -76,11 +76,25 @@ function buscar(reglas: Compilada[], clave: string, descripcion: string | undefi
   });
 }
 
-export const reglasDeConcepto = (clave: string, descripcion?: string) => buscar(CONCEPTO, clave, descripcion);
-export const palabrasSolas = (descripcion?: string) => buscar(SOLAS, "", descripcion);
+// Las reglas propias del despacho (CL-11) van antes que las de fábrica: si dos aplican, gana la propia.
+const compiladas = new WeakMap<ReglaDeTexto[], Compilada[]>();
+function conPropias(base: Compilada[], propias?: ReglaDeTexto[]): Compilada[] {
+  if (!propias?.length) return base;
+  let lista = compiladas.get(propias);
+  if (!lista) compiladas.set(propias, (lista = propias.map(compilar)));
+  return [...lista, ...base];
+}
+
+export const reglasDeConcepto = (clave: string, descripcion?: string, propias?: ReglaDeTexto[]) =>
+  buscar(conPropias(CONCEPTO, propias), clave, descripcion);
+export const palabrasSolas = (descripcion?: string, propias?: ReglaDeTexto[]) =>
+  buscar(conPropias(SOLAS, propias), "", descripcion);
 
 // Lo que se manda a la base para que ordene la bandeja con el mismo criterio.
-export const palabrasParaLaBase = () =>
-  [...REGLAS_DE_CONCEPTO.map((r) => ({ capa: 3, r })), ...DICCIONARIO.map((r) => ({ capa: 7, r }))].map(({ capa, r }) => ({
+export const palabrasParaLaBase = (propias?: { concepto: ReglaDeTexto[]; palabra: ReglaDeTexto[] }) =>
+  [
+    ...[...(propias?.concepto ?? []), ...REGLAS_DE_CONCEPTO].map((r) => ({ capa: 3, r })),
+    ...[...(propias?.palabra ?? []), ...DICCIONARIO].map((r) => ({ capa: 7, r })),
+  ].map(({ capa, r }) => ({
     capa, categoria: r.categoria, prefijos: r.prefijos, si: expresionDe(r.palabras), no: r.excluye && expresionDe(r.excluye),
   }));

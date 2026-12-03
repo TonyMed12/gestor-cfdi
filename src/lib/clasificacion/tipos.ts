@@ -1,5 +1,6 @@
 // Contrato del motor de clasificación (docs/clasificacion-por-reglas.md, sección 3).
 import type { Relacion } from "./naturaleza.ts";
+import type { ReglasPropias } from "./propias.ts";
 import type { Cabecera } from "./uso-cfdi.ts";
 
 export type Capa = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -32,4 +33,5 @@ export type EntradaConcepto = Cabecera & {
   deEmisor?: string; // regla por RFC
   base?: string; // regla base por clave exacta
   heredada?: Herencia;
+  reglas?: ReglasPropias; // las que agregó el despacho (CL-11)
 };

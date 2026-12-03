@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { anotarAccion } from "@/lib/bitacora";
 import { supabaseServidor } from "@/lib/supabase-servidor";
+import { cambiosPorRegla, leerPalabras, motivoDeReglaInvalida, type ReglaPropia, type TipoDeRegla } from "@/lib/clasificacion/propias";
+import { mapaClaveCategoria, mapaReglasEmisor } from "@/lib/datos";
+import { getLimiteEfectivo } from "@/lib/configuracion-datos";
+import { REGLAS_BASE } from "@/lib/reglas-base-claves";
+import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
 
 const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 
@@ -66,5 +71,120 @@ export async function eliminarReglaEmisor(rfc: string): Promise<{ error?: string
 
   revalidatePath("/reglas");
   revalidatePath("/bandeja");
+  return {};
+}
+
+// CL-11: reglas propias del despacho (por palabras, por clave y palabras o por prefijo de clave).
+export type DatosDeRegla = { tipo: string; prefijo: string; palabras: string; excluye: string; categoriaId: string };
+
+async function prepararRegla(d: DatosDeRegla) {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error } as const;
+  if (!["palabra", "concepto", "prefijo"].includes(d.tipo)) return { error: "Falta elegir el tipo de regla." } as const;
+  const { data: categoria } = await yo.supabase
+    .from("categoria").select("nombre").eq("id", d.categoriaId || "00000000-0000-0000-0000-000000000000")
+    .is("cliente_id", null).maybeSingle();
+  const tipo = d.tipo as TipoDeRegla;
+  const regla: ReglaPropia = {
+    tipo,
+    prefijo: tipo === "palabra" ? "" : d.prefijo.trim(),
+    palabras: tipo === "prefijo" ? [] : leerPalabras(d.palabras),
+    excluye: tipo === "prefijo" ? [] : leerPalabras(d.excluye),
+    categoria: (categoria?.nombre as string | undefined) ?? "",
+  };
+  const motivo = motivoDeReglaInvalida(regla);
+  return motivo ? ({ error: motivo } as const) : ({ ...yo, regla } as const);
+}
+
+const FACTURAS_DE_PRUEBA = 1000;
+const MUESTRA = 20;
+
+export type ResultadoDePrueba = {
+  error?: string;
+  revisadas?: number; // conceptos
+  pendientes?: number; // cambiarían de propuesta
+  aprobados?: number; // se propondrían distinto, pero conservan su categoría
+  muestra?: { descripcion: string; clave: string; emisor: string; antes: string; despues: string }[];
+};
+
+// «Probar»: qué conceptos ya guardados cambiarían de categoría, sin guardar nada.
+export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePrueba> {
+  const p = await prepararRegla(d);
+  if ("error" in p) return { error: p.error };
+
+  const [{ data, error }, porClave, porEmisor, guardadas, limiteEfectivo] = await Promise.all([
+    p.supabase
+      .from("factura")
+      .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, concepto(clave_prod_serv, descripcion)")
+      .neq("estado_revision", "excluido")
+      .order("emitido_en", { ascending: false })
+      .limit(FACTURAS_DE_PRUEBA),
+    mapaClaveCategoria(),
+    mapaReglasEmisor(),
+    getReglasGuardadas(),
+    getLimiteEfectivo(),
+  ]);
+  if (error) return { error: "No se pudieron leer los conceptos guardados." };
+
+  const conceptos = (data as unknown as {
+    relacion: "emitida" | "recibida"; tipo_comprobante: string; estado_revision: string; rfc_emisor: string;
+    nombre_emisor: string; rfc_receptor: string; uso_cfdi: string; forma_pago: string; total: string; moneda: string;
+    concepto: { clave_prod_serv: string; descripcion: string }[];
+  }[]).flatMap((f) =>
+    f.concepto.map((c) => ({
+      emisor: f.nombre_emisor,
+      descripcion: c.descripcion,
+      clave: c.clave_prod_serv,
+      aprobado: f.estado_revision === "clasificado",
+      entrada: {
+        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
+        usoCfdi: f.uso_cfdi, formaPago: f.forma_pago, totalEnPesos: f.moneda === "MXN" ? Number(f.total) : undefined,
+        limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: REGLAS_BASE[c.clave_prod_serv],
+        deEmisor: porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor),
+      },
+    })),
+  );
+  const cambios = cambiosPorRegla(conceptos, guardadas.filter((r) => r.activa), p.regla);
+  const pendientes = cambios.filter((c) => !c.concepto.aprobado);
+  return {
+    revisadas: conceptos.length,
+    pendientes: pendientes.length,
+    aprobados: cambios.length - pendientes.length,
+    muestra: pendientes.slice(0, MUESTRA).map(({ concepto, antes, despues }) => ({
+      descripcion: concepto.descripcion, clave: concepto.clave, emisor: concepto.emisor,
+      antes: antes ?? "Sin clasificar", despues: despues ?? "Sin clasificar",
+    })),
+  };
+}
+
+function actualizarPantallas() {
+  revalidatePath("/reglas");
+  revalidatePath("/bandeja");
+}
+
+export async function guardarReglaPropia(d: DatosDeRegla): Promise<{ error?: string }> {
+  const p = await prepararRegla(d);
+  if ("error" in p) return { error: p.error };
+  const { regla } = p;
+  const { error } = await p.supabase.from("regla_clasificacion").insert({
+    despacho_id: p.despacho_id, tipo: regla.tipo, patron: regla.prefijo || null,
+    palabras: regla.palabras, excluye: regla.excluye, categoria_id: d.categoriaId,
+  });
+  if (error) return { error: "No se pudo guardar la regla. Si es la primera, puede faltar el script 65 en la base." };
+  await anotarAccion(p.supabase, "cambio_regla", { cambio: `regla propia guardada (${regla.categoria})` });
+  actualizarPantallas();
+  return {};
+}
+
+// Activa, desactiva o borra una regla propia.
+export async function cambiarReglaPropia(id: string, cambio: "activar" | "desactivar" | "borrar"): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const tabla = yo.supabase.from("regla_clasificacion");
+  const { data, error } = await (cambio === "borrar" ? tabla.delete() : tabla.update({ activa: cambio === "activar" }))
+    .eq("id", id).select("id");
+  if (error || !data?.length) return { error: "No se pudo cambiar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { cambio: `regla propia: ${cambio}` });
+  actualizarPantallas();
   return {};
 }

@@ -49,6 +49,7 @@ async function preparar() {
     insert into public.concepto (id, factura_id, clave_prod_serv, descripcion, cantidad, importe, categoria_id)
       values ('${D.concepto}', '${D.factura}', '${D.clave}', 'Concepto', 1, 100, '${D.categoria}');
     insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${D.despacho}', 'XAXX010101000', '${D.categoria}');
+    insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${D.despacho}', 'palabra', '{prueba}', '${D.categoria}');
     insert into public.bitacora (accion) values ('subio');
     insert into storage.objects (bucket_id, name) values ('facturas', '${ruta(D.archivo)}');
   `);
@@ -96,6 +97,9 @@ const PROHIBIDAS = {
   "crear una regla por emisor": `insert into public.regla_emisor (despacho_id, rfc, categoria_id) values ('${D.despacho}', 'XEXX010101000', '${D.categoria}')`,
   "cambiar una regla por emisor": `update public.regla_emisor set categoria_id = '${D.categoria2}' where despacho_id = '${D.despacho}'`,
   "borrar una regla por emisor": `delete from public.regla_emisor where despacho_id = '${D.despacho}'`,
+  "crear una regla propia": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${D.despacho}', 'palabra', '{otra}', '${D.categoria}')`,
+  "cambiar una regla propia": `update public.regla_clasificacion set activa = false where despacho_id = '${D.despacho}'`,
+  "borrar una regla propia": `delete from public.regla_clasificacion where despacho_id = '${D.despacho}'`,
   "crear una regla por cliente": `insert into public.regla (cliente_id, condicion, categoria_id) values ('${D.cliente}', '{}', '${D.categoria}')`,
   "crear un usuario": `insert into public.usuario (id, despacho_id, nombre, correo, rol) values ('${id(99)}', '${D.despacho}', 'Yo', 'y@x.mx', 'administrador')`,
   "subirse de rol": `update public.usuario set rol = 'administrador' where id = '${D.auxiliar}'`,
@@ -122,7 +126,7 @@ const PERMITIDAS = {
 test("G7: en la base, cada acción prohibida para el auxiliar falla", { skip: omitir }, async () => {
   await preparar();
   const foto = async () =>
-    JSON.stringify(await Promise.all(["factura", "concepto", "periodo", "clientes", "categoria", "clave_categoria", "regla_emisor", "regla", "usuario"].map(
+    JSON.stringify(await Promise.all(["factura", "concepto", "periodo", "clientes", "categoria", "clave_categoria", "regla_emisor", "regla_clasificacion", "regla", "usuario"].map(
       async (t) => (await db.query(`select * from public.${t} order by 1`)).rows,
     )));
   const antes = await foto();
@@ -174,7 +178,10 @@ const ACCIONES = {
   "src/app/revision/[facturaId]/acciones-tipo-cambio.ts": { capturarTipoCambio: "decisor" }, // L7
   "src/app/enviar/[token]/acciones.ts": { desbloquearEnlace: "enlace" },
   "src/app/entrada/acciones.ts": { asignarArchivo: "decisor", descartarArchivo: "decisor", urlArchivoEntrada: "personal" }, // T4
-  "src/app/reglas/acciones.ts": { guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor" },
+  "src/app/reglas/acciones.ts": {
+    guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor",
+    probarReglaPropia: "decisor", guardarReglaPropia: "decisor", cambiarReglaPropia: "decisor", // B-18
+  },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
     aprobarFactura: "decisor", aprobarFacturasEnLote: "decisor", guardarDeducible: "decisor", rechazarFactura: "decisor", devolverARevision: "decisor", // O-17
@@ -195,7 +202,7 @@ const ACCIONES = {
 };
 // Cómo se ve, en el código, que una acción revisa el rol al inicio (directo o con su función de apoyo).
 const REVISA = {
-  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|aprobar\(|rolEnSesion\(|sesionDeDecisor\(/,
+  decisor: /\["administrador", "contador"\]|rolDecisor\(|permisoDecidir\(|personaDecisora\(|aprobar\(|rolEnSesion\(|sesionDeDecisor\(|prepararRegla\(/,
   administrador: /administradorActual\(/,
 };
 
