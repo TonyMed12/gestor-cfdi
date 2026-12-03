@@ -1,6 +1,7 @@
 "use client";
 
 import { sinPuntoFinal } from "@/lib/motivo";
+import { ExplicacionClasificacion } from "@/components/ExplicacionClasificacion";
 import { esCategoriaDeIngreso } from "@/lib/categorias-por-defecto";
 import { ladoDeFactura, naturaleza } from "@/lib/clasificacion/naturaleza";
 import { useEffect, useState } from "react";
@@ -67,8 +68,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   puedeDecidir: boolean;
   // El archivo tal como se recibió, para verlo junto a los datos leídos. `obtenerUrl` firma una URL nueva cada vez.
   original?: { tipo: string; nombre: string; obtenerUrl: () => Promise<{ url?: string; error?: string }> };
-  // Cuántas quedan por revisar y cuál sigue en la bandeja.
-  pendientes?: { total: number; siguienteId?: string };
+  // Cuántas quedan por revisar, en qué lugar de la bandeja va esta y cuál sigue.
+  pendientes?: { total: number; posicion?: number; siguienteId?: string };
 }) {
   const router = useRouter();
   const [modo, setModo] = useState<Modo>("vista");
@@ -145,6 +146,15 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setModo("vista");
     setCorregidas({});
     setError("");
+  }
+
+  // La alternativa de una clasificación dudosa se elige como cualquier corrección: se guarda al aprobar.
+  function usarAlternativa(conceptoId: string, categoriaId: string) {
+    setError("");
+    setModo("corregir");
+    setCorregidas((prev) => ({ ...prev, [conceptoId]: categoriaId }));
+    // El botón desaparece al usarlo: el foco pasa al selector de ese concepto.
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`categoria-${conceptoId}`)?.focus()));
   }
 
   async function rechazar() {
@@ -293,6 +303,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             : "Documento, clasificación y decisión registrada sobre esta factura."
         }
       >
+        {pendientes?.posicion && !aprobada && !rechazada && (
+          <Insignia tono="info" icono={false}>Factura {pendientes.posicion} de {pendientes.total} por revisar</Insignia>
+        )}
         <InsigniaEstado tipo="revision" estado={factura.estadoRevision} />
         <InsigniaEstado tipo="sat" estado={factura.estadoSat} />
         {factura.fuente === "pdf" ? (
@@ -485,6 +498,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                   const iva = ivaTrasladadoDe(c);
                   const elegida = valorCategoria(c.id, c.categoria);
                   const cambio = c.id && corregidas[c.id] && categoriaPorId.get(corregidas[c.id])?.nombre !== c.categoria;
+                  const idAlternativa = idPorNombre.get(c.alternativas?.[0]?.categoria ?? "");
                   return (
                     <Fila key={c.id ?? `${grupo}-${i}`} interactiva={false} seleccionada={Boolean(cambio)}>
                       <Td className="align-top">
@@ -501,6 +515,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                         {modo === "corregir" ? (
                           <div className="flex flex-col gap-1">
                             <select
+                              id={`categoria-${c.id}`}
                               aria-label={`Categoría de ${c.descripcion}`}
                               value={elegida}
                               onChange={(e) =>
@@ -520,14 +535,27 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                         ) : c.categoria ? (
                           <>
                             <span className="block font-semibold">{c.categoria}</span>
-                            <span className="block text-small text-text-muted">
-                              {aprobada ? "Aprobada" : etiquetaOrigen[c.origen ?? "division"]}
-                            </span>
+                            {/* Con motivo a la vista, el origen no se repite. */}
+                            {(aprobada || rechazada || !c.motivo) && (
+                              <span className="block text-small text-text-muted">
+                                {aprobada ? "Aprobada" : etiquetaOrigen[c.origen ?? "division"]}
+                              </span>
+                            )}
                           </>
                         ) : comprobante.clasifica ? (
                           <Insignia tono="aviso">Sin categoría</Insignia>
                         ) : (
                           <Insignia tono="neutro" icono={false}>No se clasifica</Insignia>
+                        )}
+                        {comprobante.clasifica && !aprobada && !rechazada && !cambio && (
+                          <ExplicacionClasificacion
+                            concepto={c}
+                            alUsarAlternativa={
+                              editable && modo !== "rechazar" && c.id && idAlternativa && elegida !== idAlternativa
+                                ? () => usarAlternativa(c.id as string, idAlternativa)
+                                : undefined
+                            }
+                          />
                         )}
                       </Td>
                     </Fila>

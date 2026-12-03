@@ -66,6 +66,7 @@ export default async function RevisionPage({
   const automaticaEn = await getAprobadaAutomaticamente(factura.id); // O-17
   const puedeDevolver = (perfil?.rol === "administrador" || perfil?.rol === "contador") && !factura.periodoCerrado;
   const siguienteId = siguienteEnBandeja(pendientes.ids, factura.id);
+  const posicion = pendientes.ids.indexOf(factura.id) + 1 || undefined; // undefined: ya no está en la bandeja
 
   return (
     <RevisionClient
@@ -83,7 +84,7 @@ export default async function RevisionPage({
       original={
         original ? { tipo: original.tipo, nombre: original.nombre, obtenerUrl: urlArchivo.bind(null, original.ruta) } : undefined
       }
-      pendientes={{ total: pendientes.pagina.total, siguienteId }}
+      pendientes={{ total: pendientes.pagina.total, posicion, siguienteId }}
     />
   );
 }
