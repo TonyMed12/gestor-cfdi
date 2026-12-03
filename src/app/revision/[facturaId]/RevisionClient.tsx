@@ -25,6 +25,8 @@ import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
 import { dinero, equivalenteEnPesos, fechaHoraMx, mesDeFecha, nombreMes } from "@/lib/formato";
 import { faltaTipoCambio } from "@/lib/tipo-cambio";
 import type { Factura, OrigenClasificacion } from "@/lib/types";
+import { guardarReglaEmisor } from "@/app/reglas/acciones";
+import type { ReglaOfrecida } from "@/lib/regla-sugerida";
 import { aprobarFactura, guardarDeducible, rechazarFactura } from "./acciones";
 import { AyudaAtajos, Tecla } from "./Atajos";
 import { AvisoPagos, TipoCambioFactura } from "./ExtrasFactura";
@@ -77,6 +79,19 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   const [confirmando, setConfirmando] = useState<"aprobar" | "rechazar" | null>(null);
 
   const [verAtajos, setVerAtajos] = useState(false);
+  // T21: regla por emisor que se ofrece después de corregir una categoría. Solo se crea si la persona la acepta.
+  const [oferta, setOferta] = useState<ReglaOfrecida | null>(null);
+  const [creandoRegla, setCreandoRegla] = useState(false);
+
+  async function crearRegla() {
+    if (!oferta) return;
+    setCreandoRegla(true);
+    const r = await guardarReglaEmisor(oferta.rfc, oferta.categoriaId);
+    setCreandoRegla(false);
+    if (r.error) return setError(r.error);
+    avisar(`Se creó la regla: ${oferta.rfc} siempre a «${oferta.categoria}».`);
+    setOferta(null);
+  }
 
   const aprobada = factura.estadoRevision === "clasificado";
   const rechazada = factura.estadoRevision === "excluido";
@@ -97,6 +112,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    setOferta(resultado.ofrecerRegla ?? null);
     avisar("Se aprobó la clasificación. Quedó en la bitácora.");
     router.refresh();
   }
@@ -577,6 +593,22 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             {aprobada && (
               <Aviso tono="exito" resultado titulo="Clasificación aprobada">
                 <p className="m-0">Quedó registrada en la bitácora y ya cuenta en el resumen de {nombreMes(mesFactura)}.</p>
+              </Aviso>
+            )}
+
+            {oferta && (
+              <Aviso tono="info" titulo="¿Crear una regla para este emisor?">
+                <p className="m-0">
+                  Las siguientes facturas de {factura.emisorNombre} se propondrán siempre en «{oferta.categoria}».
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Boton tamano="sm" cargando={creandoRegla} onClick={crearRegla}>
+                    Crear la regla: siempre a «{oferta.categoria}»
+                  </Boton>
+                  <Boton tamano="sm" variante="secundario" disabled={creandoRegla} onClick={() => setOferta(null)}>
+                    No, gracias
+                  </Boton>
+                </div>
               </Aviso>
             )}
 

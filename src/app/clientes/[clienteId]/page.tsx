@@ -21,6 +21,7 @@ import { NOMBRE_APP } from "@/lib/config";
 import {
   buscarFacturasPorUuid,
   getArchivos,
+  getCategorias,
   getCategoriasDeCliente,
   getCliente,
   getClientes,
@@ -92,6 +93,7 @@ export default async function ClienteDetallePage({
   // El token solo se entrega a quien puede regenerarlo; auxiliares no lo ven.
   const enlace = puedeEditar ? await getEnlaceEnvio(cliente.id) : null;
   const categoriasCliente = puedeEditar ? await getCategoriasDeCliente(cliente.id) : [];
+  const categoriasDespacho = puedeEditar ? await getCategorias() : []; // T16: destinos al borrar
   // C8: la consulta al SAT es por periodo abierto; aquí se ofrece el más reciente.
   const periodoAbierto = puedeEditar
     ? (await getPeriodosCliente(cliente.id)).find((p) => p.estado === "abierto")
@@ -384,7 +386,7 @@ export default async function ClienteDetallePage({
               descripcion="Categorías que solo usa este cliente, además de las del despacho."
               acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
             >
-              <CategoriasDelCliente clienteId={cliente.id} categorias={categoriasCliente} />
+              <CategoriasDelCliente clienteId={cliente.id} categorias={categoriasCliente} delDespacho={categoriasDespacho} />
             </Tarjeta>
 
             <Tarjeta

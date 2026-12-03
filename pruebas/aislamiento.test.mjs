@@ -367,7 +367,8 @@ test("G1: las funciones que un usuario puede llamar no revelan datos de B", { sk
   // H1: cliente_asignado (¿la persona en sesión atiende a ese cliente?). G8: mi_cliente_portal, portal_archivos y
   // portal_cliente (solo responden sobre el cliente de la cuenta del portal en sesión; pruebas/acceso-base.test.mjs).
   // E6: corregir_lectura y confirmar_lectura no devuelven datos; revisan rol y despacho (pruebas/correccion-lectura.test.mjs).
-  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente"];
+  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_categoria", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente", "uso_categoria"];
+  // T16: uso_categoria y eliminar_categoria revisan rol y despacho (pruebas/categorias-borrar.test.mjs).
   assert.deepEqual(r.rows.map((x) => x.proname), revisadas, "Función con permisos del dueño sin revisar");
   const respuestas = await como(DESPACHOS.A.admin, async () => (await db.query(`select
     public.cliente_es_mio('${B.cliente}') c, public.factura_es_mia('${B.factura}') f, public.concepto_es_mio('${B.concepto}') k,

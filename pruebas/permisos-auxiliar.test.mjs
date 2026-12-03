@@ -157,7 +157,9 @@ test("G7: lo que el auxiliar no puede hacer, el contador sí (la prueba no bloqu
 // Quién puede usar cada acción. "decisor" = administrador o contador; "personal" = también el auxiliar;
 // "administrador" = solo él; "enlace" = el cliente con su enlace (sin cuenta).
 const ACCIONES = {
-  "src/app/categorias/acciones.ts": { guardarCategoria: "decisor" },
+  "src/app/categorias/acciones.ts": {
+    guardarCategoria: "decisor", editarCategoria: "decisor", consultarUsoCategoria: "decisor", eliminarCategoria: "decisor", // T16
+  },
   "src/app/claves/acciones.ts": { guardarClaveCategoria: "decisor", guardarClavesCategoria: "decisor" },
   "src/app/clientes/[clienteId]/acciones.ts": {
     procesarXml: "personal", reconsultarSat: "decisor", reintentarLectura: "personal", generarEnlaceEnvio: "decisor",

@@ -67,3 +67,66 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   revalidatePath("/categorias");
   return {};
 }
+
+// ---------- T16 (RF-29): editar cualquier categoría (del despacho o de un cliente) y borrarla ----------
+
+async function sesionDeDecisor() {
+  const supabase = await supabaseServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
+  if (!yo || !["administrador", "contador"].includes(yo.rol)) {
+    return { error: "Solo el administrador o el contador pueden cambiar categorías." } as const;
+  }
+  return { supabase };
+}
+
+const MENSAJES_BORRADO: Record<string, string> = {
+  CA001: "Solo el administrador o el contador pueden cambiar categorías.",
+  CA002: "No se encontró la categoría.",
+  CA003: "No se puede borrar: la usan facturas aprobadas o de meses cerrados, y esas no se cambian.",
+  CA004: "La categoría está en uso: elige a cuál pasa lo que la usa.",
+  CA005: "Esa categoría no sirve como destino.",
+};
+const mensajeBorrado = (codigo?: string) =>
+  MENSAJES_BORRADO[codigo ?? ""] ?? "No se pudo completar. Si es la primera vez que se usa, avisa a quien administra la instalación.";
+
+export async function editarCategoria(id: string, datos: FormData): Promise<{ error?: string }> {
+  const sesion = await sesionDeDecisor();
+  if ("error" in sesion) return { error: sesion.error };
+  const nombre = String(datos.get("nombre") ?? "").trim();
+  if (!nombre || nombre.length > 60) return { error: "El nombre es obligatorio (máximo 60 caracteres)." };
+  // RLS limita a las categorías del despacho y de clientes asignados; la base rechaza nombres repetidos (CT001).
+  const { data, error } = await sesion.supabase
+    .from("categoria").update({ nombre, deducible_default: datos.get("deducible") === "on" })
+    .eq("id", id).select("id");
+  if (error) return { error: error.code === "CT001" ? "Ya existe una categoría con ese nombre." : "No se pudo guardar la categoría." };
+  if (data.length === 0) return { error: "No se encontró la categoría." };
+  await anotarAccion(sesion.supabase, "cambio_categoria", { nombre, cambio: "editada" });
+  revalidatePath("/categorias");
+  return {};
+}
+
+export type UsoCategoria = { pendientes: number; fijas: number; claves: number; reglas: number };
+
+export async function consultarUsoCategoria(id: string): Promise<{ uso?: UsoCategoria; error?: string }> {
+  const sesion = await sesionDeDecisor();
+  if ("error" in sesion) return { error: sesion.error };
+  const { data, error } = await sesion.supabase.rpc("uso_categoria", { p_id: id });
+  return error ? { error: mensajeBorrado(error.code) } : { uso: data as UsoCategoria };
+}
+
+export async function eliminarCategoria(id: string, destinoId?: string): Promise<{ error?: string }> {
+  const sesion = await sesionDeDecisor();
+  if ("error" in sesion) return { error: sesion.error };
+  const { data: categoria } = await sesion.supabase.from("categoria").select("nombre, cliente_id").eq("id", id).maybeSingle();
+  if (!categoria) return { error: "No se encontró la categoría." };
+  const { error } = await sesion.supabase.rpc("eliminar_categoria", { p_id: id, p_destino: destinoId || null });
+  if (error) return { error: mensajeBorrado(error.code) };
+  await anotarAccion(sesion.supabase, "cambio_categoria", {
+    nombre: categoria.nombre, cambio: "borrada", ...(categoria.cliente_id ? { cliente_id: categoria.cliente_id } : {}),
+  });
+  revalidatePath("/categorias");
+  revalidatePath("/bandeja");
+  return {};
+}

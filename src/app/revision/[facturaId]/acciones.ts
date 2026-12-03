@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { reglaSugerida, type ReglaOfrecida } from "@/lib/regla-sugerida";
+import type { Factura } from "@/lib/types";
 import { registrarAccion } from "@/lib/bitacora";
 import { getCategorias, getFacturaPorId } from "@/lib/datos";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -57,8 +59,21 @@ export async function aprobarFactura(
   facturaId: string,
   corregidas: Record<string, string> = {},
   motivoCierre?: string,
-): Promise<{ error?: string; requiereMotivo?: boolean }> {
-  return aprobar(facturaId, corregidas, {}, motivoCierre);
+): Promise<{ error?: string; requiereMotivo?: boolean; ofrecerRegla?: ReglaOfrecida }> {
+  const factura = Object.keys(corregidas).length > 0 ? await getFacturaPorId(facturaId) : undefined;
+  const resultado = await aprobar(facturaId, corregidas, {}, motivoCierre);
+  if (resultado.error || !factura) return resultado;
+  return { ...resultado, ofrecerRegla: await reglaQueOfrecer(factura, corregidas) };
+}
+
+// T21 (RF-37): si el contador corrigió la categoría de un gasto y el emisor no tiene regla, se le puede ofrecer
+// crearla. Solo se ofrece: guardarla la decide la persona (guardarReglaEmisor, con su validación y su bitácora).
+async function reglaQueOfrecer(factura: Factura, corregidas: Record<string, string>): Promise<ReglaOfrecida | undefined> {
+  const categorias = await getCategorias(); // solo las del despacho: una regla no usa categorías de un cliente
+  const supabase = await supabaseServidor();
+  const { data: existente, error } = await supabase.from("regla_emisor").select("rfc").eq("rfc", factura.emisorRfc).maybeSingle();
+  if (error || existente) return undefined;
+  return reglaSugerida(factura, corregidas, categorias);
 }
 
 // Aprobación de una factura. `detalle` agrega datos a la bitácora (por ejemplo, que fue en lote).
