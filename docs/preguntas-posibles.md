@@ -162,4 +162,13 @@ Cinco años contados desde el 30 de abril del año siguiente a su emisión, como
 **¿Una factura cancelada es un «error»?**
 No debería serlo: es una factura bien leída que el SAT marca como cancelada y por eso no entra al resumen. Hoy el sistema la cuenta como «Con error», lo cual es una observación por corregir (C-04 en `observaciones-revision.md`).
 
+**¿Por qué una factura recibida dice «Ingreso»?**
+Porque «Ingreso» es el tipo de comprobante del CFDI: lo que el emisor registró al venderle al cliente. Para el cliente del despacho, esa misma factura es un gasto (el sistema lo dice como «Recibida: es un gasto del cliente»). Es una etiqueta que conviene aclarar en pantalla (C-08).
+
+**¿Por qué sale «Prioridad alta: primera factura de este proveedor»?**
+El sistema marca como prioritarias las facturas de un emisor que aún no tenía historial, para que el contador las mire con más cuidado. Con un cliente nuevo todas lo son, por eso se anotó como observación (C-07).
+
+**¿Por qué el SAT dice «No encontrada» en las facturas de prueba?**
+Porque están inventadas: el SAT no las conoce. En una factura real timbrada debe salir «Vigente» o «Cancelada».
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->
