@@ -241,6 +241,7 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
     { etiqueta: "Gastos deducibles", valor: t.gastosDeducibles, nota: "Por la factura o su categoría" },
     { etiqueta: "IVA trasladado", valor: t.ivaTrasladado, nota: "Cobrado en los ingresos" },
     { etiqueta: "IVA acreditable", valor: t.ivaAcreditable, nota: "16 % u 8 % de gastos deducibles" },
+    ...(t.ivaPendiente ? [{ etiqueta: "IVA pendiente", valor: t.ivaPendiente, nota: "PPD sin complemento de pago" }] : []),
     { etiqueta: "Retenciones a favor", valor: t.retencionesAFavor, nota: "Le retuvieron al cliente" },
     { etiqueta: "Retenciones por enterar", valor: t.retencionesPorEnterar, nota: "Retuvo el cliente" },
   ]);

@@ -4,12 +4,12 @@ import { useState } from "react";
 import { guardarCategoria } from "./acciones";
 import { IconoMas } from "@/components/Iconos";
 import { Boton } from "@/components/ui/Boton";
-import { CampoTexto, Casilla, ErrorCampo } from "@/components/ui/Campo";
+import { CampoSeleccion, CampoTexto, Casilla, ErrorCampo } from "@/components/ui/Campo";
 import { avisar } from "@/components/ui/Toast";
 import type { Categoria } from "@/lib/datos";
 
 // Sin categoría = formulario de alta; con categoría = edición de esa fila.
-export function FormCategoria({ categoria }: { categoria?: Categoria }) {
+export function FormCategoria({ categoria, todas = [] }: { categoria?: Categoria; todas?: Categoria[] }) {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -30,6 +30,9 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
   }
 
   const id = categoria?.id ?? "nueva";
+  // Solo un nivel: pueden ser «de arriba» las que no cuelgan de otra, y una que ya tiene subcategorías no cuelga de nadie.
+  const tieneHijas = todas.some((c) => categoria && c.padreId === categoria.id);
+  const padres = tieneHijas ? [] : todas.filter((c) => !c.padreId && c.id !== categoria?.id);
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-2">
@@ -45,6 +48,14 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
           placeholder="Por ejemplo: Papelería"
           claseCampo="min-w-[240px] flex-1"
         />
+        {categoria?.padreId && <input type="hidden" name="teniaPadre" value="si" />}
+        {padres.length > 0 && (
+          <CampoSeleccion id={`padre-${id}`} name="padre" etiqueta="Subcategoría de" opcional
+            defaultValue={categoria?.padreId ?? ""} claseCampo="min-w-[220px]">
+            <option value="">Ninguna</option>
+            {padres.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </CampoSeleccion>
+        )}
         <Casilla
           name="deducible"
           defaultChecked={categoria ? categoria.deducibleDefault : true}

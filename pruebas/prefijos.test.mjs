@@ -22,7 +22,7 @@ test("un prefijo sin sugerencia corta la búsqueda en los niveles superiores", (
 });
 
 test("las inversiones tienen su categoría y lo que no encaja en ninguna queda sin sugerencia", () => {
-  assert.deepEqual(["25101501", "95101501", "56101501"].map(categoriaSugeridaDeClave), ["Equipo de transporte", "Inversión en inmuebles", "Mobiliario y equipo"]);
+  assert.deepEqual(["25101501", "95101501", "56101501"].map((c) => categoriaSugeridaDeClave(c)), ["Equipo de transporte", "Inversión en inmuebles", "Mobiliario y equipo"]);
   for (const clave of ["53101501", "84101501", "01010101"]) assert.equal(categoriaSugeridaDeClave(clave), null, clave);
 });
 

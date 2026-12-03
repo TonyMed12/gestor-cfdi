@@ -27,6 +27,7 @@ export type FacturaResumen = {
   motivoExclusion: string | null;
   total: number;
   conceptos: ConceptoResumen[];
+  ivaPendiente?: boolean; // CL-09: PPD recibida sin complemento de pago: su IVA todavía no se acredita
 };
 
 export type FilaResumen = {
@@ -67,6 +68,7 @@ export type ResumenPeriodo = {
     gastosDeducibles: number; // gastos de conceptos deducibles (marca de la factura o de la categoría, A7)
     ivaTrasladado: number; // IVA cobrado en ingresos
     ivaAcreditable: number; // IVA de gastos deducibles
+    ivaPendiente?: number; // IVA que se acreditará cuando llegue el complemento de pago; solo viene si hay
     retencionesAFavor: number; // ISR e IVA que le retuvieron al cliente (en sus ingresos)
     retencionesPorEnterar: number; // ISR e IVA que retuvo el cliente (en sus gastos)
   };
@@ -111,6 +113,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
   let conAjuste = 0;
   let incluidas = 0;
   let convertidas = 0;
+  let pendiente = 0;
 
   for (const f of facturas) {
     const motivo = motivoExclusion(f);
@@ -149,7 +152,9 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
             fila.ivaTrasladado += signo * monto;
             // Regla única del IVA acreditable (C4): recibida, deducible y a tasa válida.
             const acreditable = ivaAcreditable({ relacion: f.relacion, deducible: parte > 0, impuesto: i });
-            fila.ivaAcreditable += signo * Math.round(enPesos(acreditable.importe) * parte);
+            const delConcepto = signo * Math.round(enPesos(acreditable.importe) * parte);
+            if (f.ivaPendiente && tipo === "Gasto") pendiente += delConcepto;
+            else fila.ivaAcreditable += delConcepto;
           } else if (i.impuesto === "IEPS") {
             fila.iepsTrasladado += signo * monto;
           }
@@ -197,6 +202,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
       gastosDeducibles: pesos(suma("Gasto", "gastoDeducible")),
       ivaTrasladado: pesos(suma("Ingreso", "ivaTrasladado")),
       ivaAcreditable: pesos(suma("Gasto", "ivaAcreditable")),
+      ...(pendiente !== 0 && { ivaPendiente: pesos(pendiente) }),
       retencionesAFavor: pesos(suma("Ingreso", "isrRetenido") + suma("Ingreso", "ivaRetenido")),
       retencionesPorEnterar: pesos(suma("Gasto", "isrRetenido") + suma("Gasto", "ivaRetenido")),
     },

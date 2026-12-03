@@ -24,6 +24,9 @@ export type ReglaPropia = {
 export type ReglasPropias = {
   concepto: ReglaDeTexto[]; palabra: ReglaDeTexto[]; prefijos: Record<string, string>;
   aprendidos?: Set<string>; // RFC con regla por emisor aprendida y sin confirmar (CL-12)
+  // Las de fábrica leídas de la base, sin las apagadas (supabase/69); sin ellas valen las del código.
+  base?: Record<string, string>;
+  tabla?: Record<string, string | null>;
 };
 
 export const SIN_REGLAS_PROPIAS: ReglasPropias = { concepto: [], palabra: [], prefijos: {} };
@@ -67,10 +70,11 @@ export type Cambio<T> = { concepto: T; antes?: string; despues?: string };
 
 // «Probar»: qué conceptos ya guardados se propondrían en otra categoría si la regla nueva existiera.
 export function cambiosPorRegla<T extends ConceptoDePrueba>(
-  conceptos: T[], actuales: ReglaPropia[], nueva: ReglaPropia,
+  conceptos: T[], actuales: ReglaPropia[], nueva: ReglaPropia, fabrica?: Pick<ReglasPropias, "base" | "tabla" | "aprendidos">,
 ): Cambio<T>[] {
-  const antes = armarReglas(actuales);
-  const despues = armarReglas([nueva, ...actuales]);
+  const { base, tabla, aprendidos } = fabrica ?? {};
+  const antes = { ...armarReglas(actuales), base, tabla, aprendidos };
+  const despues = { ...armarReglas([nueva, ...actuales]), base, tabla, aprendidos };
   return conceptos.flatMap((concepto) => {
     const a = clasificarConcepto({ ...concepto.entrada, reglas: antes }).categoria;
     const d = clasificarConcepto({ ...concepto.entrada, reglas: despues }).categoria;

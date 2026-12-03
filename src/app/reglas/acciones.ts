@@ -7,7 +7,7 @@ import { cambiosPorRegla, leerPalabras, motivoDeReglaInvalida, type ReglaPropia,
 import { mapaClaveCategoria, mapaReglasEmisor } from "@/lib/datos";
 import { getLimiteEfectivo } from "@/lib/configuracion-datos";
 import { REGLAS_BASE } from "@/lib/reglas-base-claves";
-import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
+import { getReglasGuardadas, getReglasPropias } from "@/lib/reglas-propias-datos";
 import { getHistorialDeReglas } from "@/lib/reglas-aprendidas-datos";
 
 const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
@@ -115,7 +115,7 @@ export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePru
   const p = await prepararRegla(d);
   if ("error" in p) return { error: p.error };
 
-  const [{ data, error }, porClave, porEmisor, guardadas, limiteEfectivo] = await Promise.all([
+  const [{ data, error }, porClave, porEmisor, guardadas, limiteEfectivo, fabrica] = await Promise.all([
     p.supabase
       .from("factura")
       .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, concepto(clave_prod_serv, descripcion)")
@@ -126,6 +126,7 @@ export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePru
     mapaReglasEmisor(),
     getReglasGuardadas(),
     getLimiteEfectivo(),
+    getReglasPropias(),
   ]);
   if (error) return { error: "No se pudieron leer los conceptos guardados." };
 
@@ -142,12 +143,12 @@ export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePru
       entrada: {
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
         usoCfdi: f.uso_cfdi, formaPago: f.forma_pago, totalEnPesos: f.moneda === "MXN" ? Number(f.total) : undefined,
-        limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: REGLAS_BASE[c.clave_prod_serv],
+        limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: (fabrica.base ?? REGLAS_BASE)[c.clave_prod_serv],
         deEmisor: porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor),
       },
     })),
   );
-  const cambios = cambiosPorRegla(conceptos, guardadas.filter((r) => r.activa), p.regla);
+  const cambios = cambiosPorRegla(conceptos, guardadas.filter((r) => r.activa), p.regla, fabrica);
   const pendientes = cambios.filter((c) => !c.concepto.aprobado);
   return {
     revisadas: conceptos.length,
@@ -252,6 +253,20 @@ export async function eliminarEmisorConocido(rfc: string): Promise<{ error?: str
     .from("emisor_conocido").delete().eq("despacho_id", yo.despacho_id).eq("rfc", rfc).select("rfc");
   if (error || !data?.length) return { error: "No se pudo borrar el emisor." };
   await anotarAccion(yo.supabase, "cambio_regla", { rfc, cambio: "emisor conocido borrado" });
+  actualizarPantallas();
+  return {};
+}
+
+// CL-11: apagar o volver a encender una regla de fábrica para este despacho.
+export async function cambiarReglaDeFabrica(id: number, apagar: boolean): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const fila = { despacho_id: yo.despacho_id, regla_id: id };
+  const { error } = apagar
+    ? await yo.supabase.from("regla_base_apagada").upsert(fila, { onConflict: "despacho_id,regla_id", ignoreDuplicates: true })
+    : await yo.supabase.from("regla_base_apagada").delete().eq("despacho_id", yo.despacho_id).eq("regla_id", id);
+  if (error) return { error: "No se pudo cambiar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { cambio: `regla de fábrica ${apagar ? "apagada" : "encendida"}` });
   actualizarPantallas();
   return {};
 }

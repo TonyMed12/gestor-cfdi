@@ -72,6 +72,7 @@ async function preparar() {
       insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${d.despacho}', 'palabra', '{prueba}', '${d.categoria}'); -- B-18
       insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}', 'ignorada'); -- B-19
       insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${d.despacho}', 'XAXX010101000', 'Emisor', '${d.categoria}'); -- B-20
+      insert into public.regla_base_apagada (despacho_id, regla_id) select '${d.despacho}', min(id) from public.regla_base; -- B-18
       insert into public.sugerencia (id, factura_id, modelo, version_modelo, confianza, categoria_sugerida, explicacion)
         values ('${d.sugerencia}', '${d.factura}', 'm', '1', 90, 'Categoría', 'Porque sí');
       insert into public.bitacora (factura_id, usuario_id, accion, detalle) values ('${d.factura}', '${d.admin}', 'aprobo', '{}');
@@ -120,6 +121,7 @@ const TABLAS = {
   "public.regla_clasificacion": { de_b: `despacho_id = '${B.despacho}'`, columna: "tipo" }, // B-18
   "public.regla_emisor_descartada": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // B-19
   "public.emisor_conocido": { de_b: `despacho_id = '${B.despacho}'`, columna: "nombre" }, // B-20
+  "public.regla_base_apagada": { de_b: `despacho_id = '${B.despacho}'`, columna: "regla_id" }, // B-18
   "public.clave_categoria": { de_b: `despacho_id = '${B.despacho}'`, columna: "categoria_id" },
   "public.sugerencia": { de_b: `factura_id = '${B.factura}'`, columna: "explicacion" },
   "public.bitacora": { de_b: `usuario_id in ('${B.admin}', '${B.contador}', '${B.auxiliar}') or factura_id = '${B.factura}'`, columna: "detalle" },
@@ -145,7 +147,7 @@ const TABLAS = {
   "storage.objects": { de_b: `name like '${B.cliente}/%' or name like 'entrada/${B.despacho}/%'`, columna: "name" },
 };
 // Catálogos del SAT: son públicos a propósito (iguales para todos los despachos).
-const PUBLICAS = ["public.cat_clave_prod_serv", "public.cat_regimen_fiscal", "public.cat_uso_cfdi"];
+const PUBLICAS = ["public.cat_clave_prod_serv", "public.cat_regimen_fiscal", "public.cat_uso_cfdi", "public.regla_base"];
 // Tablas que solo usa el servidor con la clave de servicio: ningún usuario las lee ni escribe (ni de su despacho).
 const SOLO_SERVIDOR = { "public.intento_enlace": `insert into public.intento_enlace (ip_huella) values ('x')` };
 

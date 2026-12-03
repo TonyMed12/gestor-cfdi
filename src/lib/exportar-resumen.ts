@@ -195,6 +195,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
     [texto("Gastos deducibles"), pesos(t.gastosDeducibles)],
     [texto("IVA trasladado"), pesos(t.ivaTrasladado)],
     [texto("IVA acreditable"), pesos(t.ivaAcreditable)],
+    ...(t.ivaPendiente ? [[texto("IVA pendiente (PPD sin complemento de pago)"), pesos(t.ivaPendiente)]] : []),
     [texto("Retenciones a favor"), pesos(t.retencionesAFavor)],
     [texto("Retenciones por enterar"), pesos(t.retencionesPorEnterar)],
   ];

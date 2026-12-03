@@ -30,7 +30,7 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
   if (lado === "ingreso") {
     probar(categoriaDeIngresoDeClave(e.clave), 6, "prefijo", 50, `Segmento ${e.clave.slice(0, 2)} de la clave ${e.clave}`, "el segmento");
   } else {
-    const p = prefijoDeClave(e.clave, e.reglas?.prefijos);
+    const p = prefijoDeClave(e.clave, e.reglas?.prefijos, e.reglas?.tabla);
     if (p) probar(p.categoria, 6, "prefijo", p.confianza, `${p.nombre} ${p.prefijo} de la clave ${e.clave}`, p.articulo);
   }
   const confianzaDePalabra = e.clave === CLAVE_GENERICA ? 60 : 55;

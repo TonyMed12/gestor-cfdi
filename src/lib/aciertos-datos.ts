@@ -45,7 +45,7 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
       const deEmisor = porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor);
       const origenes = f.concepto.map((c) => elegirCategoria({
         reglas: propias,
-        clave: c.clave_prod_serv, descripcion: c.descripcion, usoCfdi: f.uso_cfdi, relacion: f.relacion, tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv],
+        clave: c.clave_prod_serv, descripcion: c.descripcion, usoCfdi: f.uso_cfdi, relacion: f.relacion, tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor, base: (propias.base ?? REGLAS_BASE)[c.clave_prod_serv],
       }).origen);
       return {
         clienteId: f.cliente_id, mes: mesDeFecha(f.emitido_en), origen: origenDeFactura(new Set(origenes)) ?? "sin",

@@ -11,9 +11,9 @@ import { REGLAS_BASE } from "./reglas-base-claves.ts";
 export const reglasParaLaBase = (propias?: ReglasPropias) => ({
   ingreso: [...CATEGORIAS_DE_INGRESO],
   // prefijos: supabase/60. divisiones: lo que entiende la función anterior a ese script (solo los segmentos).
-  prefijos: { ...PREFIJOS, ...propias?.prefijos }, // más los del despacho (CL-11)
+  prefijos: { ...(propias?.tabla ?? PREFIJOS), ...propias?.prefijos }, // de fábrica y del despacho (CL-11)
   divisiones: Object.keys(PREFIJOS).filter((p) => p.length === 2 && PREFIJOS[p]),
-  base: REGLAS_BASE,
+  base: propias?.base ?? REGLAS_BASE,
   palabras: palabrasParaLaBase(propias), // supabase/61
   usos: CATEGORIA_POR_USO, // supabase/64
 });

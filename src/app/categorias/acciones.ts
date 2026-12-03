@@ -7,6 +7,11 @@ import { supabaseServidor } from "@/lib/supabase-servidor";
 // En ilike, % y _ son comodines: se escapan para comparar el nombre tal cual (sin importar mayúsculas).
 const sinComodines = (texto: string) => texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+const mensajeGuardado = (codigo: string | undefined, otro: string) =>
+  codigo === "CT001" ? "Ya existe una categoría con ese nombre."
+    : codigo === "CT002" ? "Solo hay un nivel: la categoría elegida ya es subcategoría, o esta ya tiene subcategorías."
+      : otro;
+
 // Crear o editar una categoría del despacho. Sin id = crear; con id = editar.
 // RLS deja crear y editar solo a administrador y contador (script 04); aquí se revisa lo mismo antes.
 export async function guardarCategoria(datos: FormData): Promise<{ error?: string }> {
@@ -21,7 +26,12 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   const textoPorcentaje = String(datos.get("porcentaje") ?? "").trim().replace(",", ".").replace("%", "");
   const porcentaje = textoPorcentaje === "" ? null : Number(textoPorcentaje);
   if (porcentaje !== null && !(porcentaje >= 0 && porcentaje <= 100)) return { error: "El porcentaje deducible va de 0 a 100." };
-  const extra = porcentaje !== null || datos.get("teniaPorcentaje") === "si" ? { porcentaje_deducible: porcentaje } : {};
+  // La subcategoría solo se escribe si se elige o si ya tenía (script 68).
+  const padre = String(datos.get("padre") ?? "");
+  const extra = {
+    ...(porcentaje !== null || datos.get("teniaPorcentaje") === "si" ? { porcentaje_deducible: porcentaje } : {}),
+    ...(padre || datos.get("teniaPadre") === "si" ? { padre_id: padre || null } : {}),
+  };
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
@@ -60,13 +70,13 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
       .eq("id", id)
       .is("cliente_id", null)
       .select("id");
-    if (error) return { error: error.code === "CT001" ? "Ya existe una categoría con ese nombre." : "No se pudo guardar la categoría." };
+    if (error) return { error: mensajeGuardado(error.code, "No se pudo guardar la categoría.") };
     if (data.length === 0) return { error: "No se encontró la categoría." };
   } else {
     const { error } = await supabase
       .from("categoria")
       .insert({ despacho_id: yo.despacho_id, nombre, deducible_default: deducible, ...extra });
-    if (error) return { error: error.code === "CT001" ? "Ya existe una categoría con ese nombre." : "No se pudo crear la categoría." };
+    if (error) return { error: mensajeGuardado(error.code, "No se pudo crear la categoría.") };
   }
 
   await anotarAccion(supabase, "cambio_categoria", { nombre, cambio: id ? "editada" : "creada" });

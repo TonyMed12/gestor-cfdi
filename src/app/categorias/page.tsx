@@ -9,6 +9,7 @@ import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getPerfil } from "@/lib/datos";
+import { enArbol } from "@/lib/categorias-en-arbol";
 import { BorrarCategoria } from "./BorrarCategoria";
 import { FormCategoria } from "./FormCategoria";
 
@@ -18,6 +19,7 @@ export default async function CategoriasPage() {
   const perfil = await getPerfil();
   const categorias = await getCategorias();
   const puedeEditar = perfil?.rol === "administrador" || perfil?.rol === "contador";
+  const ordenadas = enArbol(categorias);
 
   return (
     <AppShell active="/categorias">
@@ -32,7 +34,7 @@ export default async function CategoriasPage() {
           titulo="Agregar categoría"
           descripcion="Estará disponible de inmediato para clasificar claves, reglas y facturas."
         >
-          <FormCategoria />
+          <FormCategoria todas={categorias} />
         </Tarjeta>
       ) : (
         <Aviso tono="info" titulo="Solo consulta">
@@ -66,13 +68,13 @@ export default async function CategoriasPage() {
               </tr>
             </thead>
             <tbody>
-              {[...categorias].sort((a, b) => (a.grupo ?? "~").localeCompare(b.grupo ?? "~", "es") || a.nombre.localeCompare(b.nombre, "es")).map((c) => (
+              {ordenadas.map((c) => (
                 <Fila key={c.id}>
-                  <Td className="font-semibold">
+                  <Td className={c.padreId ? "pl-10" : "font-semibold"}>
                     {puedeEditar ? (
                       <details className="group">
                         <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                          <span>{c.nombre}</span>
+                          <span>{c.padreId && <span aria-hidden="true">↳ </span>}{c.nombre}{c.padreId && <span className="sr-only"> (subcategoría)</span>}</span>
                           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-soft-text">
                             <IconoLapiz size={14} />
                             <span className="group-open:hidden">Editar</span>
@@ -81,14 +83,14 @@ export default async function CategoriasPage() {
                           </span>
                         </summary>
                         <div className="mt-2 mb-1 rounded-card border border-border bg-surface-muted p-4 font-normal">
-                          <FormCategoria categoria={c} />
+                          <FormCategoria categoria={c} todas={categorias} />
                           <div className="mt-3">
                             <BorrarCategoria id={c.id} nombre={c.nombre} destinos={categorias} />
                           </div>
                         </div>
                       </details>
                     ) : (
-                      c.nombre
+                      <>{c.padreId && "↳ "}{c.nombre}</>
                     )}
                   </Td>
                   <Td className="align-top">

@@ -1,5 +1,6 @@
 // Lectura de las reglas propias del despacho (supabase/65). Sin ese script solo aplican las de fábrica.
 import { armarReglas, type ReglaPropia, type ReglasPropias, type TipoDeRegla } from "./clasificacion/propias";
+import { getTablasDeFabrica } from "./reglas-de-fabrica-datos";
 import { supabaseServidor } from "./supabase-servidor";
 
 export type ReglaGuardada = ReglaPropia & { id: string; activa: boolean };
@@ -27,5 +28,6 @@ export async function getReglasPropias(): Promise<ReglasPropias> {
   const [guardadas, supabase] = await Promise.all([getReglasGuardadas(), supabaseServidor()]);
   // Sin el script 66 la consulta falla y ninguna regla por emisor cuenta como aprendida.
   const { data } = await supabase.from("regla_emisor").select("rfc").eq("origen", "aprendida");
-  return { ...armarReglas(guardadas.filter((r) => r.activa)), aprendidos: new Set(data?.map((r) => r.rfc as string)) };
+  const fabrica = await getTablasDeFabrica(supabase);
+  return { ...armarReglas(guardadas.filter((r) => r.activa)), ...fabrica, aprendidos: new Set(data?.map((r) => r.rfc as string)) };
 }

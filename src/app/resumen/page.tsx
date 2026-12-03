@@ -171,6 +171,7 @@ export default async function ResumenPage({
     { etiqueta: "Gastos deducibles", valor: totales.gastosDeducibles, nota: "Por la factura o su categoría" },
     { etiqueta: "IVA trasladado", valor: totales.ivaTrasladado, nota: "Cobrado en los ingresos" },
     { etiqueta: "IVA acreditable", valor: totales.ivaAcreditable, nota: "16 % u 8 % de gastos deducibles" },
+    ...(totales.ivaPendiente ? [{ etiqueta: "IVA pendiente", valor: totales.ivaPendiente, nota: "PPD sin complemento de pago" }] : []),
     { etiqueta: "Retenciones a favor", valor: totales.retencionesAFavor, nota: "Le retuvieron al cliente" },
     { etiqueta: "Retenciones por enterar", valor: totales.retencionesPorEnterar, nota: "Retuvo el cliente" },
   ];

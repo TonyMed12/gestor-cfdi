@@ -10,13 +10,18 @@ import { getReglasGuardadas } from "@/lib/reglas-propias-datos";
 import { BotonBorrarRegla, FormRegla } from "./FormRegla";
 import { ReglasPropias } from "./ReglasPropias";
 import { ReglasAprendidas } from "./ReglasAprendidas";
+import { ReglasDeFabrica } from "./ReglasDeFabrica";
+import { leerReglasDeFabrica } from "@/lib/reglas-de-fabrica-datos";
+import { supabaseServidor } from "@/lib/supabase-servidor";
 import { EmisoresConocidos } from "./EmisoresConocidos";
 import { getEmisoresConocidos } from "@/lib/emisores-conocidos-datos";
 import { getHistorialDeReglas } from "@/lib/reglas-aprendidas-datos";
 
 export const metadata = { title: `Reglas · ${NOMBRE_APP}` };
 
-export default async function ReglasPage() {
+export default async function ReglasPage({ searchParams }: { searchParams: Promise<{ fabrica?: string }> }) {
+  const buscar = ((await searchParams).fabrica ?? "").trim().slice(0, 60);
+  const fabrica = await leerReglasDeFabrica(await supabaseServidor());
   const perfil = await getPerfil();
   const [reglas, categorias, propias, historial, conocidos] = await Promise.all([
     getReglasEmisor(), getCategorias(), getReglasGuardadas(), getHistorialDeReglas(), getEmisoresConocidos(),
@@ -28,7 +33,7 @@ export default async function ReglasPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Reglas de clasificación"
-        descripcion="Por emisor: para un proveedor o cliente cuyas facturas pertenecen siempre a la misma categoría: al registrar su RFC una vez, sus facturas se clasifican automáticamente."
+        descripcion="Reglas por emisor, emisores conocidos, reglas por palabras o por clave y reglas que trae el sistema: deciden la categoría que se propone en cada concepto."
       />
 
       <Aviso tono="info" titulo="Cómo se aplica una regla">
@@ -92,6 +97,8 @@ export default async function ReglasPage() {
       <EmisoresConocidos emisores={conocidos} opciones={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} puedeEditar={puedeEditar} />
 
       <ReglasPropias reglas={propias} opciones={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} puedeEditar={puedeEditar} />
+
+      {fabrica && <ReglasDeFabrica reglas={fabrica} buscar={buscar} puedeEditar={puedeEditar} />}
     </AppShell>
   );
 }

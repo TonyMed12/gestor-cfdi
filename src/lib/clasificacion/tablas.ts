@@ -13,19 +13,20 @@ const NIVELES = [
 ] as const;
 
 // `propios`: prefijos del despacho (CL-11), que reemplazan al de fábrica del mismo largo.
-export function prefijoDeClave(clave: string, propios?: Record<string, string>) {
+export function prefijoDeClave(clave: string, propios?: Record<string, string>, deFabrica: Record<string, string | null> = PREFIJOS) {
   for (const nivel of NIVELES) {
     const prefijo = clave.slice(0, nivel.digitos);
     const propio = propios && Object.hasOwn(propios, prefijo);
-    if (!propio && !Object.hasOwn(PREFIJOS, prefijo)) continue;
-    const categoria = propio ? propios[prefijo] : PREFIJOS[prefijo];
+    if (!propio && !Object.hasOwn(deFabrica, prefijo)) continue;
+    const categoria = propio ? propios[prefijo] : deFabrica[prefijo];
     return categoria ? { ...nivel, prefijo, categoria } : null;
   }
   return null;
 }
 
-export const categoriaSugeridaDeClave = (clave: string, propios?: Record<string, string>): string | null =>
-  prefijoDeClave(clave, propios)?.categoria ?? null;
+export const categoriaSugeridaDeClave = (
+  clave: string, propios?: Record<string, string>, deFabrica?: Record<string, string | null>,
+): string | null => prefijoDeClave(clave, propios, deFabrica)?.categoria ?? null;
 
 // Categorías de ingreso de la lista inicial (10-categorias-iniciales.sql). Las demás son de gasto.
 // Una factura emitida es un ingreso del cliente y una recibida es un gasto (salvo la nómina, ver naturaleza.ts),

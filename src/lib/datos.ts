@@ -14,6 +14,7 @@ import { categoriaHeredada } from "./clasificacion/herencia";
 import { clasificarConcepto } from "./clasificacion/motor";
 import type { ReglasPropias } from "./clasificacion/propias";
 import { getReglasPropias } from "./reglas-propias-datos";
+import { getPpdPendientes } from "./ppd-pendientes-datos";
 import { seClasifica } from "./clasificacion/naturaleza";
 import type { Herencia } from "./clasificacion/tipos";
 import { criterioParaLaBase, faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
@@ -501,7 +502,7 @@ export async function getFacturasPorRevisar(
     const elegidas = f.concepto.map((c) =>
       clasificarConcepto({
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, usoCfdi: f.uso_cfdi, tipoComprobante: f.tipo_comprobante,
-        manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id), reglas: propias,
+        manual: porClave.get(c.clave_prod_serv), deEmisor, base: (propias.base ?? REGLAS_BASE)[c.clave_prod_serv], heredada: herencias.get(f.id), reglas: propias,
       }),
     );
     // Los pagos y traslados no se clasifican: no les falta categoría.
@@ -720,6 +721,7 @@ export async function getPeriodosCliente(clienteId: string): Promise<PeriodoClie
 
 type FilaFacturaResumen = {
   forma_pago: string | null; uso_cfdi: string;
+  metodo_pago?: string | null;
   id: string;
   tipo_comprobante: string;
   relacion: "emitida" | "recibida";
@@ -787,7 +789,7 @@ export async function getResumenPeriodo(
   const leerFacturas = (categoria: string) => supabase
     .from("factura")
     .select(
-      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
+      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, metodo_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
     )
     .eq("periodo_id", periodo.id)
     .order("emitido_en");
@@ -803,9 +805,13 @@ export async function getResumenPeriodo(
   // CL-14: sin el script 67 la columna no existe y la consulta no devuelve nada.
   const { data: delCliente } = await supabase.from("clientes").select("regimen_fiscal").eq("id", clienteId).maybeSingle();
   const regimen = porReglas ? (delCliente?.regimen_fiscal as string | null | undefined) : undefined;
+  const sinComplemento = porReglas
+    ? await getPpdPendientes(supabase, clienteId, filas, periodo.estado === "cerrado" ? periodo.cerrado_en : null)
+    : new Set<string>();
 
   const facturas: FacturaExportable[] = filas.map((f) => ({
     id: f.id,
+    ivaPendiente: sinComplemento.has(f.id),
     uuid: f.uuid_fiscal,
     fecha: f.emitido_en,
     rfcEmisor: f.rfc_emisor,
@@ -1009,7 +1015,7 @@ function conCategoria(
       formaPago: factura.formaPago,
       totalEnPesos: factura.moneda === "MXN" ? Number(factura.total) : undefined,
       limiteEfectivo,
-      base: REGLAS_BASE[c.claveProdServ],
+      base: (propias.base ?? REGLAS_BASE)[c.claveProdServ],
       heredada,
       reglas: propias,
     });
@@ -1072,6 +1078,7 @@ export async function getFacturaPorId(id: string): Promise<Factura | undefined> 
 export type Categoria = {
   id: string; nombre: string; deducibleDefault: boolean;
   grupo?: string | null; porcentajeDeducible?: number | null; esInversion?: boolean; // supabase/63
+  padreId?: string | null; // supabase/68
 };
 
 // Categorías del despacho (no las de un cliente en particular).
@@ -1083,17 +1090,19 @@ export async function getCategorias(clienteId?: string): Promise<Categoria[]> {
     .select(columnas)
     .or(clienteId ? `cliente_id.is.null,cliente_id.eq.${clienteId}` : "cliente_id.is.null")
     .order("nombre");
-  let respuesta = await leer("id, nombre, deducible_default, grupo, porcentaje_deducible, es_inversion");
-  // Sin el script 63 esas columnas no existen todavía.
+  let respuesta = await leer("id, nombre, deducible_default, grupo, porcentaje_deducible, es_inversion, padre_id");
+  // Sin los scripts 63 y 68 esas columnas no existen todavía.
+  if (respuesta.error?.code === "42703") respuesta = await leer("id, nombre, deducible_default, grupo, porcentaje_deducible, es_inversion");
   if (respuesta.error?.code === "42703") respuesta = await leer("id, nombre, deducible_default");
   const { data, error } = respuesta;
   if (error) throw new Error(`No se pudieron leer las categorías: ${error.message}`);
   return (data as unknown as {
     id: string; nombre: string; deducible_default: boolean;
-    grupo?: string | null; porcentaje_deducible?: string | number | null; es_inversion?: boolean;
+    grupo?: string | null; porcentaje_deducible?: string | number | null; es_inversion?: boolean; padre_id?: string | null;
   }[]).map((c) => ({
     id: c.id, nombre: c.nombre, deducibleDefault: c.deducible_default, grupo: c.grupo,
     porcentajeDeducible: c.porcentaje_deducible == null ? null : Number(c.porcentaje_deducible), esInversion: c.es_inversion,
+    padreId: c.padre_id,
   }));
 }
 
@@ -1162,7 +1171,7 @@ export async function getClavesEnUso(paginaPedida = 1): Promise<{ claves: ClaveE
     ]),
   );
 
-  const { prefijos: prefijosPropios } = await getReglasPropias();
+  const propias = await getReglasPropias();
   const lista = claves.map((clave): ClaveEnUso => {
     const { emitidas, recibidas, pendientes, aprobadas } =
       conteo.get(clave) ?? { emitidas: 0, recibidas: 0, pendientes: 0, aprobadas: 0 };
@@ -1171,7 +1180,7 @@ export async function getClavesEnUso(paginaPedida = 1): Promise<{ claves: ClaveE
     const sugerida =
       emitidas > 0 && recibidas === 0
         ? categoriaDeIngresoDeClave(clave)
-        : (REGLAS_BASE[clave] ?? categoriaSugeridaDeClave(clave, prefijosPropios));
+        : ((propias.base ?? REGLAS_BASE)[clave] ?? categoriaSugeridaDeClave(clave, propias.prefijos, propias.tabla));
     const sugeridaId = sugerida ? (idPorNombre.get(sugerida) ?? null) : null;
 
     // La categoría asignada a mano solo aplica a las facturas de su lado (ingreso o gasto).

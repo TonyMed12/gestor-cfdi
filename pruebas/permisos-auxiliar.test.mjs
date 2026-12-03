@@ -100,6 +100,8 @@ const PROHIBIDAS = {
   "ignorar una sugerencia de regla": `insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${D.despacho}', 'XEXX010101000', '${D.categoria}', 'ignorada')`,
   "agregar un emisor conocido": `insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${D.despacho}', 'XEXX010101000', 'X', '${D.categoria}')`,
   "capturar el régimen de un cliente": `update public.clientes set regimen_fiscal = '605' where id = '${D.cliente}'`,
+  "apagar una regla de fábrica": `insert into public.regla_base_apagada (despacho_id, regla_id) select '${D.despacho}', min(id) from public.regla_base`,
+  "cambiar una regla de fábrica": `update public.regla_base set categoria = 'X'`,
   "crear una regla propia": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${D.despacho}', 'palabra', '{otra}', '${D.categoria}')`,
   "cambiar una regla propia": `update public.regla_clasificacion set activa = false where despacho_id = '${D.despacho}'`,
   "borrar una regla propia": `delete from public.regla_clasificacion where despacho_id = '${D.despacho}'`,
@@ -186,6 +188,7 @@ const ACCIONES = {
     probarReglaPropia: "decisor", guardarReglaPropia: "decisor", cambiarReglaPropia: "decisor", // B-18
     decidirSugerencia: "decisor", confirmarReglaAprendida: "decisor", // B-19
     guardarEmisorConocido: "decisor", eliminarEmisorConocido: "decisor", // B-20
+    cambiarReglaDeFabrica: "decisor", // B-18
   },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
