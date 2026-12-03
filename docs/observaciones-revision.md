@@ -155,6 +155,33 @@ Niveles de automatización:
 | C-12 | Resultado de rechazar (`RevisionClient.tsx`) y «Excluidas del resumen» (`src/app/resumen/page.tsx`) | El motivo sale con doble punto («…flujo..») y, en el resumen, la frase «Excluida del resumen: motivo» aparece repetida | Quitar el punto sobrante y mostrar el motivo una sola vez | El motivo aparece una vez y sin puntuación duplicada |
 | C-13 | Aprobar y rechazar (`RevisionClient.tsx`) | **Probado en pantalla con 3 facturas de Prueba 1:** aprobar (con diálogo), corregir y aprobar (con regla ofrecida y creada), y rechazar (con motivo y diálogo) funcionan; el resumen de octubre dio gastos 4,800, deducibles 4,000 e IVA acreditable 640, como se esperaba. El atajo `R` no abrió el motivo en la prueba automática; falta probar los atajos con teclado real | Probar `A`, `C`, `R`, `N` y `?` con teclado físico | Cada atajo hace lo indicado y no actúa dentro de campos de texto |
 
+| C-14 | Pantalla de revisión de una factura aprobada (`src/app/revision/[facturaId]/RevisionClient.tsx`) | Con el periodo ya cerrado, la factura solo dice «Clasificación aprobada… ya cuenta en el resumen de octubre 2026». No avisa que el periodo está **cerrado** ni cómo cambiarla (el diálogo de cierre promete que cambiarla «pedirá un motivo», pero no aparece ninguna acción para hacerlo) | Mostrar «Periodo cerrado el 2 dic 2026» en la factura y ofrecer «Cambiar con motivo» solo a administrador y contador, con el campo de motivo obligatorio (mínimo 5 caracteres), como exige el script 22 | La factura de un periodo cerrado muestra el candado y la acción de cambio con motivo; sin motivo no se guarda; el cambio queda en la bitácora |
+| C-15 | Bitácora y cierre (`src/lib/bitacora-texto.ts`, acción `cerro_periodo`) | La bitácora dice «Octubre 2026 de Prueba 1 · 3 facturas», pero el cierre dice que el resumen quedó fijo con **2** facturas incluidas (la tercera está excluida) | Escribir «2 incluidas y 1 excluida» (o el desglose) en el detalle del cierre y de la exportación | El número de facturas de la bitácora coincide con el del resumen cerrado |
+| C-16 | Filtro «Acción» de la bitácora (`src/app/bitacora/page.tsx`) | Aparece «Corrigió o rechazó» en el filtro, aunque los registros ya dicen «Corrigió la clasificación» y «Rechazó una factura» | Separar el filtro en «Corrigió la clasificación» y «Rechazó una factura» (y que «Confirmación automática» no caiga ahí) | Cada opción del filtro coincide con el texto de los registros que devuelve |
+
+---
+
+## 3.1 Avance del recorrido en pantalla (2 de diciembre, con Supabase real)
+
+| Paso | Estado | Qué se comprobó |
+|---|---|---|
+| Tablero | Probado | Saludo, cifras con color, etapas, alertas; observaciones O-03, O-04, O-05 |
+| Usuarios | Probado | Lista, menú de acciones, restablecer contraseña y cambiar rol (por el dueño), asignación de clientes |
+| Clientes y ficha | Probado | Lista, ficha, archivos con error (C-04) |
+| Subida de archivos | Probado | 3 XML a Prueba 1, leídos y guardados (C-06) |
+| Bandeja de revisión y revisión | Probado | Aprobar, corregir (con regla), rechazar (C-07 a C-13) |
+| Resumen del periodo | Probado | Cifras correctas contra el cálculo a mano; estimación de IVA |
+| Cierre del periodo | Probado | Asistente de 4 pasos (consulta al SAT, pendientes, copia opcional, cierre); octubre de Prueba 1 quedó **Cerrado** (C-14, C-15) |
+| Bitácora | Probado | Filtros y registros de subida, aprobación, corrección, regla, rechazo, cierre y exportación (C-15, C-16) |
+| Exportar | Parcial | Hay un registro de exportación a PDF hecho por el dueño; falta revisar el contenido y probar Excel y CSV |
+| Bandeja de entrada y «sin cliente» (T4) | Pendiente | Asignar y descartar un archivo |
+| Configuración (T5 y T7) | Pendiente | Interruptor de confianza y carga de la lista 69-B |
+| Categorías (T16) | Pendiente | Editar y borrar |
+| Roles auxiliar y cliente | Pendiente | Que cada uno vea solo lo suyo |
+| Enlace del cliente y portal | Pendiente | Generar enlace, subir con contraseña |
+| Verificación en dos pasos | Pendiente | Alta y reto con una cuenta real (requiere TOTP activo en Supabase) |
+| Atajos de teclado | Pendiente | Probar con teclado físico |
+
 ---
 
 ## 4. Prompt para aplicar todo al final

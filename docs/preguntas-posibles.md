@@ -183,4 +183,13 @@ Se pide un motivo (hasta 200 caracteres). La factura sale de la clasificación y
 **¿Qué pasa al corregir una categoría?**
 Se guarda el cambio con quién, cuándo y de qué a qué, y se ofrece crear una regla para ese emisor; la regla solo se crea si el contador la acepta.
 
+**¿Cómo se cierra un periodo?**
+Con un asistente de cuatro pasos: consultar al SAT las facturas del mes, comprobar que no queden pendientes, guardar una copia opcional del resumen y cerrar. Al cerrar, el resumen queda fijo y el periodo no se puede reabrir; cualquier cambio posterior a una factura exige un motivo que queda en la bitácora.
+
+**¿Se puede cerrar un periodo con facturas pendientes?**
+No: todas deben estar aprobadas o rechazadas, y ninguna por confirmar.
+
+**¿Qué se anota en la bitácora?**
+Cada subida, aprobación, corrección (con cuántos conceptos), rechazo (con su motivo), regla creada o borrada, consulta al SAT, exportación, cierre de periodo, cambio de rol, restablecimiento de contraseña y más. Se puede filtrar por persona, acción, cliente, fechas y texto, y exportar a CSV.
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->
