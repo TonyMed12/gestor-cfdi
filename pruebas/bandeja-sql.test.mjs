@@ -31,7 +31,8 @@ const CATEGORIAS = [
 ];
 const claveBase = Object.keys(REGLAS_BASE)[0];
 // Con regla base, con sugerencia por división, sin nada, y dos con categoría asignada a mano (una de ingreso).
-const CLAVES = [claveBase, "43211500", "11111111", "84111506", "95111500"];
+// Y dos que dependen de la jerarquía: una clase con sugerencia propia (801416) y una familia sin ella (841317).
+const CLAVES = [claveBase, "43211500", "11111111", "84111506", "95111500", "80141699", "84131799"];
 const MANUAL = { "84111506": CATEGORIAS[0], "95111500": CATEGORIAS[2] };
 
 // Datos repetibles: el mismo generador siempre.
@@ -81,7 +82,8 @@ async function preparar() {
     await db.exec(readFileSync(join(dir, f), "utf8"));
   }
   // Se pueden repetir: la bandeja y las alertas quedan como en el último.
-  for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas"]) {
+  for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas",
+    "60-prefijos-de-clave"]) {
     await db.exec(readFileSync(join(dir, `${f}.sql`), "utf8"));
   }
   FACTURAS = generar();

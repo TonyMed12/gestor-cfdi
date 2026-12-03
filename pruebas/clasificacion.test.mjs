@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { categoriaDeIngresoDeClave, elegirCategoria } from "../src/lib/categorias-por-defecto.ts";
 
 test("en recibidas se respeta el orden: a mano, emisor, regla base y división", () => {
-  const base = { clave: "80141629", relacion: "recibida" };
+  const base = { clave: "80101501", relacion: "recibida" };
   assert.deepEqual(
     elegirCategoria({ ...base, manual: "Compras de mercancía o insumos", deEmisor: "Seguros", base: "Gastos de oficina y papelería" }),
     { categoria: "Compras de mercancía o insumos", origen: "regla" },

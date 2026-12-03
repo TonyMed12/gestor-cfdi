@@ -74,8 +74,8 @@ test("las facturas excluidas del resumen y su motivo coinciden, y la cuenta cuad
   assert.deepEqual(r.ajusteNoDesglosado, esperado.ajusteNoDesglosado);
 });
 
-test("la clasificación usada es la esperada (A1, A2): sin la clave asignada a mano, la renta caería en honorarios", () => {
-  assert.equal(categoriaSugeridaDeClave("80131502"), "Honorarios y servicios profesionales");
+test("la clasificación usada es la esperada (A1, A2): la clave asignada a mano gana a la sugerencia por la clase de arrendamiento", () => {
+  assert.equal(categoriaSugeridaDeClave("80131502"), "Renta de local o equipo");
   const renta = facturasDelConjunto().find((f) => f.id === "04-renta-persona-fisica.xml");
   assert.equal(renta.conceptos[0].categoria, "Renta de local o equipo");
 });

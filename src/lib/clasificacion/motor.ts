@@ -2,27 +2,28 @@
 // Decide la primera capa que aplica, de la más específica a la más general, y compara con las demás.
 // Capas que faltan por construir: 3 (clave y palabra), 5 (uso del CFDI) y 7 (palabra sola).
 import { naturaleza, type Lado } from "./naturaleza.ts";
-import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, categoriaSugeridaDeClave, esCategoriaDeIngreso } from "./tablas.ts";
+import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
 import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
 
 const CONFIANZA_DECENTE = 65; // desde aquí, una categoría distinta vuelve dudoso el resultado
 
-type Candidata = { categoria: string; capa: Capa; origen: OrigenMotor; confianza: number; motivo: string };
+type Candidata = { categoria: string; capa: Capa; origen: OrigenMotor; confianza: number; motivo: string; nivel?: string };
 
 // En cada capa solo cuenta una categoría del lado correcto (ingreso o gasto).
 function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
   const lista: Candidata[] = [];
-  const probar = (categoria: string | null | undefined, capa: Capa, origen: OrigenMotor, confianza: number, motivo: string) => {
-    if (categoria && esCategoriaDeIngreso(categoria) === (lado === "ingreso")) lista.push({ categoria, capa, origen, confianza, motivo });
+  const probar = (categoria: string | null | undefined, capa: Capa, origen: OrigenMotor, confianza: number, motivo: string, nivel?: string) => {
+    if (categoria && esCategoriaDeIngreso(categoria) === (lado === "ingreso")) lista.push({ categoria, capa, origen, confianza, motivo, nivel });
   };
   probar(e.manual, 1, "mano", 100, `Clave ${e.clave}: asignada a mano`);
   probar(e.deEmisor, 2, "emisor", 95, "Regla por emisor");
   probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`);
-  const segmento = e.clave.slice(0, 2);
-  probar(
-    lado === "ingreso" ? categoriaDeIngresoDeClave(e.clave) : categoriaSugeridaDeClave(e.clave),
-    6, "prefijo", 50, `Segmento ${segmento} de la clave ${e.clave}`,
-  );
+  if (lado === "ingreso") {
+    probar(categoriaDeIngresoDeClave(e.clave), 6, "prefijo", 50, `Segmento ${e.clave.slice(0, 2)} de la clave ${e.clave}`, "el segmento");
+  } else {
+    const p = prefijoDeClave(e.clave);
+    if (p) probar(p.categoria, 6, "prefijo", p.confianza, `${p.nombre} ${p.prefijo} de la clave ${e.clave}`, p.articulo);
+  }
   return lista;
 }
 
@@ -65,13 +66,14 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
   const distintas = resto.filter((c) => c.categoria !== primera.categoria);
   // Una decisión del contador (capas 1 y 2) nunca es dudosa. Las demás suben de confianza si otra capa coincide.
   const delContador = primera.capa <= 2;
-  const coincide = !delContador && resto.some((c) => c.categoria === primera.categoria);
+  const igual = delContador ? undefined : resto.find((c) => c.categoria === primera.categoria);
+  const coincide = Boolean(igual);
   return {
     categoria: primera.categoria,
     capa: primera.capa,
     origen: primera.origen,
     confianza: coincide ? Math.min(99, primera.confianza + 5) : primera.confianza,
-    motivo: coincide ? `${primera.motivo}; el segmento coincide` : primera.motivo,
+    motivo: igual ? `${primera.motivo}; ${igual.nivel ?? "otra regla"} coincide` : primera.motivo,
     dudoso: !delContador && distintas.some((c) => c.confianza >= CONFIANZA_DECENTE),
     alternativas: distintas.map(({ categoria, capa, motivo }) => ({ categoria, capa, motivo })),
     deducible: deducibilidad(primera.categoria, n.lado),

@@ -4,10 +4,10 @@ import type { EntradaConcepto, ResultadoClasificacion } from "./clasificacion/ti
 import type { OrigenClasificacion } from "./types";
 
 export {
-  CATEGORIA_POR_DIVISION,
   CATEGORIAS_DE_INGRESO,
   categoriaDeIngresoDeClave,
   categoriaSugeridaDeClave,
+  PREFIJOS,
   esCategoriaDeIngreso,
 } from "./clasificacion/tablas.ts";
 

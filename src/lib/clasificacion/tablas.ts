@@ -1,30 +1,28 @@
 // Datos de partida del motor de clasificación (docs/clasificacion-por-reglas.md). Sin dependencias.
 
-// Sugerencia de categoría por división del catálogo SAT (los dos primeros dígitos de la clave).
-// Se usa cuando el despacho no ha asignado la clave a mano. Si el contador cambia la clave,
-// su elección se guarda en clave_categoria y gana sobre esta tabla.
-// Los nombres deben coincidir con la lista inicial (10-categorias-iniciales.sql).
-// Las divisiones que no aparecen aquí quedan sin sugerencia: el contador las asigna a mano.
-// Todas son categorías de gasto: solo se usan en facturas recibidas.
-export const CATEGORIA_POR_DIVISION: Record<string, string> = {
-  "15": "Combustible, viáticos y transporte",     // combustibles y lubricantes
-  "78": "Combustible, viáticos y transporte",     // transporte y almacenamiento
-  "90": "Combustible, viáticos y transporte",     // viajes, hospedaje y comidas
-  "43": "Equipo de cómputo y software",           // tecnología y equipo de cómputo
-  "44": "Gastos de oficina y papelería",          // oficina y papelería
-  "72": "Mantenimiento y reparaciones",           // servicios de construcción y mantenimiento
-  "80": "Honorarios y servicios profesionales",   // consultoría y servicios de gestión
-  "81": "Honorarios y servicios profesionales",   // ingeniería y servicios técnicos
-  "82": "Publicidad y marketing",                 // publicidad y diseño
-  "30": "Compras de mercancía o insumos",         // materiales y componentes
-  "31": "Compras de mercancía o insumos",
-  "32": "Compras de mercancía o insumos",
-  "50": "Compras de mercancía o insumos",         // alimentos
-  "51": "Compras de mercancía o insumos",         // medicamentos
-};
+import { PREFIJOS } from "./prefijos.ts";
 
-export const categoriaSugeridaDeClave = (clave: string): string | null =>
-  CATEGORIA_POR_DIVISION[clave.slice(0, 2)] ?? null;
+export { PREFIJOS };
+
+// Sugerencia de categoría por la jerarquía de la clave del SAT (CL-02): clase (6 dígitos), familia (4) y segmento (2).
+// Gana el prefijo más largo, aunque diga «sin sugerencia». Todas son categorías de gasto: solo se usan en gastos.
+const NIVELES = [
+  { digitos: 6, nombre: "Clase", articulo: "la clase", confianza: 70 },
+  { digitos: 4, nombre: "Familia", articulo: "la familia", confianza: 60 },
+  { digitos: 2, nombre: "Segmento", articulo: "el segmento", confianza: 50 },
+] as const;
+
+export function prefijoDeClave(clave: string) {
+  for (const nivel of NIVELES) {
+    const prefijo = clave.slice(0, nivel.digitos);
+    if (!Object.hasOwn(PREFIJOS, prefijo)) continue;
+    const categoria = PREFIJOS[prefijo];
+    return categoria ? { ...nivel, prefijo, categoria } : null;
+  }
+  return null;
+}
+
+export const categoriaSugeridaDeClave = (clave: string): string | null => prefijoDeClave(clave)?.categoria ?? null;
 
 // Categorías de ingreso de la lista inicial (10-categorias-iniciales.sql). Las demás son de gasto.
 // Una factura emitida es un ingreso del cliente y una recibida es un gasto (salvo la nómina, ver naturaleza.ts),

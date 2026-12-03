@@ -14,24 +14,24 @@ const factura = (cambios) => ({
 });
 
 test("contrato: el resultado trae categoría, capa, origen, confianza, motivo, dudoso, alternativas, deducible y alertas", () => {
-  const r = clasificarConcepto({ clave: "80141629", relacion: "recibida", base: "Publicidad y marketing" });
+  const r = clasificarConcepto({ clave: "80101501", relacion: "recibida", base: "Publicidad y marketing" });
   assert.deepEqual(
     { categoria: r.categoria, capa: r.capa, origen: r.origen, confianza: r.confianza, dudoso: r.dudoso, alertas: r.alertas },
     { categoria: "Publicidad y marketing", capa: 4, origen: "base", confianza: 85, dudoso: false, alertas: [] },
   );
-  assert.match(r.motivo, /80141629.*regla base/);
+  assert.match(r.motivo, /80101501.*regla base/);
   assert.deepEqual(r.alternativas.map((a) => [a.categoria, a.capa]), [["Honorarios y servicios profesionales", 6]]);
   assert.equal(r.deducible.porcentaje, 100);
 });
 
 test("dos capas que coinciden suben la confianza", () => {
-  const r = clasificarConcepto({ clave: "80141629", relacion: "recibida", base: "Honorarios y servicios profesionales" });
+  const r = clasificarConcepto({ clave: "80101501", relacion: "recibida", base: "Honorarios y servicios profesionales" });
   assert.equal(r.confianza, 90);
   assert.match(r.motivo, /coincide/);
 });
 
 test("aceptación: la regla del contador gana sobre la clave, con confianza alta y sin dudoso", () => {
-  const r = clasificarConcepto({ clave: "80141629", relacion: "recibida", deEmisor: "Seguros", base: "Publicidad y marketing" });
+  const r = clasificarConcepto({ clave: "80101501", relacion: "recibida", deEmisor: "Seguros", base: "Publicidad y marketing" });
   assert.deepEqual([r.categoria, r.confianza >= 85, r.dudoso], ["Seguros", true, false]);
 });
 
@@ -69,7 +69,7 @@ test("aceptación: un egreso con relacionado hereda su categoría y resta", () =
 
 test("un egreso sin relacionado se clasifica como factura normal, con alerta", () => {
   assert.equal(categoriaHeredada([{ importe: 10 }], "UUID-1"), undefined);
-  const r = clasificarConcepto({ clave: "80141629", relacion: "recibida", tipoComprobante: "E" });
+  const r = clasificarConcepto({ clave: "80101501", relacion: "recibida", tipoComprobante: "E" });
   assert.equal(r.categoria, "Honorarios y servicios profesionales");
   assert.equal(r.alertas.length, 1);
 });

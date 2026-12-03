@@ -1,13 +1,15 @@
 // T19 y T17: lo que la aplicación manda a las funciones de supabase/51 para que la base ordene, pagine y cuente con los
 // mismos criterios que el resto del código. Se usa también en pruebas/bandeja-sql.test.mjs.
 import { CRITERIO_ANOMALIAS } from "./anomalias.ts";
-import { CATEGORIAS_DE_INGRESO, CATEGORIA_POR_DIVISION } from "./categorias-por-defecto.ts";
+import { CATEGORIAS_DE_INGRESO, PREFIJOS } from "./categorias-por-defecto.ts";
 import type { FiltrosBandeja } from "./filtros.ts";
 import { REGLAS_BASE } from "./reglas-base-claves.ts";
 
 export const reglasParaLaBase = () => ({
   ingreso: [...CATEGORIAS_DE_INGRESO],
-  divisiones: Object.keys(CATEGORIA_POR_DIVISION),
+  // prefijos: supabase/60. divisiones: lo que entiende la función anterior a ese script (solo los segmentos).
+  prefijos: PREFIJOS,
+  divisiones: Object.keys(PREFIJOS).filter((p) => p.length === 2 && PREFIJOS[p]),
   base: REGLAS_BASE,
 });
 
