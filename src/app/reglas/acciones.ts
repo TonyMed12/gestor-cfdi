@@ -9,7 +9,7 @@ const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 async function personaDecisora() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
 
   const { data: yo } = await supabase
     .from("usuario")
@@ -29,14 +29,14 @@ export async function guardarReglaEmisor(
 ): Promise<{ error?: string }> {
   const limpio = rfc.trim().toUpperCase();
   if (!RFC_VALIDO.test(limpio)) return { error: "El RFC no tiene un formato válido." };
-  if (!categoriaId) return { error: "Elige una categoría." };
+  if (!categoriaId) return { error: "Falta elegir una categoría." };
 
   const yo = await personaDecisora();
   if ("error" in yo) return { error: yo.error };
   // H3: la regla aplica a todos los clientes: su categoría debe ser del despacho, no la propia de un cliente.
   const { data: delDespacho } = await yo.supabase
     .from("categoria").select("id").eq("id", categoriaId).is("cliente_id", null).maybeSingle();
-  if (!delDespacho) return { error: "Elige una categoría del despacho (no una propia de un cliente)." };
+  if (!delDespacho) return { error: "La categoría debe ser del despacho, no propia de un cliente." };
 
   const { error } = await yo.supabase
     .from("regla_emisor")

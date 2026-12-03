@@ -14,7 +14,7 @@ export async function cerrarPeriodo(clienteId: string, mesAnio: string, motivoSi
   if (!/^[0-9a-f-]{36}$/i.test(clienteId) || !esMesAnio(mesAnio)) return { error: "Periodo no válido." };
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden cerrar un periodo." };
