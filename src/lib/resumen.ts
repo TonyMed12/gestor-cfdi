@@ -3,6 +3,7 @@
 // La extensión .ts permite correr las pruebas con node sin compilar (tsconfig: allowImportingTsExtensions).
 import { ivaAcreditable, type ImpuestoIva } from "./iva.ts";
 import { factorAPesos } from "./tipo-cambio.ts";
+import { esNominaPagada, ladoDeFactura } from "./clasificacion/naturaleza.ts";
 
 export type ImpuestoResumen = ImpuestoIva;
 export type ConceptoResumen = {
@@ -94,7 +95,8 @@ export function motivoExclusion(f: FacturaResumen): string | null {
   if (f.estadoSat === "cancelada") return "Cancelada ante el SAT";
   if (f.estadoRevision === "por_confirmar") return "Por confirmar";
   if (f.estadoRevision !== "clasificado") return "Pendiente de aprobar";
-  if (TIPOS_SIN_RESUMEN[f.tipoComprobante]) return TIPOS_SIN_RESUMEN[f.tipoComprobante];
+  // CL-04: la nómina que paga el cliente sí entra, como gasto.
+  if (TIPOS_SIN_RESUMEN[f.tipoComprobante] && !esNominaPagada(f.tipoComprobante, f.relacion)) return TIPOS_SIN_RESUMEN[f.tipoComprobante];
   if (factorAPesos(f.moneda, f.tipoCambio) === null) return `En ${f.moneda}: falta el tipo de cambio`;
   return null;
 }
@@ -122,7 +124,7 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
     const enPesos = (n: number) => Math.round(centavos(n) * factor);
     // Una nota de crédito (egreso) resta de los ingresos o de los gastos.
     const signo = f.tipoComprobante === "E" ? -1 : 1;
-    const tipo = f.relacion === "emitida" ? "Ingreso" : "Gasto";
+    const tipo = ladoDeFactura(f.tipoComprobante, f.relacion) === "ingreso" ? "Ingreso" : "Gasto";
     let desglosado = 0;
 
     for (const c of f.conceptos) {
@@ -161,7 +163,8 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
     // Tolerancia de redondeo: un centavo por concepto más uno, como al validar el XML (cfdi.ts).
     // Se compara en la moneda de la factura (convertir no crea diferencias) y la diferencia se informa en pesos.
     const diferencia = centavos(f.total) - desglosado;
-    if (Math.abs(diferencia) > f.conceptos.length + 1) {
+    // En la nómina el total es el neto pagado: las deducciones del trabajador no son un ajuste del gasto.
+    if (f.tipoComprobante !== "N" && Math.abs(diferencia) > f.conceptos.length + 1) {
       ajuste += signo * Math.round(diferencia * factor);
       conAjuste++;
     }

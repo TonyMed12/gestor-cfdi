@@ -4,6 +4,7 @@ import { detectarAnomalias, type FacturaAnalizable } from "./anomalias";
 import { criterioParaLaBase, faltaLaFuncion } from "./bandeja-parametros";
 import { getLimiteEfectivo } from "./configuracion-datos";
 import { avisoLista69b } from "./lista-69b";
+import { motivoDePrioridad } from "./prioridad";
 import { supabaseServidor } from "./supabase-servidor";
 
 export type FacturaConAlerta = { id: string; clienteId: string };
@@ -13,7 +14,8 @@ type Fila = {
   rfc_receptor: string; total: string; moneda: string; emitido_en: string; forma_pago: string | null; estado_revision: string;
 };
 
-type Alertas = { anomalias: FacturaConAlerta[]; lista69b: FacturaConAlerta[] };
+// urgentes: id → motivo de las que suben a prioridad alta (B-06). Sin el script 59 la base no las entrega.
+type Alertas = { anomalias: FacturaConAlerta[]; lista69b: FacturaConAlerta[]; urgentes?: Record<string, string> };
 
 export async function getFacturasConAlerta(): Promise<Alertas> {
   const supabase = await supabaseServidor();
@@ -43,7 +45,8 @@ export async function getFacturasConAlerta(): Promise<Alertas> {
   const pendientes = new Set(filas.filter((f) => f.estado_revision === "por_revisar").map((f) => f.id));
   const porRevisar = analizables.filter((f) => pendientes.has(f.id));
   const limite = await getLimiteEfectivo();
-  const anomalias = porRevisar.filter((f) => detectarAnomalias(f, porCliente.get(f.clienteId) ?? [], limite).length > 0);
+  const detectadas = new Map(porRevisar.map((f) => [f.id, detectarAnomalias(f, porCliente.get(f.clienteId) ?? [], limite)]));
+  const anomalias = porRevisar.filter((f) => detectadas.get(f.id)!.length > 0);
 
   // Emisores de las recibidas que están en la lista 69-B y no han aclarado su situación.
   const recibidas = porRevisar.filter((f) => f.relacion === "recibida");
@@ -58,8 +61,15 @@ export async function getFacturasConAlerta(): Promise<Alertas> {
     }
   }
   const corta = (f: FacturaAnalizable) => ({ id: f.id, clienteId: f.clienteId });
-  return {
-    anomalias: anomalias.map(corta),
-    lista69b: recibidas.filter((f) => listados.has(f.rfcEmisor.toUpperCase())).map(corta),
-  };
+  const enLista = recibidas.filter((f) => listados.has(f.rfcEmisor.toUpperCase()));
+  const idsEnLista = new Set(enLista.map((f) => f.id));
+  const urgentes: Record<string, string> = {};
+  for (const f of porRevisar) {
+    const tipos = new Set(detectadas.get(f.id)!.map((a) => a.tipo));
+    const motivo = motivoDePrioridad({
+      lista69b: idsEnLista.has(f.id), efectivo: tipos.has("efectivo"), atipico: tipos.has("monto_atipico"),
+    });
+    if (motivo) urgentes[f.id] = motivo;
+  }
+  return { anomalias: anomalias.map(corta), lista69b: enLista.map(corta), urgentes };
 }

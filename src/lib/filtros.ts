@@ -107,10 +107,10 @@ export const hayFiltros = (f: FiltrosBandeja): boolean =>
   Boolean(f.cliente || f.periodo || f.emisor || f.receptor || f.tipo || f.estadoSat || f.alerta) ||
   f.montoMin !== undefined || f.montoMax !== undefined;
 
-type Ordenable = { id: string; alta: boolean; fecha: string; total: number };
+type Ordenable = { id: string; alta: boolean; sinCategoria?: boolean; fecha: string; total: number };
 
-// Ordena la bandeja. "prioridad" (la de siempre): las de prioridad alta primero y, dentro de cada grupo, las más
-// recientes. Los demás órdenes desempatan por id para que la paginación sea estable.
+// Ordena la bandeja. "prioridad" (la de siempre): las de prioridad alta primero, después las que tienen conceptos sin
+// categoría y, dentro de cada grupo, las más recientes. Los demás órdenes desempatan por id para que la paginación sea estable.
 export function ordenarBandeja<T extends Ordenable>(filas: T[], orden: Orden): T[] {
   const porFecha = (a: T, b: T) => b.fecha.localeCompare(a.fecha) || a.id.localeCompare(b.id);
   const copia = [...filas];
@@ -119,6 +119,8 @@ export function ordenarBandeja<T extends Ordenable>(filas: T[], orden: Orden): T
     case "fecha_asc": return copia.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
     case "monto_desc": return copia.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
     case "monto_asc": return copia.sort((a, b) => a.total - b.total || a.id.localeCompare(b.id));
-    default: return copia.sort((a, b) => Number(b.alta) - Number(a.alta) || porFecha(a, b));
+    default:
+      return copia.sort((a, b) =>
+        Number(b.alta) - Number(a.alta) || Number(b.sinCategoria ?? false) - Number(a.sinCategoria ?? false) || porFecha(a, b));
   }
 }

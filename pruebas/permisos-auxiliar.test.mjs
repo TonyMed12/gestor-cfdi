@@ -245,6 +245,6 @@ test("G7: las acciones de administrador y contador revisan el rol al inicio, con
     "Solo el administrador o el contador pueden aprobar facturas.",
     "Solo el administrador o el contador pueden cerrar un periodo.",
     "Solo el administrador o el contador pueden hacer esto.",
-    "No tienes permiso para administrar usuarios.",
+    "No hay permiso para administrar usuarios.",
   ]) assert.ok(todo.includes(mensaje), mensaje);
 });

@@ -11,8 +11,8 @@ import { crearUsuario } from "./acciones";
 
 // Qué puede hacer cada rol, en una frase, para elegirlo sin dudas.
 const AYUDA_ROL: Record<string, string> = {
-  contador: "Clasifica, aprueba facturas y cierra periodos de los clientes que le asignes.",
-  auxiliar: "Sube archivos y consulta los clientes que le asignes. No aprueba facturas, no cierra periodos ni ve la bitácora.",
+  contador: "Clasifica, aprueba facturas y cierra periodos de los clientes asignados.",
+  auxiliar: "Sube archivos y consulta los clientes asignados. No aprueba facturas, no cierra periodos ni ve la bitácora.",
   administrador: "Ve a todos los clientes y además crea usuarios, asigna clientes, cambia la configuración y ve la bitácora.",
   cliente: "Entra solo al portal del cliente: sube archivos y ve el estado de los suyos. No ve clasificaciones, notas internas, la bitácora ni a otros clientes.",
 };
@@ -102,7 +102,7 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
             value={rol}
             onChange={(e) => elegirRol(e.target.value)}
           >
-            <option value="" disabled>Elige un rol</option>
+            <option value="" disabled>Elegir un rol</option>
             <option value="contador">Contador</option>
             <option value="auxiliar">Auxiliar</option>
             <option value="administrador">Administrador</option>
@@ -117,7 +117,7 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
               required
               defaultValue=""
             >
-              <option value="" disabled>Elige un cliente</option>
+              <option value="" disabled>Elegir un cliente</option>
               {clientes.map((c) => <option key={c.id} value={c.id}>{c.razonSocial}</option>)}
             </CampoSeleccion>
           )}
@@ -126,7 +126,7 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
             id="contrasena"
             name="contrasena"
             etiqueta="Contraseña temporal"
-            ayuda="Mínimo 8 caracteres. Anótala: no se vuelve a mostrar."
+            ayuda="Mínimo 8 caracteres. Conviene anotarla: no se vuelve a mostrar."
             required
             minLength={8}
             autoComplete="new-password"

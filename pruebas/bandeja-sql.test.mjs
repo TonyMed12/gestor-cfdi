@@ -1,4 +1,4 @@
-// T19, T17 y T13: la bandeja y las alertas calculadas en la base (supabase/51), con 1,500 facturas pendientes.
+// T19, T17 y T13: la bandeja y las alertas calculadas en la base (supabase/51 y 59), con 1,500 facturas pendientes.
 // Se comparan con el cálculo en TypeScript, que es el que ya estaba probado: tienen que dar exactamente lo mismo.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -10,6 +10,7 @@ import { criterioParaLaBase, filtrosParaLaBase, reglasParaLaBase } from "../src/
 import { formasDeFragmento, interpretarBusquedaUuid } from "../src/lib/busqueda.ts";
 import { elegirCategoria } from "../src/lib/categorias-por-defecto.ts";
 import { ordenarBandeja, ORDENES } from "../src/lib/filtros.ts";
+import { MOTIVOS_DE_PRIORIDAD, motivoDePrioridad } from "../src/lib/prioridad.ts";
 import { REGLAS_BASE } from "../src/lib/reglas-base-claves.ts";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -79,7 +80,10 @@ async function preparar() {
   for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.sql$/.test(f) && !f.startsWith("99")).sort()) {
     await db.exec(readFileSync(join(dir, f), "utf8"));
   }
-  await db.exec(readFileSync(join(dir, "51-bandeja-y-alertas-en-la-base.sql"), "utf8")); // se puede repetir
+  // Se pueden repetir: la bandeja y las alertas quedan como en el último.
+  for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas"]) {
+    await db.exec(readFileSync(join(dir, `${f}.sql`), "utf8"));
+  }
   FACTURAS = generar();
   const q = (v) => (v === null ? "null" : `'${v}'`);
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [ADMIN]);
@@ -135,10 +139,26 @@ async function como(usuario, fn) {
 
 const bandeja = async (filtros = {}, orden = "prioridad", pagina = 1, ids) =>
   (await db.query("select public.bandeja_pendientes($1::jsonb, $2::jsonb, $3, $4, 10) as r",
-    [JSON.stringify(filtrosParaLaBase({ orden, ...filtros }, ids)), JSON.stringify(reglasParaLaBase()), orden, pagina])).rows[0].r;
+    [JSON.stringify(filtrosParaLaBase({ orden, ...filtros }, ids)),
+      JSON.stringify({ ...reglasParaLaBase(), criterio: criterioParaLaBase(LIMITE) }), orden, pagina])).rows[0].r;
 
 const alertas = async () =>
   (await db.query("select public.alertas_pendientes($1::jsonb) as r", [JSON.stringify(criterioParaLaBase(LIMITE))])).rows[0].r;
+
+// El motivo de prioridad alta de cada pendiente, calculado como en la aplicación (alertas-datos.ts).
+let urgentesCalculadas;
+function urgentes() {
+  if (urgentesCalculadas) return urgentesCalculadas;
+  const listados = new Set(LISTA_69B.filter(([, s]) => !/desvirtuado|sentencia/i.test(s)).map(([r]) => r));
+  const historial = Map.groupBy(FACTURAS.filter((f) => f.estado !== "excluido"), (f) => f.clienteId);
+  urgentesCalculadas = new Map(FACTURAS.filter((f) => f.estado === "por_revisar").map((f) => {
+    const tipos = new Set(detectarAnomalias(f, historial.get(f.clienteId), LIMITE).map((a) => a.tipo));
+    return [f.id, f.sat === "cancelada" ? MOTIVOS_DE_PRIORIDAD.cancelada : motivoDePrioridad({
+      lista69b: f.relacion === "recibida" && listados.has(f.rfcEmisor), efectivo: tipos.has("efectivo"), atipico: tipos.has("monto_atipico"),
+    })];
+  }));
+  return urgentesCalculadas;
+}
 
 // El mismo cálculo que hace la aplicación sin el script 51.
 function enTypeScript(pasa, orden) {
@@ -153,7 +173,8 @@ function enTypeScript(pasa, orden) {
     });
     const sinCategoria = !e.categoria;
     const emisorNuevo = conteo.get(clave(f)) === 1;
-    return { id: f.id, alta: sinCategoria || emisorNuevo, sinCategoria, emisorNuevo, origen: e.origen, fecha: f.fecha, total: f.total };
+    const motivo = urgentes().get(f.id);
+    return { id: f.id, alta: Boolean(motivo), motivo, sinCategoria, emisorNuevo, origen: e.origen, fecha: f.fecha, total: f.total };
   });
   return ordenarBandeja(filas, orden);
 }
@@ -162,7 +183,9 @@ function comparar(r, esperadas, pagina) {
   assert.equal(r.total, esperadas.length);
   assert.equal(r.por_regla, esperadas.filter((f) => ["regla", "emisor", "base"].includes(f.origen)).length);
   assert.deepEqual(r.ids, esperadas.map((f) => f.id));
-  assert.deepEqual(r.filas, esperadas.slice((pagina - 1) * 10, pagina * 10).map((f) => ({ id: f.id, sin_categoria: f.sinCategoria, emisor_nuevo: f.emisorNuevo })));
+  assert.deepEqual(r.filas, esperadas.slice((pagina - 1) * 10, pagina * 10).map((f) => ({
+    id: f.id, sin_categoria: f.sinCategoria, emisor_nuevo: f.emisorNuevo, motivo_alta: f.motivo ?? null,
+  })));
 }
 
 test("T19: con 1,500 pendientes la base cuenta, ordena y pagina igual que el cálculo anterior", { skip: omitir }, async (t) => {
@@ -176,7 +199,7 @@ test("T19: con 1,500 pendientes la base cuenta, ordena y pagina igual que el cá
     assert.ok(ms < 2000, `la primera página tardó ${Math.round(ms)} ms`);
     const esperadas = enTypeScript(() => true, "prioridad");
     // Los casos que importan están presentes en los datos.
-    assert.ok(esperadas.some((f) => f.sinCategoria) && esperadas.some((f) => f.emisorNuevo) && esperadas.some((f) => !f.alta));
+    assert.ok(esperadas.some((f) => f.alta) && esperadas.some((f) => !f.alta && f.sinCategoria) && esperadas.some((f) => !f.alta && f.emisorNuevo));
     comparar(primera, esperadas, 1);
     for (const orden of ORDENES) comparar(await bandeja({}, orden, 3), enTypeScript(() => true, orden), 3);
     // Una página que ya no existe se ajusta a la última.
