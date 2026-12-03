@@ -1,10 +1,87 @@
 -- B-12 (CL-06): la bandeja calcula también qué facturas tienen una clasificación dudosa (dos reglas en conflicto) y, en
 -- el orden por prioridad, las pone junto a las que tienen conceptos sin categoría, después de las altas.
+-- Además calcula el monto atípico sin cruzar dos veces los pares, que era lo más lento de la bandeja.
 --
 -- Ejecutar después de 61-palabras-de-la-descripcion.sql. Se puede volver a ejecutar sin problema. Si se vuelve a
 -- ejecutar 51, 55, 58, 59, 60 o 61, hay que ejecutar otra vez este.
 
 begin;
+
+create or replace function public.alertas_pendientes(p_criterio jsonb) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+with pendientes as materialized (
+  select f.id, f.cliente_id, f.relacion::text as relacion, f.tipo_comprobante, f.moneda, f.total, f.emitido_en, f.forma_pago,
+         upper(f.uuid_fiscal) as uuid, upper(f.rfc_emisor) as rfc_emisor, upper(f.rfc_receptor) as rfc_receptor,
+         upper(case when f.relacion::text = 'recibida' then f.rfc_emisor else f.rfc_receptor end) as contraparte
+    from public.factura f
+   where f.estado_revision = 'por_revisar'
+),
+historial as materialized (
+  select f.id, f.cliente_id, f.relacion::text as relacion, f.tipo_comprobante, f.moneda, f.total, f.emitido_en,
+         upper(f.uuid_fiscal) as uuid, upper(f.rfc_emisor) as rfc_emisor, upper(f.rfc_receptor) as rfc_receptor,
+         upper(case when f.relacion::text = 'recibida' then f.rfc_emisor else f.rfc_receptor end) as contraparte
+    from public.factura f
+   where f.estado_revision <> 'excluido' and f.cliente_id in (select cliente_id from pendientes)
+),
+-- Monto atípico: mediana y desviación absoluta mediana de las otras facturas de ingreso con la misma contraparte.
+pares as materialized (
+  select p.id, p.total, h.total as otro
+    from pendientes p
+    join historial h on h.cliente_id = p.cliente_id and h.contraparte = p.contraparte and h.relacion = p.relacion
+                    and h.moneda = p.moneda and h.id <> p.id
+   where p.tipo_comprobante = 'I' and h.tipo_comprobante = 'I' and h.total > 0
+),
+-- Cada factura guarda sus montos comparables, para no volver a cruzar todos los pares al calcular la dispersión.
+centros as materialized (
+  select id, min(total) as total, percentile_cont(0.5) within group (order by otro::float8) as centro,
+         array_agg(otro::float8) as otros
+    from pares group by id
+  having count(*) >= (p_criterio ->> 'historial_minimo')::int
+),
+atipicas as (
+  select c.id
+    from centros c
+    cross join lateral (
+      select percentile_cont(0.5) within group (order by abs(o - c.centro)) as desviacion from unnest(c.otros) o
+    ) d
+   where abs(c.total::float8 - c.centro) > (p_criterio ->> 'desviaciones')::float8 * greatest(
+     1.4826::float8 * d.desviacion, (p_criterio ->> 'piso_relativo')::float8 * c.centro)
+),
+repetidas as (
+  select distinct p.id
+    from pendientes p
+    join historial h on h.cliente_id = p.cliente_id and h.rfc_emisor = p.rfc_emisor and h.rfc_receptor = p.rfc_receptor
+                    and h.total = p.total and h.moneda = p.moneda and h.tipo_comprobante = p.tipo_comprobante
+                    and h.id <> p.id and h.uuid <> p.uuid
+   where abs(extract(epoch from (h.emitido_en - p.emitido_en))) <= (p_criterio ->> 'dias_repetida')::int * 86400
+),
+efectivo as (
+  select id from pendientes
+   where relacion = 'recibida' and tipo_comprobante = 'I' and moneda = 'MXN'
+     and forma_pago = p_criterio ->> 'forma_efectivo' and total > (p_criterio ->> 'limite')::numeric
+),
+anomalas as (select id from atipicas union select id from repetidas union select id from efectivo),
+listadas as (
+  select p.id from pendientes p
+   where p.relacion = 'recibida' and exists (
+     select 1 from public.lista_69b l
+      where l.rfc = p.rfc_emisor and lower(l.situacion) !~ '(desvirtuado|sentencia)')
+),
+-- Las que suben a prioridad alta, con su motivo (si hay varios, el primero de esta lista). «Repetida» solo avisa.
+urgentes as (
+  select distinct on (id) id, motivo
+    from (select id, 1 as orden, 'Emisor en la lista 69-B' as motivo from listadas
+          union all select id, 2, 'Pago en efectivo sobre el límite' from efectivo
+          union all select id, 3, 'Monto atípico' from atipicas) x
+   order by id, orden
+)
+select jsonb_build_object(
+  'anomalias', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'clienteId', p.cliente_id) order by p.id)
+                           from pendientes p join anomalas a on a.id = p.id), '[]'::jsonb),
+  'lista69b', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'clienteId', p.cliente_id) order by p.id)
+                          from pendientes p join listadas a on a.id = p.id), '[]'::jsonb),
+  'urgentes', coalesce((select jsonb_object_agg(u.id, u.motivo) from urgentes u), '{}'::jsonb))
+$$;
 
 create or replace function public.bandeja_pendientes(
   p_filtros jsonb, p_reglas jsonb, p_orden text default 'prioridad', p_pagina integer default 1, p_por_pagina integer default 10
@@ -20,8 +97,9 @@ prefijos_reglas as materialized (
   select key as prefijo, value as categoria from jsonb_each_text(coalesce(p_reglas -> 'prefijos', '{}'::jsonb))
 ),
 alertas as materialized (
-  select case when p_reglas ? 'criterio' then public.alertas_pendientes(p_reglas -> 'criterio') -> 'urgentes'
-              else '{}'::jsonb end as urgentes
+  select u.key::uuid as id, u.value as motivo
+    from jsonb_each_text(case when p_reglas ? 'criterio' then public.alertas_pendientes(p_reglas -> 'criterio') -> 'urgentes'
+                              else '{}'::jsonb end) u
 ),
 palabras as materialized (
   select (r.w ->> 'capa')::int as capa, r.w -> 'prefijos' as prefijos, r.w ->> 'si' as si, r.w ->> 'no' as no,
@@ -87,6 +165,14 @@ lineas as materialized (
     from a_clasificar p
     join public.concepto k on k.factura_id = p.id
 ),
+-- Las reglas por texto se evalúan una vez por cada pareja distinta de clave y descripción.
+hallazgos as materialized (
+  select d.clave, d.texto, w.capa, w.orden, w.categoria,
+         case when w.capa = 3 then 90 when d.clave = '01010101' then 60 else 55 end as confianza
+    from (select distinct clave, texto from lineas) d
+    join palabras w on d.texto ~ w.si and (w.no is null or d.texto !~ w.no)
+     and (w.prefijos is null or exists (select 1 from jsonb_array_elements_text(w.prefijos) pr where d.clave like pr || '%'))
+),
 propuestas as materialized (
   select l.factura_id, l.concepto_id, x.capa, x.orden, x.confianza, x.categoria
     from lineas l
@@ -114,10 +200,7 @@ propuestas as materialized (
                          when left(l.clave, 2) between '70' and '94' then 'Servicios prestados'
                          else 'Ventas de bienes' end)
       union all
-      select w.capa, w.orden, case when w.capa = 3 then 90 when l.clave = '01010101' then 60 else 55 end, w.categoria
-        from palabras w
-       where l.texto ~ w.si and (w.no is null or l.texto !~ w.no)
-         and (w.prefijos is null or exists (select 1 from jsonb_array_elements_text(w.prefijos) pr where l.clave like pr || '%'))
+      select h.capa, h.orden, h.confianza, h.categoria from hallazgos h where h.clave = l.clave and h.texto = l.texto
     ) x(capa, orden, confianza, categoria)
     cross join ingreso i
    where x.categoria is not null and (x.categoria = any (i.nombres)) = l.emitida
@@ -169,7 +252,7 @@ heredan as materialized (
 -- Capa 0: pagos y traslados no se clasifican; la nómina emitida y las notas que heredan ya tienen categoría.
 marcadas as (
   select p.id, p.emitido_en, p.total,
-         case when p.sat = 'cancelada' then 'Cancelada ante el SAT' else a.urgentes ->> p.id::text end as motivo_alta,
+         case when p.sat = 'cancelada' then 'Cancelada ante el SAT' else a.motivo end as motivo_alta,
          case when p.tipo in ('P', 'T') or (p.tipo = 'N' and p.relacion = 'emitida') or h.id is not null then false
               else coalesce(k.sin_categoria, false) end as sin_categoria,
          case when p.tipo in ('P', 'T') or (p.tipo = 'N' and p.relacion = 'emitida') then false
@@ -180,7 +263,7 @@ marcadas as (
               when (p.tipo = 'N' and p.relacion = 'emitida') or h.id is not null then true
               else coalesce(k.con_regla, false) end as con_regla
     from pendientes p
-    cross join alertas a
+    left join alertas a on a.id = p.id
     left join heredan h on h.id = p.id
     left join conceptos k on k.factura_id = p.id
     left join conteo n on n.cliente_id = p.cliente_id and n.relacion = p.relacion and n.contraparte = p.contraparte
