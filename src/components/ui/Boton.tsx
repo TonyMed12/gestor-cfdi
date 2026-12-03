@@ -109,7 +109,8 @@ export function Boton({
       ) : (
         // Las dos versiones ocupan la misma celda: el botón mide lo de la más ancha y no salta al cargar.
         <span className="inline-grid items-center justify-items-center">
-          <span className={`inline-flex items-center gap-2 [grid-area:1/1] ${cargando ? "invisible" : ""}`}>{normal}</span>
+          {/* Sin textoCargando, el contenido solo se transparenta: "invisible" dejaría al botón sin nombre accesible. */}
+          <span className={`inline-flex items-center gap-2 [grid-area:1/1] ${cargando ? (textoCargando ? "invisible" : "opacity-0") : ""}`}>{normal}</span>
           <span className={`inline-flex items-center gap-2 [grid-area:1/1] ${cargando ? "" : "invisible"}`}>
             {cargando && <IconoGirando size={16} />}
             {textoCargando}
