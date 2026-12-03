@@ -42,6 +42,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Documentos: solo se versiona el archivo de observaciones; lo demás de docs/ se queda local
+# Documentos: solo se versionan los archivos de trabajo del equipo (observaciones, plan en dos partes y clasificación); lo demás de docs/ se queda local
 /docs/*
 !/docs/observaciones-revision.md
+!/docs/plan-de-trabajo-dos-partes.md
+!/docs/clasificacion-por-reglas.md
