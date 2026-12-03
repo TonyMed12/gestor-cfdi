@@ -38,3 +38,11 @@ test("T9: la siguiente es la que va después en la bandeja", () => {
   assert.equal(siguienteEnBandeja(["2", "3"], "1"), "2");
   assert.equal(siguienteEnBandeja(["1"], "1"), undefined);
 });
+
+test("T17: el filtro de alertas de la bandeja viaja en la URL", async () => {
+  const { aParametros, hayFiltros, leerFiltros } = await import("../src/lib/filtros.ts");
+  const { filtros } = leerFiltros({ alerta: "69b" });
+  assert.equal(aParametros(filtros).alerta, "69b");
+  assert.ok(hayFiltros(filtros));
+  assert.equal(leerFiltros({ alerta: "x" }).filtros.alerta, undefined);
+});

@@ -177,6 +177,12 @@ export default async function BandejaPage({
         </Aviso>
       )}
 
+      {filtros.alerta && (
+        <Aviso tono="info" titulo={filtros.alerta === "69b" ? "Solo facturas de emisores en la lista 69-B" : "Solo facturas con alertas"}>
+          <a href="/bandeja">Ver la bandeja completa</a>
+        </Aviso>
+      )}
+
       <RejillaCifras etiqueta="Facturas por revisar">
         <TarjetaCifra
           etiqueta={conFiltros ? "Por revisar con estos filtros" : "Por revisar"}

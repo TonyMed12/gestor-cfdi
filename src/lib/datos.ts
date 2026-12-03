@@ -10,6 +10,7 @@ import {
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
 import { REGLAS_BASE } from "./reglas-base-claves";
+import { getFacturasConAlerta } from "./alertas-datos";
 import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
   calcularResumen,
@@ -374,10 +375,16 @@ export async function getFacturasPorRevisar(
   return consulta.order("id");
   };
   const data = await todasLasFilas(armar, "No se pudieron leer las facturas");
-  const ligeras = data as unknown as {
+  // T17: ?alerta= deja solo las que cuenta la cifra del tablero.
+  let soloIds: Set<string> | null = null;
+  if (filtros.alerta) {
+    const conAlerta = await getFacturasConAlerta();
+    soloIds = new Set((filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id));
+  }
+  const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
     tipo_comprobante: string; emitido_en: string; total: string; concepto: { clave_prod_serv: string }[];
-  }[];
+  }[]).filter((f) => !soloIds || soloIds.has(f.id));
   const contraparteDe = (f: { relacion: string; rfc_emisor: string; rfc_receptor: string }) =>
     f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor;
 

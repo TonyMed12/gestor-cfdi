@@ -17,10 +17,11 @@ export type FiltrosBandeja = {
   estadoSat?: (typeof ESTADOS_SAT)[number];
   montoMin?: number;
   montoMax?: number;
+  alerta?: "anomalias" | "69b"; // T17: llega desde las cifras del tablero
   orden: Orden;
 };
 
-export type Parametros = Partial<Record<"cliente" | "periodo" | "emisor" | "receptor" | "tipo" | "sat" | "min" | "max" | "orden", string>>;
+export type Parametros = Partial<Record<"cliente" | "periodo" | "emisor" | "receptor" | "tipo" | "sat" | "min" | "max" | "orden" | "alerta", string>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -71,6 +72,8 @@ export function leerFiltros(p: Parametros): { filtros: FiltrosBandeja; avisos: s
   if (p.sat && (ESTADOS_SAT as readonly string[]).includes(p.sat)) filtros.estadoSat = p.sat as FiltrosBandeja["estadoSat"];
   if (p.orden && (ORDENES as readonly string[]).includes(p.orden)) filtros.orden = p.orden as Orden;
 
+  if (p.alerta === "anomalias" || p.alerta === "69b") filtros.alerta = p.alerta;
+
   const min = leerMonto(p.min);
   const max = leerMonto(p.max);
   if (min === "invalido" || max === "invalido") avisos.push("El monto debe ser un número positivo, por ejemplo 1500.50.");
@@ -95,12 +98,13 @@ export function aParametros(f: FiltrosBandeja): Record<string, string | undefine
     min: f.montoMin?.toString(),
     max: f.montoMax?.toString(),
     orden: f.orden === "prioridad" ? undefined : f.orden,
+    ...(f.alerta ? { alerta: f.alerta } : {}),
   };
 }
 
 // ¿Hay algún filtro activo (además del orden)?
 export const hayFiltros = (f: FiltrosBandeja): boolean =>
-  Boolean(f.cliente || f.periodo || f.emisor || f.receptor || f.tipo || f.estadoSat) ||
+  Boolean(f.cliente || f.periodo || f.emisor || f.receptor || f.tipo || f.estadoSat || f.alerta) ||
   f.montoMin !== undefined || f.montoMax !== undefined;
 
 type Ordenable = { id: string; alta: boolean; fecha: string; total: number };
