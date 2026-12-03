@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { FechaHora } from "@/components/FechaHora";
 import { IconoBuscar, IconoCarpeta, IconoCheckCirculo } from "@/components/Iconos";
 import { QueHacerHoy, type Tarea } from "@/components/QueHacerHoy";
 import { Aviso } from "@/components/ui/Aviso";
@@ -151,6 +152,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         contexto={`${perfil?.despacho || "Sin despacho"} · Mes en curso: ${mesEnCurso()}`}
         titulo={perfil?.nombre ? `${saludo()}, ${perfil.nombre.split(/\s+/)[0]}` : "Tablero"}
         descripcion="Resumen del trabajo pendiente con las facturas de los clientes y orden sugerido para atenderlo."
+        acciones={<FechaHora />}
       />
 
       {fallos.length > 0 && (
