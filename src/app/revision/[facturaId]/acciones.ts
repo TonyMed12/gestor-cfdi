@@ -4,6 +4,7 @@ import { mensajeDevolver } from "@/lib/aprobacion-automatica";
 import { revalidatePath } from "next/cache";
 import { reglaSugerida, type ReglaOfrecida } from "@/lib/regla-sugerida";
 import { seClasifica } from "@/lib/clasificacion/naturaleza";
+import { filasDeTraza } from "@/lib/clasificacion/traza";
 import type { Factura } from "@/lib/types";
 import { registrarAccion } from "@/lib/bitacora";
 import { getCategorias, getFacturaPorId } from "@/lib/datos";
@@ -145,6 +146,12 @@ async function aprobar(
   const { error } = await permiso.supabase
     .from("factura").update({ estado_revision: "clasificado" }).eq("id", facturaId);
   if (error) return { error: mensajeErrorCierre(error) ?? "No se pudo aprobar la factura." };
+  // Traza de la decisión (9.1). En una factura ya aprobada no hay propuesta nueva; sin el script 71 no se guarda.
+  if (factura.estadoRevision !== "clasificado") {
+    const elegidas = new Map(fijados.map((f) => [f.conceptoId, nombrePorId.get(f.categoriaId) ?? ""]));
+    const traza = filasDeTraza(factura.conceptos, elegidas);
+    if (traza.length > 0) await admin.from("clasificacion_concepto").insert(traza);
+  }
   // La vista de clientes cuenta por estado del archivo: también debe cambiar.
   await admin.from("archivo").update({ estado: "clasificado" }).eq("id", permiso.archivoId);
 

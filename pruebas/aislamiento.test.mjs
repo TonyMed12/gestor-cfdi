@@ -84,6 +84,8 @@ async function preparar() {
       insert into public.correccion_lectura (archivo_id, factura_id, campo, valor_nuevo, corregido_por) values ('${d.archivo}', '${d.factura}', 'total', '116.00', '${d.admin}'); -- E6
       insert into public.clasificacion_historial (concepto_id, categoria_anterior, categoria_nueva)
         values ('${d.concepto}', null, 'Categoría ${d.rfc}');
+      insert into public.clasificacion_concepto (concepto_id, capa, confianza, motivo, categoria_elegida, version_reglas)
+        values ('${d.concepto}', 1, 100, 'Prueba', 'Categoría ${d.rfc}', 'prueba'); -- B-22
       insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${d.factura}', '01', '${d.factura}');
       update public.factura set metodo_pago = 'PPD' where id = '${d.factura}'; -- C9: PPD sin complemento (aparece en la vista)
       insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${d.factura}', 0, 'OTRA-FACTURA');
@@ -131,6 +133,7 @@ const TABLAS = {
   "public.sugerencia": { de_b: `factura_id = '${B.factura}'`, columna: "explicacion" },
   "public.bitacora": { de_b: `usuario_id in ('${B.admin}', '${B.contador}', '${B.auxiliar}') or factura_id = '${B.factura}'`, columna: "detalle" },
   "public.archivo_historial": { de_b: `archivo_id = '${B.archivo}'`, columna: "motivo" },
+  "public.clasificacion_concepto": { de_b: `concepto_id = '${B.concepto}'`, columna: "motivo" }, // B-22
   "public.clasificacion_historial": { de_b: `concepto_id = '${B.concepto}'`, columna: "categoria_nueva" },
   "public.factura_relacion": { de_b: `factura_id = '${B.factura}'`, columna: "tipo_relacion" },
   "public.usuario_cliente": { de_b: `cliente_id = '${B.cliente}'`, columna: "asignado_en" }, // H1
@@ -281,6 +284,7 @@ test("G1: nadie de A crea datos dentro de B ni que apunten a datos de B", { skip
     "sugerencia en una factura de B": `insert into public.sugerencia (factura_id, modelo, version_modelo, confianza, categoria_sugerida, explicacion) values ('${B.factura}', 'm', '1', 1, 'X', 'X')`,
     "bitácora sobre una factura de B": `insert into public.bitacora (factura_id, accion, detalle) values ('${B.factura}', 'aprobo', '{"motivo_periodo_cerrado": "Intento desde otro despacho"}')`,
     "historial de un archivo de B": `insert into public.archivo_historial (archivo_id, estado) values ('${B.archivo}', 'error')`,
+    "traza de clasificación de B": `insert into public.clasificacion_concepto (concepto_id, confianza, motivo, categoria_elegida, version_reglas) values ('${B.concepto}', 1, 'X', 'X', 'X')`,
     "historial de clasificación de B": `insert into public.clasificacion_historial (concepto_id, categoria_nueva) values ('${B.concepto}', 'X')`,
     "relación de una factura de B": `insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${B.factura}', '04', 'X')`,
     "documento de pago en una factura de B": `insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${B.factura}', 9, 'X')`,

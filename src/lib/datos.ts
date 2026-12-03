@@ -1022,7 +1022,7 @@ function conCategoria(
     });
     return {
       ...c, categoria: r.categoria, origen: origenDeResultado(r),
-      confianza: r.confianza, motivo: r.motivo, dudoso: r.dudoso, alternativas: r.alternativas, alertas: r.alertas,
+      capa: r.capa, confianza: r.confianza, motivo: r.motivo, dudoso: r.dudoso, alternativas: r.alternativas, alertas: r.alertas,
     };
   });
 

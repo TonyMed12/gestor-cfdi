@@ -49,6 +49,7 @@ export interface Concepto {
   categoria?: string; // se calcula al leer, según la prioridad de datos.ts
   origen?: OrigenClasificacion;
   // Motor de clasificación (CL-01): solo en facturas sin aprobar.
+  capa?: number | null; // la que decidió (null: ninguna)
   confianza?: number; // 0 a 100
   motivo?: string;
   dudoso?: boolean;
