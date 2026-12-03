@@ -19,6 +19,13 @@ export const ACCIONES: Record<string, string> = {
   descarto_archivo: "Descartó un archivo sin cliente", // T4
   confirmo_automaticamente: "Confirmación automática", // T5
   edito_cliente: "Cambió los datos de un cliente", // T8
+  reconsulto_sat: "Volvió a consultar al SAT", // T15
+  reintento_lectura: "Reintentó una lectura",
+  genero_enlace: "Generó un enlace de envío",
+  cambio_categoria: "Cambió una categoría",
+  cambio_clave: "Cambió la categoría de claves del SAT",
+  cambio_regla: "Cambió una regla por emisor",
+  creo_usuario: "Creó un usuario",
 };
 
 // T10: «Corrigió o rechazó» agrupa varias cosas en la base; en cada fila se dice cuál fue (la confirmación de una
@@ -46,6 +53,28 @@ const mes = (mesAnio: unknown) => {
   return m ? `${MESES[Number(m[2]) - 1]} ${m[1]}` : "un periodo";
 };
 const facturas = (n: unknown) => (typeof n === "number" ? (n === 1 ? "1 factura" : `${n} facturas`) : null);
+
+// T15: lo que se muestra en la columna «Detalle». Nunca datos crudos: si no hay una descripción propia, una frase
+// con la acción y el cliente.
+export function textoDetalle(accion: string, detalle: Record<string, unknown> | null, clientes: Map<string, string> = new Map()): string {
+  const propio = describirDetalle(accion, detalle, clientes);
+  if (propio) return propio;
+  if (!detalle) return "—";
+  const cliente = typeof detalle.cliente_id === "string" ? clientes.get(detalle.cliente_id) : undefined;
+  const texto = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const n = detalle.conceptos_corregidos;
+  const partes = [
+    detalle.decision === "rechazada" ? "Factura rechazada" : null,
+    typeof n === "number" && n > 0 ? (n === 1 ? "1 concepto corregido" : `${n} conceptos corregidos`) : null,
+    texto(detalle.motivo) && `Motivo: ${detalle.motivo}`,
+    typeof detalle.deducible === "string" ? `Deducibilidad: ${{ si: "deducible", no: "no deducible" }[detalle.deducible] ?? "según la categoría"}` : null,
+    texto(detalle.nombre), texto(detalle.rfc) && `RFC ${detalle.rfc}`, texto(detalle.clave) && `Clave ${detalle.clave}`,
+    typeof detalle.claves === "number" ? `${detalle.claves} claves` : null,
+    texto(detalle.cambio), texto(detalle.archivo), texto(detalle.resultado),
+  ].filter(Boolean);
+  const base = partes.length ? partes.join(" · ") : nombreAccion(accion, detalle);
+  return cliente ? `${base} (${cliente})` : base;
+}
 
 // `clientes`: id → razón social, para mostrar el nombre en lugar del id.
 export function describirDetalle(

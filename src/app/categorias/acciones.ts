@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { anotarAccion } from "@/lib/bitacora";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
 // En ilike, % y _ son comodines: se escapan para comparar el nombre tal cual (sin importar mayúsculas).
@@ -62,6 +63,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
     if (error) return { error: error.code === "CT001" ? "Ya existe una categoría con ese nombre." : "No se pudo crear la categoría." };
   }
 
+  await anotarAccion(supabase, "cambio_categoria", { nombre, cambio: id ? "editada" : "creada" });
   revalidatePath("/categorias");
   return {};
 }

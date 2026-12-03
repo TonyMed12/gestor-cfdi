@@ -2,7 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { registrarAccion } from "@/lib/bitacora";
+import { anotarAccion, registrarAccion } from "@/lib/bitacora";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 import { contrasenaTemporal, motivoNoCambiarRol } from "@/lib/usuarios";
@@ -86,6 +86,7 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
     await admin.auth.admin.deleteUser(creado.user.id); // no deja cuentas sin fila en usuario
     return { error: "No se pudo guardar el usuario." };
   }
+  await anotarAccion(sesion.supabase, "creo_usuario", { nombre, cambio: `rol ${rol}` });
 
   revalidatePath("/usuarios");
   return {};

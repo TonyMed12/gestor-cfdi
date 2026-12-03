@@ -38,7 +38,7 @@ test("D7: el CSV tiene fecha, usuario, acción, factura y detalle, una fila por 
   assert.equal(filas[0], "2026-11-25 21:17:08,Tony Medina,Exportó,,,Resumen de octubre 2026 de AGRO CONCENTRADORA ALCANTAR en Excel (12 facturas)");
   assert.equal(
     filas[1],
-    `2026-11-25 09:20:49,Tony Medina,Corrigió la clasificación,CESAR VICENTE MARTINEZ GONZALEZ,FBFD25EE-CC94-491F-8784-3CF35C1EE8EA,"{""conceptos_corregidos"":1}"`,
+    `2026-11-25 09:20:49,Tony Medina,Corrigió la clasificación,CESAR VICENTE MARTINEZ GONZALEZ,FBFD25EE-CC94-491F-8784-3CF35C1EE8EA,1 concepto corregido`,
   );
 });
 
@@ -46,8 +46,8 @@ test("D7: un texto que Excel tomaría como fórmula se neutraliza", () => {
   const fila = lineas(csvBitacora(registros))[3];
   assert.ok(fila.startsWith("2026-11-20 12:00:00,,Subió un archivo,,,"));
   assert.ok(!fila.includes(',"=cmd') && !fila.includes(",=cmd"));
-  // El detalle va como JSON entre comillas; empieza con «{», no con «=».
-  assert.ok(fila.endsWith(`"{""archivo"":""=cmd|' /C calc'!A0.xml"",""resultado"":""Leído""}"`));
+  // T15: el detalle va en palabras; si empieza con «=», también se neutraliza con un apóstrofo.
+  assert.ok(fila.endsWith(",'=cmd|' /C calc'!A0.xml · Leído"), fila);
 });
 
 test("D7: descargar la bitácora también queda en ella, en palabras", () => {

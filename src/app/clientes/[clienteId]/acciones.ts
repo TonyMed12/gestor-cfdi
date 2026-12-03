@@ -14,7 +14,7 @@ import { camposSat, consultarEstadoSat } from "@/lib/sat";
 import { dinero } from "@/lib/formato";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
-import { registrarAccion, registrarEnvioPorEnlace } from "@/lib/bitacora";
+import { registrarAccion, registrarEnvioPorEnlace, anotarAccion } from "@/lib/bitacora";
 import { rfcsEn } from "@/lib/texto-fiscal";
 import { leerContacto } from "@/lib/contacto";
 import { configCorreo, secretoCoincide } from "@/lib/correo";
@@ -240,6 +240,7 @@ export async function reconsultarSat(archivoId: string): Promise<{ ok: boolean; 
   const r = await rolDecisor();
   if ("error" in r) return { ok: false, texto: r.error ?? "No tienes permiso para esto." };
   const { ok, texto } = await consultarDeNuevo(archivoId);
+  if (ok) await anotarAccion(await supabaseServidor(), "reconsulto_sat", { resultado: texto });
   return { ok, texto };
 }
 
@@ -345,6 +346,7 @@ export async function reintentarLectura(archivoId: string): Promise<Lectura> {
     }
     if (!data?.length) return { ok: false, texto: "El archivo cambió mientras tanto; recarga la página" };
   }
+  await anotarAccion(supabase, "reintento_lectura", { archivo_id: archivoId });
   return procesarXml(archivoId);
 }
 
@@ -386,6 +388,7 @@ export async function generarEnlaceEnvio(clienteId: string): Promise<{
     return { error: "No se pudo generar el enlace. Intenta de nuevo." };
   }
 
+  await anotarAccion(supabase, "genero_enlace", { cliente_id: clienteId });
   revalidatePath(`/clientes/${clienteId}`);
   return { token, contrasena, venceEn };
 }

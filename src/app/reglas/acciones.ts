@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { anotarAccion } from "@/lib/bitacora";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
 const RFC_VALIDO = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
@@ -45,6 +46,7 @@ export async function guardarReglaEmisor(
     );
   if (error) return { error: "No se pudo guardar la regla." };
 
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc: limpio, cambio: "regla guardada" });
   revalidatePath("/reglas");
   revalidatePath("/bandeja");
   return {};
@@ -60,6 +62,7 @@ export async function eliminarReglaEmisor(rfc: string): Promise<{ error?: string
     .eq("despacho_id", yo.despacho_id)
     .eq("rfc", rfc);
   if (error) return { error: "No se pudo borrar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc, cambio: "regla borrada" });
 
   revalidatePath("/reglas");
   revalidatePath("/bandeja");

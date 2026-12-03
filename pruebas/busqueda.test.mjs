@@ -34,3 +34,10 @@ test("caracteres que no pueden estar en un folio se rechazan (y no llegan a la c
     assert.match(r.error, /números, letras de la A a la F y guiones/);
   }
 });
+
+test("T13: sin guiones también se encuentra, completo o en parte", async () => {
+  const { formasDeFragmento } = await import("../src/lib/busqueda.ts");
+  assert.deepEqual(interpretarBusquedaUuid(UUID.replace(/-/g, "")), { tipo: "completo", uuid: UUID });
+  assert.ok(formasDeFragmento("9FA2699C").some((f) => UUID.includes(f)), "cruza el primer guion");
+  assert.deepEqual(formasDeFragmento("699c-43F1"), ["699c-43F1"]);
+});

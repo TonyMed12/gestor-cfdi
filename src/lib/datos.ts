@@ -10,7 +10,7 @@ import {
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
 import { REGLAS_BASE } from "./reglas-base-claves";
-import type { BusquedaUuid } from "./busqueda";
+import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
   calcularResumen,
   facturasDeCategoria,
@@ -345,6 +345,9 @@ export async function getFacturasPorRevisar(
 
   // 1) Todas las pendientes que coinciden con los filtros, pero solo lo necesario para ordenarlas: claves de sus
   //    conceptos, contraparte, fecha y total. Los datos completos se piden solo para la página (paso 4).
+  // T19: la API entrega como máximo 1000 filas por consulta; se piden por tandas para que ninguna pendiente se quede
+  // fuera de la cuenta ni del orden.
+  const armar = () => {
   let consulta = supabase
     .from("factura")
     .select(
@@ -368,8 +371,9 @@ export async function getFacturasPorRevisar(
   else if (filtros.estadoSat) consulta = consulta.eq("estado_sat", filtros.estadoSat);
   if (filtros.montoMin !== undefined) consulta = consulta.gte("total", filtros.montoMin);
   if (filtros.montoMax !== undefined) consulta = consulta.lte("total", filtros.montoMax);
-  const { data, error } = await consulta;
-  if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
+  return consulta.order("id");
+  };
+  const data = await todasLasFilas(armar, "No se pudieron leer las facturas");
   const ligeras = data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
     tipo_comprobante: string; emitido_en: string; total: string; concepto: { clave_prod_serv: string }[];
@@ -441,6 +445,22 @@ export async function getFacturasPorRevisar(
   };
 }
 
+
+// Todas las filas de una consulta, de 1000 en 1000 (T19).
+async function todasLasFilas(
+  consulta: () => { range: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }> },
+  queFallo: string,
+): Promise<unknown[]> {
+  const filas: unknown[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await consulta().range(desde, desde + 999);
+    if (error) throw new Error(`${queFallo}: ${error.message}`);
+    const tanda = (data ?? []) as unknown[];
+    filas.push(...tanda);
+    if (tanda.length < 1000) return filas;
+  }
+}
+
 // Cuántas facturas no excluidas tiene cada cliente con cada contraparte, solo para las contrapartes pedidas.
 // Clave del mapa: "cliente|relacion|rfc". Las consultas van en grupos para no armar URLs demasiado largas.
 async function conteoPorContraparte(
@@ -452,11 +472,13 @@ async function conteoPorContraparte(
     const rfcs = [...new Set(contrapartes.filter((c) => c.relacion === relacion).map((c) => c.rfc))];
     const columna = relacion === "recibida" ? "rfc_emisor" : "rfc_receptor";
     for (let i = 0; i < rfcs.length; i += 150) {
-      const { data, error } = await supabase
-        .from("factura").select("cliente_id, rfc_emisor, rfc_receptor")
-        .eq("relacion", relacion).neq("estado_revision", "excluido").in(columna, rfcs.slice(i, i + 150));
-      if (error) throw new Error(`No se pudieron contar las facturas por proveedor: ${error.message}`);
-      for (const t of data ?? []) {
+      const data = await todasLasFilas(
+        () => supabase
+          .from("factura").select("cliente_id, rfc_emisor, rfc_receptor")
+          .eq("relacion", relacion).neq("estado_revision", "excluido").in(columna, rfcs.slice(i, i + 150)).order("id"),
+        "No se pudieron contar las facturas por proveedor",
+      );
+      for (const t of data as { cliente_id: string; rfc_emisor: string; rfc_receptor: string }[]) {
         const clave = `${t.cliente_id}|${relacion}|${relacion === "recibida" ? t.rfc_emisor : t.rfc_receptor}`;
         conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
       }
@@ -486,12 +508,13 @@ export type FacturaListado = {
   fecha: string;
   total: string;
   moneda: string;
+  tipoCambio: number | null;
   estadoRevision: string;
   estadoSat: string | null;
 };
 
 const SELECCION_LISTADO =
-  "id, cliente_id, uuid_fiscal, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, emitido_en, total, moneda, estado_revision, estado_sat, clientes(razon_social)";
+  "id, cliente_id, uuid_fiscal, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, emitido_en, total, moneda, tipo_cambio, estado_revision, estado_sat, clientes(razon_social)";
 
 type FilaListado = {
   id: string;
@@ -505,6 +528,7 @@ type FilaListado = {
   emitido_en: string;
   total: string;
   moneda: string;
+  tipo_cambio: string | null;
   estado_revision: string;
   estado_sat: string | null;
   clientes: { razon_social: string } | { razon_social: string }[] | null;
@@ -523,6 +547,7 @@ const aFacturaListado = (f: FilaListado): FacturaListado => {
     fecha: f.emitido_en,
     total: f.total,
     moneda: f.moneda,
+    tipoCambio: f.tipo_cambio === null || f.tipo_cambio === undefined ? null : Number(f.tipo_cambio),
     estadoRevision: f.estado_revision,
     estadoSat: f.estado_sat,
   };
@@ -543,7 +568,7 @@ export async function buscarFacturasPorUuid(busqueda: BusquedaUuid, clienteId?: 
   consulta =
     busqueda.tipo === "completo"
       ? consulta.eq("uuid_fiscal", busqueda.uuid)
-      : consulta.like("uuid_fiscal", `%${busqueda.fragmento}%`);
+      : consulta.or(formasDeFragmento(busqueda.fragmento).map((f) => `uuid_fiscal.like.%${f}%`).join(","));
   if (clienteId) consulta = consulta.eq("cliente_id", clienteId);
   const { data, error } = await consulta;
   if (error) throw new Error(`No se pudo buscar el folio fiscal: ${error.message}`);
