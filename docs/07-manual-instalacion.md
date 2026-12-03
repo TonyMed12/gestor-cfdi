@@ -123,7 +123,7 @@ La base se arma ejecutando los scripts de la carpeta `supabase/` **uno por uno y
 | 50 | `50-nomina.sql` | Datos del complemento de nómina | |
 | 99 | `99-limpiar-pruebas.sql` | **No ejecutar** | Borra todo; solo para pruebas |
 
-Son 44 archivos por ejecutar (del 01 al 43, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
+Son 51 archivos por ejecutar (del 01 al 50, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
 
 Comprobación: en Supabase, **Table Editor** debe mostrar, entre otras, las tablas `despacho`, `usuario`, `clientes`, `archivo`, `factura`, `concepto`, `periodo`, `bitacora`; y en **Storage**, el bucket `facturas`.
 
