@@ -24,10 +24,10 @@ Niveles de automatización:
 | 0 | Nada: captura manual | Es lo que el proyecto reemplaza |
 | 1 | Lee y valida; el contador aprueba cada factura o un lote | **Hecho** (aprobar, corregir, rechazar, aprobar en lote) |
 | 2 | Confirma solo la **lectura** de un PDF o foto cuando todos sus campos superan el umbral (90 %) | **Hecho** (interruptor de confianza, T5; por probar) |
-| 3 | **Aprueba solo la clasificación** cuando se cumplen condiciones estrictas | **Sin hacer: requiere decisión D-03** |
+| 3 | **Aprueba solo la clasificación** cuando se cumplen condiciones estrictas | **Decidido (D-03): se hará**, con interruptor apagado por omisión (O-17) |
 | 4 | Sugiere con inteligencia artificial lo que las reglas no resuelven | Pospuesto |
 
-**Propuesta para el nivel 3 (si el dueño lo autoriza):** interruptor del administrador, apagado por omisión, que apruebe solas únicamente las facturas que cumplan **todas**: XML (no PDF ni foto), estado SAT vigente, categoría por clave asignada a mano o regla por emisor (nunca por sugerencia de división), sin alertas (monto atípico, repetida, efectivo, 69-B, emisor nuevo), periodo abierto y monto menor a un tope configurable. Cada aprobación automática queda en la bitácora marcada como automática, se muestra «Aprobada automáticamente» en pantalla y el contador puede revisarla por muestreo y corregirla mientras el periodo esté abierto. El resto sigue pasando por el contador.
+**Nivel 3 (autorizado por el dueño, ver O-17):** interruptor del administrador, apagado por omisión, que apruebe solas únicamente las facturas que cumplan **todas**: XML (no PDF ni foto), estado SAT vigente, categoría por clave asignada a mano o regla por emisor (nunca por sugerencia de división), sin alertas (monto atípico, repetida, efectivo, 69-B, emisor nuevo), periodo abierto y monto menor a un tope configurable. Cada aprobación automática queda en la bitácora marcada como automática, se muestra «Aprobada automáticamente» en pantalla y el contador puede revisarla por muestreo y corregirla mientras el periodo esté abierto. El resto sigue pasando por el contador.
 
 ---
 
@@ -171,18 +171,37 @@ Niveles de automatización:
 - **Cambio a realizar:** ordenar así: (1) selector de cliente y periodo con el estado «Abierto» o «Cerrado»; (2) tres tarjetas del estado del periodo: incluidas, pendientes y excluidas; (3) cifras del periodo; (4) totales por categoría; (5) facturas que quedan fuera, agrupadas (O-13); (6) estimación de IVA (secundaria); (7) aciertos de categorías, plegados; (8) exportar; (9) cerrar el periodo. El aviso de pendientes sale como ventana (O-15) y se conserva en línea. Las ayudas de cada cifra van junto a la cifra.
 - **Criterio a cumplir:** de arriba abajo se lee: qué periodo, en qué estado, cuánto suma, de dónde sale, qué quedó fuera, cómo exportarlo y cómo cerrarlo; las tres tarjetas de estado suman el total de facturas del periodo; sin colores ni tamaños nuevos.
 
+### O-17. Aprobación automática de facturas con interruptor (nivel 3, decisión D-03)
+- **Estado:** Pendiente. **Autorizada por el dueño.** Es una función nueva, distinta del interruptor de confirmación automática de lectura (T5, ya hecho): aquel confirma que un PDF o foto se **leyó** bien; este aprueba la **clasificación** de una factura.
+- **Dónde:** `src/app/configuracion/` (nueva tarjeta y formulario, a imitación de `FormLimiteEfectivo.tsx`), `src/app/clientes/[clienteId]/acciones.ts` (lugar donde se guarda una factura leída del XML), `src/lib/datos.ts` (reglas de clasificación y alertas), `src/app/revision/[facturaId]/acciones.ts` (aprobar), `src/lib/bitacora.ts` y `src/lib/bitacora-texto.ts`, y un script nuevo de `supabase/` (desde el 52).
+- **Observación:** el objetivo del proyecto es que el contador solo apruebe; el nivel 3 reduce todavía más su intervención en los casos de bajo riesgo, sin quitarle el control.
+- **Cambio a realizar:**
+  1. **Configuración (solo administrador):** interruptor «Aprobar solas las facturas de bajo riesgo», **apagado por omisión**, y un tope de monto configurable (por omisión 10,000 pesos). Cada cambio queda en la bitácora con quién lo hizo.
+  2. **Condiciones** (todas a la vez): la factura viene de un **XML** (no PDF ni foto); estado ante el SAT **vigente** con consulta de menos de 24 horas; **todas** sus categorías vienen de clave asignada a mano o de regla por emisor (nunca de reglas base ni de la sugerencia por división); **sin alertas** (monto atípico, repetida con otro UUID, pago en efectivo sobre el límite, emisor en la lista 69-B, PPD sin complemento, falta de tipo de cambio); periodo **abierto**; total en pesos menor o igual al tope.
+  3. **Dónde se decide:** en una función de base de datos nueva (por ejemplo `aprobar_factura_automatica(p_factura)`) que **vuelve a comprobar todas las condiciones** y es la única que puede aprobar sin una persona; la aplicación la llama al guardar la factura. Nunca solo en pantalla.
+  4. **Registro:** nueva acción de bitácora «Aprobación automática» (sin usuario, como la confirmación automática), con las condiciones que se cumplieron; marca en la factura (`aprobada_automaticamente`, fecha). En pantalla se muestra «Aprobada automáticamente» en bandeja, revisión y resumen.
+  5. **Control del contador:** filtro en la bandeja «Aprobadas automáticamente» para revisarlas por muestreo y acción «Devolver a revisión» (con motivo, mientras el periodo esté abierto) que la regresa a «Por revisar» y queda en la bitácora. Hoy una factura aprobada ya no se corrige; esta es la única excepción y solo para las automáticas.
+  6. **Documentación del cambio de regla:** RN-05 («ninguna sugerencia se vuelve definitiva sin aprobación de un contador») se cumple porque el contador (o el administrador) **autoriza la regla** al encender el interruptor y fija el tope; dejarlo escrito en el texto del interruptor.
+- **Criterio a cumplir:** con el interruptor apagado el sistema se comporta exactamente como hoy; encendido, una factura XML con SAT vigente, categoría por regla de emisor o clave a mano, sin alertas y por menos del tope se aprueba sola y queda en la bitácora marcada como automática; cualquier condición que falle la deja en «Por revisar»; la función se puede probar con la base de pruebas en memoria (casos: cumple, SAT no vigente, categoría por regla base, con alerta, periodo cerrado, sobre el tope, PDF); «Devolver a revisión» funciona solo en automáticas y en periodo abierto.
+- **Nota para la demostración:** con facturas inventadas el SAT responde «no encontrada» y ninguna se aprobaría sola. Probarlo con el SAT simulado (`SAT_URL_CONSULTA`) o con facturas reales.
+- **Punto abierto:** que PDF o foto con confirmación automática también puedan aprobarse solos queda para una segunda etapa, después de medir la precisión real del OCR.
+
 ---
 
-## 2. Decisiones pendientes
+## 2. Decisiones
 
-| Id | Tema | Opciones |
+Tomadas por el dueño el 2 de diciembre:
+
+| Id | Tema | Decisión |
 |---|---|---|
-| D-01 | Voz de los textos de la aplicación | **Impersonal** («Alta de las personas del despacho…»), **usted** («Dé de alta…») o mantener **tú**. Hoy casi todo el sistema trata de «tú». Elegir una y aplicarla en pantallas, avisos, diálogos y manual |
-| D-03 | **Nivel 3 de automatización** (aprobar solas las facturas que cumplan condiciones estrictas) | **Sí**, con el interruptor y las condiciones de la sección 0; **no** (el contador siempre aprueba cada una, como pide RN-05); o **después**, junto con la IA. Hoy no existe |
-| D-04 | Confirmaciones al aprobar y rechazar | Hoy aprobar abre un diálogo de confirmación y rechazar pide un motivo y luego otro diálogo. Si el objetivo es que el contador «solo apruebe», puede restar rapidez: dejar el diálogo solo para rechazar y ofrecer «Deshacer» al aprobar, o mantenerlo porque una factura aprobada ya no se puede corregir |
-| D-05 | Ventana de avisos urgentes (O-15) | **Componente propio** sobre `<dialog>` (recomendado: sin dependencia nueva, mismos colores y accesible) o la biblioteca SweetAlert2 (más rápida, pero agrega una dependencia y hay que ajustarle colores y tamaños) |
-| D-06 | Inteligencia artificial (ver sección 5) | Dejarla para después de la entrega (recomendado), hacer solo una prueba de concepto acotada, o implementarla completa |
-| D-02 | Etiquetas de dos pasos en la lista de usuarios | Hoy: **Obligatorios** / **Opcionales**. El texto original de la petición llegó cortado; confirmar si se quería otra cosa |
+| D-01 | Voz de los textos | **Impersonal** («Alta de las personas del despacho…»): sin «tú» ni «usted». Se aplica en pantallas, avisos, diálogos y exportaciones |
+| D-02 | Etiquetas de dos pasos | Se dejan **Obligatorios** / **Opcionales** (el dueño no recordó otra cosa) |
+| D-03 | Aprobación automática de facturas (nivel 3) | **Sí, se hará**, con un interruptor **apagado por omisión**. Ver O-17 |
+| D-04 | Confirmaciones al aprobar y rechazar | Se **mantienen** |
+| D-05 | Ventana de avisos urgentes | **Componente propio** sobre `<dialog>`, sin SweetAlert2. «A ver cómo queda»: se revisa en pantalla al terminar |
+| D-06 | Inteligencia artificial | **Después de la entrega**; se presenta como la siguiente fase |
+
+Aclaraciones que el dueño no contestó (se aplican por omisión, corregir si no es lo que se quiere): O-13 se aplica a los grupos del resumen, a la lista de conceptos de la revisión y a «Por categoría»; O-09 cambia «3. Tu decisión» por «3. Decisión sobre la factura»; C-07 (proveedor nuevo ya no sube la prioridad a «alta»); C-06 a C-18 se aplican todas.
 
 ---
 
@@ -283,9 +302,9 @@ El número es una estimación para orientar el trabajo, no una medición: se act
 
 > Eres un desarrollador que continúa un proyecto existente: lector y clasificador de facturas (CFDI) para despachos contables en México (Next.js 16, React 19, TypeScript, Tailwind 4, Supabase). Trabajas sobre `main` actualizado, en una rama `diseno/observaciones`, con **un commit por observación** y **sin coautoría** (`Co-Authored-By`) en ningún commit. No hagas `push`.
 >
-> **Qué aplicar.** Todas las observaciones de este archivo: **O-01 a O-16** (del dueño) y **C-01 a C-18** (detectadas al revisar), salvo las que digan «Decisión». Los cambios de base de datos van en scripts nuevos de `supabase/` numerados desde el 52, repetibles sin error y con su prueba.
+> **Qué aplicar.** Todas las observaciones de este archivo: **O-01 a O-17** (del dueño) y **C-01 a C-18** (detectadas al revisar), salvo las que digan «Decisión». Los cambios de base de datos van en scripts nuevos de `supabase/` numerados desde el 52, repetibles sin error y con su prueba.
 >
-> **Decisiones por omisión** (si el dueño no indica otra cosa): D-01 voz **impersonal**; D-02 etiquetas «Obligatorios» y «Opcionales»; D-03 **no** implementar la aprobación automática (nivel 3); D-04 **mantener** las confirmaciones al aprobar y rechazar; D-05 componente propio sobre `<dialog>`, sin SweetAlert2; D-06 **no** integrar IA.
+> **Decisiones tomadas por el dueño** (sección 2): D-01 voz **impersonal**; D-02 etiquetas «Obligatorios» y «Opcionales»; D-03 **sí** se implementa la aprobación automática (O-17), con interruptor apagado por omisión; D-04 **mantener** las confirmaciones al aprobar y rechazar; D-05 componente propio sobre `<dialog>`, sin SweetAlert2; D-06 **no** integrar IA.
 >
 > **Reglas.** Conserva los tamaños de la escala del sistema (`text-display` a `text-micro`) y las alturas de botón (40, 44 y 48 px). Usa solo los colores de los tokens de `src/app/globals.css`. Solo modo claro y pantalla de PC. Respeta `prefers-reduced-motion`. Textos en español de México. No agregues dependencias sin avisar.
 >
