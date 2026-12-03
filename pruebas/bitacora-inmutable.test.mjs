@@ -99,7 +99,7 @@ test("G5: ningún rol de la aplicación, ni la clave de servicio, modifica ni bo
     };
     for (const [que, sql] of Object.entries(intentos)) {
       const r = await como(usuario, rol, () => intentar(sql));
-      // Un «0» puede ser que RLS no le deja ver la fila; un error es que la base lo rechazó. Lo demás es una falla.
+      // Un "0" puede ser que RLS no le deja ver la fila; un error es que la base lo rechazó. Lo demás es una falla.
       if (typeof r === "number" && r > 0) logrados.push(`${nombre}: ${que} (${r})`);
     }
   }
@@ -117,7 +117,7 @@ test("G5: ni el dueño de la tabla (en Supabase, el SQL Editor) la modifica sin 
 });
 
 test("G5: la fecha y el autor de un registro nuevo los pone la base (no se pueden inventar)", { skip: omitir }, async () => {
-  // Una fecha en el futuro haría que un «motivo» de periodo cerrado (D4) valiera para siempre.
+  // Una fecha en el futuro haría que un "motivo" de periodo cerrado (D4) valiera para siempre.
   const r = await como(D.contador, "authenticated", async () => {
     await db.exec(`insert into public.bitacora (factura_id, accion, detalle, ocurrido_en)
       values ('${D.factura}', 'aprobo', '{"motivo_periodo_cerrado": "Motivo con fecha inventada"}', '2099-01-01')`);

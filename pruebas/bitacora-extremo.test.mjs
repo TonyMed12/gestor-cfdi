@@ -210,7 +210,7 @@ test("M6: lo que el cliente sube por su enlace también queda registrado, sin us
   );
   assert.equal((await consultar(D.adminOtro)).length, 0, "otro despacho no lo ve");
 
-  // Sin usuario solo entra eso: ni otra acción, ni un usuario con sesión escribiendo «sin autor».
+  // Sin usuario solo entra eso: ni otra acción, ni un usuario con sesión escribiendo "sin autor".
   const otra = await servidor.from("bitacora").insert({ accion: "aprobo", despacho_id: D.despacho, detalle: { origen: "enlace" } });
   assert.equal(otra.error?.code, "BT002");
   const sinOrigen = await servidor.from("bitacora").insert({ accion: "subio", despacho_id: D.despacho, detalle: { archivo: "x" } });

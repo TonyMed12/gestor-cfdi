@@ -21,7 +21,7 @@ export type EnlaceMenu = {
 
 export type GrupoMenu = { titulo: string; enlaces: EnlaceMenu[] };
 
-// Personal del despacho. El rol «cliente» (portal) solo ve los enlaces que lo nombran en `roles`.
+// Personal del despacho. El rol "cliente" (portal) solo ve los enlaces que lo nombran en `roles`.
 export const PERSONAL: Rol[] = ["administrador", "contador", "auxiliar"];
 const ADMIN: Rol[] = ["administrador"];
 
@@ -32,7 +32,7 @@ export const MENU: GrupoMenu[] = [
     enlaces: [{ href: "/dashboard", etiqueta: "Tablero", icono: IconoTablero }],
   },
   {
-    // Portal del cliente: lo único que ve el rol «cliente». El personal no entra a /portal.
+    // Portal del cliente: lo único que ve el rol "cliente". El personal no entra a /portal.
     titulo: "Mi portal",
     enlaces: [{ href: "/portal", etiqueta: "Mis facturas", icono: IconoCarpeta, roles: ["cliente"] }],
   },
@@ -89,7 +89,7 @@ export function menuPara(rol: string | undefined): GrupoMenu[] {
 
 // De los enlaces visibles, cuál queda marcado: el más específico que contenga la URL actual
 // (/clientes/eliminados gana a /clientes); si ninguno la contiene, el que la página indicó en `active`
-// (la pantalla de revisión marca «Bandeja de revisión»).
+// (la pantalla de revisión marca "Bandeja de revisión").
 export function enlaceActivo(grupos: GrupoMenu[], ruta: string, active: string): string {
   const candidatos = grupos
     .flatMap((g) => g.enlaces.map((e) => e.href))

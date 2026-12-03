@@ -102,7 +102,7 @@ test("G8: el cliente ve cuatro estados; el avance interno de la revisión no se 
   assert.equal(estadoPortal("recibido"), "recibido");
   assert.equal(estadoPortal("leyendo"), "leyendo");
   assert.equal(estadoPortal("error"), "error");
-  // «por revisar» y «clasificado» son internos: para el cliente es lo mismo, «listo».
+  // "por revisar" y "clasificado" son internos: para el cliente es lo mismo, "listo".
   assert.equal(estadoPortal("por_revisar"), "listo");
   assert.equal(estadoPortal("clasificado"), "listo");
   assert.deepEqual(vistaDeArchivo("por_revisar", null), vistaDeArchivo("clasificado", null));
@@ -135,7 +135,7 @@ test("G8: el motivo de un error se dice en palabras del cliente, sin texto inter
   assert.match(motivoParaCliente(null), /No pudimos procesar/);
 });
 
-test("G8: al subir, el cliente recibe «Recibido» o el motivo; nunca importes, SAT ni categorías", () => {
+test("G8: al subir, el cliente recibe \"Recibido\" o el motivo; nunca importes, SAT ni categorías", () => {
   assert.equal(resultadoParaCliente(true, "Leída · SAT: vigente · IVA acreditable $1,600.00 · categoría sugerida: Papelería"), "Recibido");
   assert.equal(resultadoParaCliente(true, "Guardado para revisión"), "Recibido");
   assert.equal(resultadoParaCliente(false, "Pasa de 20 MB"), "Pasa de 20 MB");

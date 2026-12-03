@@ -62,7 +62,7 @@ export async function CorreoEntrante({ clienteId, clienteActivo }: { clienteId: 
               <EstadoVacio
                 compacto
                 titulo="Aún no ha llegado ningún correo a esta dirección"
-                descripcion="Cuando llegue uno verás aquí quién lo mandó, qué adjuntos traía y si se recibieron."
+                descripcion="Cada correo mostrará su remitente, sus adjuntos y si se recibieron."
               />
             ) : (
               <div className="rounded-card border border-border">

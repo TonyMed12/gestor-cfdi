@@ -16,7 +16,7 @@ const leer = (...ruta) => readFileSync(join(RAIZ, ...ruta), "utf8");
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const D = {
   despacho: id(1), admin: id(11), contador: id(12), uno: id(21), dos: id(22),
-  general: id(71), fletesUno: id(72), // «Gastos generales» (despacho) y «Fletes» (solo del cliente uno)
+  general: id(71), fletesUno: id(72), // "Gastos generales" (despacho) y "Fletes" (solo del cliente uno)
   facturaUno: id(41), facturaDos: id(42), conceptoUno: id(51), conceptoDos: id(52), clave: "01010101",
 };
 
@@ -96,7 +96,7 @@ test("H3: un cliente no ve dos categorías con el mismo nombre", { skip: omitir 
   assert.equal(await nueva(null, "Fletes"), "error CT001");
   // Dos del mismo cliente: no.
   assert.equal(await nueva(D.uno, "FLETES"), "error CT001");
-  // Otro cliente sí puede tener su propia «Fletes»: cada cliente solo ve la suya.
+  // Otro cliente sí puede tener su propia "Fletes": cada cliente solo ve la suya.
   assert.equal(await nueva(D.dos, "Fletes"), 1);
   // Renombrar a un nombre libre funciona; a uno ocupado, no.
   assert.equal(await contador(`update public.categoria set nombre = 'Fletes foráneos' where id = '${D.fletesUno}'`), 1);

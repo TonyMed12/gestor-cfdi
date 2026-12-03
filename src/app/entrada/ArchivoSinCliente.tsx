@@ -7,7 +7,7 @@ import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { avisar } from "@/components/ui/Toast";
 import { asignarArchivo, descartarArchivo, urlArchivoEntrada } from "./acciones";
 
-// T4: botones de un archivo sin cliente. «Descargar» sirve para consultarlo; asignar y descartar, solo si decide.
+// T4: botones de un archivo sin cliente. "Descargar" sirve para consultarlo; asignar y descartar, solo si decide.
 export function AccionesSinCliente({
   id, nombre, clientes, decide, descartado = false,
 }: {
@@ -68,7 +68,7 @@ export function AccionesSinCliente({
 
           <DialogoConfirmacion
             abierto={abierto === "asignar"}
-            titulo={`Asignar «${nombre}» a un cliente`}
+            titulo={`Asignar "${nombre}" a un cliente`}
             textoConfirmar="Asignar y leer"
             cargando={enviando}
             error={abierto === "asignar" ? error || undefined : undefined}
@@ -84,7 +84,7 @@ export function AccionesSinCliente({
 
           <DialogoConfirmacion
             abierto={abierto === "descartar"}
-            titulo={`¿Descartar «${nombre}»?`}
+            titulo={`¿Descartar "${nombre}"?`}
             textoConfirmar="Sí, descartar"
             peligro
             cargando={enviando}
@@ -92,7 +92,7 @@ export function AccionesSinCliente({
             alConfirmar={() => void descartar()}
             alCancelar={cerrar}
           >
-            <p className="m-0">Saldrá de «Sin cliente». El archivo no se borra: se puede consultar en «Descartados».</p>
+            <p className="m-0">Saldrá de &quot;Sin cliente&quot;. El archivo no se borra: se puede consultar en &quot;Descartados&quot;.</p>
             <CampoArea id={`motivo-${id}`} etiqueta="Motivo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
           </DialogoConfirmacion>
         </>

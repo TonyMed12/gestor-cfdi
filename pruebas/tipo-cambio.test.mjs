@@ -46,7 +46,7 @@ test("L7: el tipo de cambio capturado a mano debe ser un número positivo con ha
   assert.deepEqual(leerTipoCambio(" 20 "), { tipoCambio: 20 });
   assert.deepEqual(leerTipoCambio("0.052345"), { tipoCambio: 0.052345 }); // por ejemplo, yenes
   for (const malo of ["", "   ", null, undefined, "abc", "18,50", "-1", "0", "0.0", "1e3", "18.1234567", "1000000", "$18.50"]) {
-    assert.ok("error" in leerTipoCambio(malo), `debió rechazar «${malo}»`);
+    assert.ok("error" in leerTipoCambio(malo), `debió rechazar "${malo}"`);
   }
   assert.equal(tipoCambioDeXml("18.50"), "18.50");
   assert.equal(tipoCambioDeXml(undefined), null);

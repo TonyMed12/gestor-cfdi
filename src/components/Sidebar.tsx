@@ -7,6 +7,7 @@ import { BotonSalir } from "./BotonSalir";
 import { useDatosMenu } from "./datos-menu";
 import { IconoCerrar, IconoEscudo, IconoMenu } from "./Iconos";
 import { Logo } from "./Logo";
+import { clasesBoton } from "./ui/Boton";
 import { enlaceActivo, inicioDe, menuPara, PIE_MENU } from "./menu";
 import { NOMBRE_APP } from "@/lib/config";
 
@@ -50,7 +51,7 @@ export function Sidebar({ active }: { active: string }) {
           onClick={() => setAbierto((a) => !a)}
           aria-expanded={abierto}
           aria-controls="menu-principal"
-          className="flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-3 text-sm font-semibold md:hidden"
+          className={clasesBoton({ variante: "secundario", className: "md:hidden" })}
         >
           {abierto ? <IconoCerrar size={18} /> : <IconoMenu size={18} />}
           {abierto ? "Cerrar" : "Menú"}

@@ -9,7 +9,7 @@ import { clasesControl, ErrorCampo } from "@/components/ui/Campo";
 type Opcion = { id: string; nombre: string };
 
 // Al cambiar la opción se guarda sola. Vacío = sin categoría.
-// Si la categoría es una sugerencia automática, «Confirmar» la guarda tal cual como asignada a mano.
+// Si la categoría es una sugerencia automática, "Confirmar" la guarda tal cual como asignada a mano.
 export function SelectorCategoria({
   clave,
   categoriaId,
@@ -73,14 +73,14 @@ export function SelectorCategoria({
             cargando={guardando}
             textoCargando="Guardando…"
             onClick={() => guardar(valor)}
-            aria-label={`Confirmar «${nombreSugerida ?? "la sugerencia"}» para la clave ${clave}`}
+            aria-label={`Confirmar "${nombreSugerida ?? "la sugerencia"}" para la clave ${clave}`}
             icono={<IconoCheck size={16} />}
           >
             Confirmar
           </Boton>
         )}
       </div>
-      {/* Siempre montada: anuncia «Guardando» y «Guardada» sin mover el foco. */}
+      {/* Siempre montada: anuncia "Guardando" y "Guardada" sin mover el foco. */}
       <span aria-live="polite" className="text-small text-text-muted empty:hidden">
         {guardando ? "Guardando…" : guardada && !error ? (
           <span className="inline-flex items-center gap-1 font-medium text-success-text">

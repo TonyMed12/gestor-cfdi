@@ -1,5 +1,5 @@
 // C9: lectura de los documentos relacionados de un complemento de pago (Pagos 2.0) y reglas de la alerta
-// «PPD sin complemento» (src/lib/pagos.ts). La parte de la base se prueba en pruebas/pagos-y-tipo-cambio-sql.test.mjs.
+// "PPD sin complemento" (src/lib/pagos.ts). La parte de la base se prueba en pruebas/pagos-y-tipo-cambio-sql.test.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

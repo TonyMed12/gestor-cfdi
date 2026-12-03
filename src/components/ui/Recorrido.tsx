@@ -59,8 +59,8 @@ export function RecorridoProceso({
   );
 }
 
-// Aviso «Siguiente paso»: qué sigue después de esta pantalla, con el enlace para ir.
-// Con `listo` cambia a «Todo al día» (sin enlace obligatorio).
+// Aviso "Siguiente paso": qué sigue después de esta pantalla, con el enlace para ir.
+// Con `listo` cambia a "Todo al día" (sin enlace obligatorio).
 export function SiguientePaso({
   texto,
   detalle,
@@ -68,7 +68,7 @@ export function SiguientePaso({
   etiqueta = "Continuar",
   listo = false,
 }: {
-  texto: ReactNode; // por ejemplo «Revisa las 12 facturas pendientes»
+  texto: ReactNode; // por ejemplo "Revisa las 12 facturas pendientes"
   detalle?: ReactNode;
   href?: string;
   etiqueta?: string; // texto del enlace

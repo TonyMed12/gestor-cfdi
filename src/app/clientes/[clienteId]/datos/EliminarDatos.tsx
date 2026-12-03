@@ -114,7 +114,7 @@ export function EliminarDatos({
             encabezado: "Descarga primero la exportación completa",
             descripcion: `Para eliminar hace falta una exportación completa ${vigencia}, sin archivos ni cambios posteriores. Es la copia que le queda al despacho o que se le entrega al cliente.`,
             puedeSeguir: puedeEliminar,
-            motivoBloqueo: "Descarga la exportación completa y pulsa «Ya la descargué».",
+            motivoBloqueo: "Descarga la exportación completa y pulsa \"Ya la descargué\".",
             contenido: (
               <>
                 {puedeEliminar ? (

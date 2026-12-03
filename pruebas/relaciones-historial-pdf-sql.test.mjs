@@ -72,7 +72,7 @@ const codigoDe = async (fn) => {
   }
 };
 
-// Alta del archivo como desde la ficha del cliente: la hace la persona con su sesión (estado «recibido»).
+// Alta del archivo como desde la ficha del cliente: la hace la persona con su sesión (estado "recibido").
 async function subir(tipo, cliente = D.cliente) {
   const archivo = id(++consecutivo);
   await como(D.contador, () => db.query(
@@ -91,7 +91,7 @@ const guardarFactura = (archivo, leido, rfcCliente) => servidor(() => db.query(
   "select public.guardar_factura($1, $2::jsonb, $3::jsonb) as id", [archivo, payload(leido, rfcCliente), JSON.stringify(leido.conceptos)],
 ));
 
-// Los pasos de leerXml / guardarFacturaDePdf: reservar («leyendo»), guardar y, si el folio ya estaba leído de un PDF,
+// Los pasos de leerXml / guardarFacturaDePdf: reservar ("leyendo"), guardar y, si el folio ya estaba leído de un PDF,
 // reemplazarlo y volver a guardar. Devuelve el id de la factura. La aplicación además escribe sus filas de historial.
 async function leer(archivo, leido, { cliente = D.cliente, rfc = "CEJ190312AB1", motivoApp } = {}) {
   await como(D.contador, () => db.query("update public.archivo set estado = 'leyendo' where id = $1 and estado = 'recibido'", [archivo]));
@@ -134,7 +134,7 @@ test("los XML de referencia que usa esta prueba se leen", () => {
 
 // ---------- E2 ----------
 
-test("E2: la nota de crédito llega primero: muestra su relación como «no está en el repositorio»", { skip: omitir }, async () => {
+test("E2: la nota de crédito llega primero: muestra su relación como \"no está en el repositorio\"", { skip: omitir }, async () => {
   await preparar();
   const { factura } = await leer(await subir("xml"), NOTA);
   assert.deepEqual(await relacionesDe(factura), [
@@ -169,7 +169,7 @@ test("E2: la misma factura en el repositorio de otro cliente no completa el vín
   assert.equal((await relacionesDe(nota))[0].factura_relacionada_id, null);
 });
 
-test("E2: si la original se borra, la relación vuelve a «no está en el repositorio»", { skip: omitir }, async () => {
+test("E2: si la original se borra, la relación vuelve a \"no está en el repositorio\"", { skip: omitir }, async () => {
   await preparar();
   const original = await leer(await subir("pdf"), ORIGINAL); // leída de un PDF: se puede borrar (la reemplaza su XML)
   const { factura: nota } = await leer(await subir("xml"), NOTA);
@@ -182,7 +182,7 @@ test("E2: si la original se borra, la relación vuelve a «no está en el reposi
 
 test("E9: el historial trae recibido, leyendo y el estado final, en orden y con su hora", { skip: omitir }, async () => {
   await preparar();
-  const archivo = await subir("xml"); // alta desde la ficha del cliente: antes no dejaba «recibido»
+  const archivo = await subir("xml"); // alta desde la ficha del cliente: antes no dejaba "recibido"
   await leer(archivo, ORIGINAL);
   const historial = await historialDe(archivo);
   assert.deepEqual(historial.map((h) => h.estado), ["recibido", "leyendo", "por_revisar"]);
@@ -207,7 +207,7 @@ test("E9: reintentar la lectura y aprobar también quedan en el historial", { sk
   const archivo = await subir("xml");
   await como(D.contador, () => db.query("update public.archivo set estado = 'leyendo' where id = $1", [archivo]));
   await como(D.contador, () => db.query("update public.archivo set estado = 'error', motivo_error = 'No se pudo abrir el archivo para leerlo' where id = $1", [archivo]));
-  // reintentarLectura: el servidor lo regresa a «recibido» y se vuelve a leer; después se aprueba la factura.
+  // reintentarLectura: el servidor lo regresa a "recibido" y se vuelve a leer; después se aprueba la factura.
   await servidor(() => db.query("update public.archivo set estado = 'recibido', motivo_error = null where id = $1", [archivo]));
   await leer(archivo, ORIGINAL);
   await servidor(() => db.query("update public.archivo set estado = 'clasificado' where id = $1", [archivo]));
@@ -236,7 +236,7 @@ test("E9: un archivo sin cliente (bandeja de entrada) nace con su error y su mot
   assert.deepEqual((await historialDe(archivo)).map((h) => [h.estado, h.motivo]), [["error", "Ningún cliente tiene el RFC XAXX010101000"]]);
 });
 
-test("E9: volver a ejecutar el script 27 no duplica el historial y repone el «recibido» que falte", { skip: omitir }, async () => {
+test("E9: volver a ejecutar el script 27 no duplica el historial y repone el \"recibido\" que falte", { skip: omitir }, async () => {
   const [{ archivo_id: archivo }] = await filas("select archivo_id from public.factura limit 1");
   await db.exec("alter table public.archivo_historial disable trigger user");
   await db.query("delete from public.archivo_historial where archivo_id = $1 and estado = 'recibido'", [archivo]);
@@ -269,7 +269,7 @@ test("E8: subir el XML después del PDF reemplaza la factura; el PDF queda como 
   // Queda una sola factura con ese folio, la del XML, por revisar (nada automático queda firme).
   const facturas = await filas("select id, archivo_id, fuente, estado_revision::text as estado_revision from public.factura where uuid_fiscal = $1", [ORIGINAL.factura.uuid_fiscal]);
   assert.deepEqual(facturas, [{ id: delXml.factura, archivo_id: xmlArchivo, fuente: "xml", estado_revision: "por_revisar" }]);
-  // El PDF no se borra ni queda «con error»: queda ligado al XML.
+  // El PDF no se borra ni queda "con error": queda ligado al XML.
   const [archivoPdf] = await filas("select estado::text as estado, motivo_error, reemplazado_por from public.archivo where id = $1", [pdf]);
   assert.deepEqual(archivoPdf, { estado: "clasificado", motivo_error: null, reemplazado_por: xmlArchivo });
   assert.deepEqual((await historialDe(pdf)).map((h) => [h.estado, h.motivo]), [

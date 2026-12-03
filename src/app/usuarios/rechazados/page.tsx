@@ -30,7 +30,7 @@ export default async function RechazadosPage() {
       <EncabezadoPagina
         migas={[{ etiqueta: "Usuarios", href: "/usuarios" }, { etiqueta: "Archivos rechazados" }]}
         titulo="Archivos rechazados por seguridad"
-        descripcion="Consulta qué archivos detuvo la revisión de seguridad, de dónde llegaron y por qué. Esos archivos no se guardaron: solo queda su nombre, tamaño y motivo."
+        descripcion="Archivos que la revisión de seguridad detuvo al subirse, con su origen y su motivo. No se guardaron: solo se conserva su nombre, tamaño y motivo."
       />
 
       <Tarjeta
@@ -46,7 +46,7 @@ export default async function RechazadosPage() {
           <EstadoVacio
             icono={<IconoEscudo size={22} />}
             titulo="No se ha rechazado ningún archivo"
-            descripcion="Cuando la revisión de seguridad detenga un archivo, aquí quedará la constancia. No tienes que hacer nada."
+            descripcion="Los archivos detenidos por la revisión de seguridad quedarán registrados aquí. No se requiere ninguna acción."
           />
         ) : (
           <Tabla etiqueta="Archivos rechazados por seguridad" minAncho={860}>

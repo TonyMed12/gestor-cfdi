@@ -43,7 +43,7 @@ const PASOS = [
   { id: "revisar", titulo: "Revisar la factura" },
 ];
 
-// «12 o 13 caracteres» → «12 o 13 caracteres.» (sin duplicar el punto de las que terminan en «...»).
+// "12 o 13 caracteres" → "12 o 13 caracteres." (sin duplicar el punto de las que terminan en "...").
 const frase = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1) + (/[.…]$/.test(texto) ? "" : ".");
 
 // Qué tan segura quedó la lectura de un campo. Solo resaltan los que piden atención.
@@ -90,7 +90,7 @@ export function CorregirLectura({
   function cerrar(campo: string) {
     setEditando(null);
     setErrorCampo(null);
-    // El foco vuelve al botón «Corregir» de ese campo (se vuelve a dibujar al cerrar el formulario).
+    // El foco vuelve al botón "Corregir" de ese campo (se vuelve a dibujar al cerrar el formulario).
     requestAnimationFrame(() => document.getElementById(`boton-corregir-${campo}`)?.focus());
   }
 
@@ -104,7 +104,7 @@ export function CorregirLectura({
       return;
     }
     cerrar(c.campo);
-    avisar(`Se corrigió «${c.etiqueta}». Quedó en la bitácora con tu nombre.`);
+    avisar(`Se corrigió "${c.etiqueta}". Quedó en la bitácora con tu nombre.`);
     router.refresh();
   }
 
@@ -241,7 +241,7 @@ export function CorregirLectura({
                     }}
                   >
                     <p className="m-0 text-sm text-text-muted">
-                      Busca «{c.etiqueta}» en el documento original y escribe el valor tal como aparece ahí.
+                      Busca &quot;{c.etiqueta}&quot; en el documento original y escribe el valor tal como aparece ahí.
                     </p>
                     <div className="flex flex-col gap-0.5">
                       <span className="text-small text-text-muted">{c.corregido ? "Valor actual (ya corregido)" : "Valor leído"}</span>
@@ -350,7 +350,7 @@ export function CorregirLectura({
             </BotonEnlace>
           }
         >
-          <p className="m-0">La factura pasó a «Por revisar»: ya se puede revisar y aprobar.</p>
+          <p className="m-0">La factura pasó a &quot;Por revisar&quot;: ya se puede revisar y aprobar.</p>
         </Aviso>
       )}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Boton } from "@/components/ui/Boton";
+import { Boton, clasesBoton } from "@/components/ui/Boton";
 import { CampoSeleccion } from "@/components/ui/Campo";
 import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { avisar } from "@/components/ui/Toast";
@@ -13,7 +13,7 @@ import {
 
 type Dialogo = "" | "contrasena" | "temporal" | "rol" | "desactivar" | "dos-pasos" | "quitar-app" | "exigirme";
 
-// Menú «Acciones» de cada persona de la lista. Reúne lo que se puede hacer con su cuenta: cambiar el rol, darle una
+// Menú "Acciones" de cada persona de la lista. Reúne lo que se puede hacer con su cuenta: cambiar el rol, darle una
 // contraseña temporal, exigirle o no la verificación en dos pasos, quitarle su app de códigos y desactivarla.
 // Cada acción pide confirmación antes de hacerse. En la propia cuenta solo aparece lo de dos pasos.
 export function MenuUsuario({
@@ -105,8 +105,7 @@ export function MenuUsuario({
   }
 
   const consecuencias = consecuenciasDeCambiarRol(rol, nuevoRol);
-  const item =
-    "flex min-h-10 w-full items-center rounded-control px-3 text-left text-sm font-medium text-text hover:bg-surface-hover";
+  const item = clasesBoton({ variante: "neutro", tamano: "sm", completo: true, inicio: true, ajustar: true });
 
   return (
     <div ref={caja} className="inline-block text-left">
@@ -117,7 +116,7 @@ export function MenuUsuario({
         aria-haspopup="menu"
         aria-expanded={menu}
         aria-label={`Acciones para ${nombre}`}
-        iconoFinal={<span aria-hidden="true" className="text-micro">▾</span>}
+        iconoFinal={<span aria-hidden="true" className={`inline-block text-micro transition-transform duration-150 ${menu ? "rotate-180" : ""}`}>▾</span>}
       >
         Acciones
       </Boton>
@@ -147,7 +146,7 @@ export function MenuUsuario({
               <div role="separator" className="my-1 h-px bg-border" />
               <button
                 type="button" role="menuitem"
-                className={`${item} ${activo ? "text-danger-text hover:bg-danger-soft" : ""}`}
+                className={activo ? clasesBoton({ variante: "peligro-sutil", tamano: "sm", completo: true, inicio: true }) : item}
                 onClick={() => (activo ? abrir("desactivar") : void hacer(() => cambiarEstadoUsuario(id, true), `Se reactivó a ${nombre}: ya puede iniciar sesión.`))}
               >
                 {activo ? "Desactivar acceso" : "Reactivar acceso"}

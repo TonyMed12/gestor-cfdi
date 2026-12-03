@@ -25,7 +25,7 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
       setError(resultado.error);
       return;
     }
-    avisar(categoria ? `Se guardó la categoría «${nombre}».` : `Se agregó la categoría «${nombre}».`);
+    avisar(categoria ? `Se guardó la categoría "${nombre}".` : `Se agregó la categoría "${nombre}".`);
     if (!categoria) form.reset();
   }
 

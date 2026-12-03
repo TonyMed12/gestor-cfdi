@@ -49,7 +49,7 @@ const TIPOS = [
   { codigo: "N", etiqueta: "Nómina" },
 ];
 
-// De dónde salió la categoría propuesta. Las sugerencias son «automáticas» (ver docs/20-guia-de-diseno.md).
+// De dónde salió la categoría propuesta. Las sugerencias son "automáticas" (ver docs/20-guia-de-diseno.md).
 const ORIGEN: Record<OrigenClasificacion, string> = {
   ia: "Sugerencia automática",
   emisor: "Regla por emisor",
@@ -58,7 +58,7 @@ const ORIGEN: Record<OrigenClasificacion, string> = {
   division: "Sugerida por la clave del SAT",
 };
 
-// Mes en curso en hora del centro de México, por ejemplo «diciembre 2026».
+// Mes en curso en hora del centro de México, por ejemplo "diciembre 2026".
 const mesEnCurso = () =>
   new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "America/Mexico_City" })
     .format(new Date())
@@ -105,7 +105,7 @@ export default async function BandejaPage({
         <EncabezadoPagina
           migas={[{ etiqueta: "Bandeja de revisión", href: "/bandeja" }, { etiqueta: "Búsqueda por folio fiscal" }]}
           titulo="Bandeja de revisión"
-          descripcion="Resultados de tu búsqueda por folio fiscal, entre las facturas de todos los clientes y en cualquier estado."
+          descripcion="Resultados de la búsqueda por folio fiscal, entre las facturas de todos los clientes y en cualquier estado."
         />
         {buscador}
         <ResultadosUuid resultados={resultados} busqueda={textoBusqueda.toUpperCase()} limite={LIMITE_RESULTADOS_UUID} />
@@ -156,7 +156,7 @@ export default async function BandejaPage({
   const conCasillas = puedeDecidir && facturas.length > 0;
   // La primera de la lista es por la que conviene empezar (la más urgente, si el orden es por prioridad).
   const primera = bandeja.pagina.pagina === 1 ? facturas[0] : undefined;
-  // El resumen al que lleva el «siguiente paso»: el del cliente y periodo filtrados, si los hay.
+  // El resumen al que lleva el "siguiente paso": el del cliente y periodo filtrados, si los hay.
   const urlResumen = filtros.cliente
     ? `/resumen?cliente=${filtros.cliente}${filtros.periodo ? `&periodo=${filtros.periodo}` : ""}`
     : "/resumen";
@@ -166,7 +166,7 @@ export default async function BandejaPage({
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Todos los clientes"} · ${mesEnCurso()}`}
         titulo="Bandeja de revisión"
-        descripcion="Revisa cada factura leída y decide: aprobar, corregir o rechazar. Ninguna clasificación queda firme hasta que la apruebes."
+        descripcion="Revisión de cada factura leída para aprobarla, corregirla o rechazarla. Ninguna clasificación queda firme sin aprobación."
       />
 
       <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
@@ -222,19 +222,19 @@ export default async function BandejaPage({
 
       {primera && (
         <section
-          aria-label="Empieza por esta factura"
+          aria-label="Factura de mayor prioridad"
           className="flex flex-wrap items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-card"
         >
           <VistaFactura factura={datosDeFactura(primera)} tamano="miniatura" />
           <div className="flex min-w-[240px] flex-1 flex-col gap-2">
             <span className="text-micro font-semibold tracking-wide text-accent-soft-text uppercase">
-              {filtros.orden === "prioridad" ? "Empieza por esta: es la más urgente" : "Empieza por esta: es la primera de la lista"}
+              {filtros.orden === "prioridad" ? "Prioridad urgente" : "Primera de la lista"}
             </span>
             <h2 className="m-0 text-subtitle font-semibold break-words">{contraparte(primera).nombre}</h2>
             <p className="m-0 text-sm text-text-muted">
               Factura {primera.relacion} del {fechaCorta(primera.fechaEmision)} por{" "}
               <span className="font-mono text-text tabular-nums">{dinero(String(primera.total), primera.moneda)}</span>
-              {primera.categoriaPropuesta ? <> · Categoría propuesta: «{primera.categoriaPropuesta}»</> : null}
+              {primera.categoriaPropuesta ? <> · Categoría propuesta: &quot;{primera.categoriaPropuesta}&quot;</> : null}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <InsigniaEstado tipo="sat" estado={primera.estadoSat} />
@@ -250,7 +250,7 @@ export default async function BandejaPage({
       <AprobacionEnLote
         activo={conCasillas}
         titulo={conFiltros ? `Facturas por revisar con estos filtros (${total})` : `Facturas por revisar (${total})`}
-        descripcion="Abre cada factura para revisarla o usa «Vista rápida» para verla sin salir de la lista."
+        descripcion="Cada factura puede abrirse para revisarla o consultarse con &quot;Vista rápida&quot; sin salir de la lista."
         acciones={
           <>
             <Ayuda titulo="Cómo se propone la categoría" etiqueta="¿Cómo se propone la categoría?" alinear="derecha">
@@ -268,7 +268,7 @@ export default async function BandejaPage({
             <EstadoVacio
               icono={<IconoRevisar size={22} />}
               titulo="Ninguna factura por revisar coincide con estos filtros"
-              descripcion="Prueba con otro cliente, periodo o tipo de comprobante, o quita los filtros para ver todas las pendientes."
+              descripcion="Puede elegirse otro cliente, periodo o tipo de comprobante, o quitar los filtros para ver todas las pendientes."
               accion={<BotonEnlace href="/bandeja" variante="secundario">Quitar filtros</BotonEnlace>}
             />
           ) : (
@@ -276,7 +276,7 @@ export default async function BandejaPage({
               tono="exito"
               icono={<IconoCheckCirculo size={22} />}
               titulo="No hay facturas por revisar"
-              descripcion="Todo lo que se ha leído ya está aprobado o rechazado. Cuando lleguen facturas nuevas aparecerán aquí."
+              descripcion="Todas las facturas leídas ya están aprobadas o rechazadas. Las nuevas aparecerán en esta lista."
               accion={
                 <>
                   <BotonEnlace href="/resumen">Ver el resumen del periodo</BotonEnlace>

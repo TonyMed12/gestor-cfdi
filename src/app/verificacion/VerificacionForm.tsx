@@ -248,7 +248,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                       Paso 2 de 3: escanea este código con la app
                     </h2>
                     <p className="m-0 text-body">
-                      Abre la app, elige «Agregar cuenta» (o el signo +) y apunta la cámara a este código.
+                      Abre la app, elige &quot;Agregar cuenta&quot; (o el signo +) y apunta la cámara a este código.
                     </p>
                     <div className="flex flex-wrap items-start gap-4">
                       {/* El QR llega de Supabase como imagen SVG en una dirección data:, no es un archivo del sitio. */}
@@ -263,7 +263,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                       <div className="flex min-w-[200px] flex-1 flex-col gap-1.5 rounded-control bg-surface-muted p-3.5 text-sm">
                         <span className="font-semibold">¿No puedes escanearlo?</span>
                         <span className="text-text-muted">
-                          En la app elige «Escribir una clave» y copia esta:
+                          En la app elige &quot;Escribir una clave&quot; y copia esta:
                         </span>
                         <code className="font-mono text-sm break-all text-text">{paso.secreto}</code>
                       </div>
@@ -319,7 +319,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                 </Boton>
                 <p className="m-0 text-small text-text-muted">
                   ¿Perdiste o cambiaste tu teléfono? Pide al administrador de tu despacho que restablezca tu
-                  verificación desde «Usuarios».
+                  verificación desde &quot;Usuarios&quot;.
                 </p>
               </form>
             </section>

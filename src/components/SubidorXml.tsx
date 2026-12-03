@@ -2,9 +2,9 @@
 
 import { useId, useRef, useState } from "react";
 import type { ResultadoEnvio } from "@/app/clientes/[clienteId]/acciones";
-import { IconoCerrar, IconoCheckCirculo, IconoErrorCirculo, IconoMas, IconoSubir } from "@/components/Iconos";
+import { IconoAlerta, IconoCerrar, IconoCheckCirculo, IconoErrorCirculo, IconoMas, IconoSubir } from "@/components/Iconos";
 import { Aviso } from "@/components/ui/Aviso";
-import { Boton } from "@/components/ui/Boton";
+import { Boton, clasesBoton } from "@/components/ui/Boton";
 import { IndicadorPasos } from "@/components/ui/Pasos";
 import { IconoArchivo } from "@/components/ui/TarjetaArchivo";
 
@@ -35,7 +35,7 @@ export function SubidorXml({
   aceptar?: string; // atributo accept del selector; sus extensiones también filtran lo que se arrastra
   pista?: string; // límite o consejo, bajo el botón
   // Pasos que la persona ya hizo antes de llegar aquí (por ejemplo, escribir la contraseña del enlace):
-  // se dibujan como hechos en el indicador y cuentan en «Paso 2 de 4».
+  // se dibujan como hechos en el indicador y cuentan en "Paso 2 de 4".
   pasosPrevios?: { id: string; titulo: string }[];
 }) {
   const id = useId();
@@ -106,6 +106,7 @@ export function SubidorXml({
 
   const bien = resultados.filter((r) => r.bien).length;
   const mal = resultados.length - bien;
+  const sinCliente = resultados.filter((r) => r.sinCliente).length;
 
   return (
     <section
@@ -186,7 +187,7 @@ export function SubidorXml({
                     onClick={() => quitar(i)}
                     disabled={enviando}
                     aria-label={`Quitar ${f.name}`}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-danger-soft hover:text-danger-text disabled:opacity-55"
+                    className={clasesBoton({ variante: "peligro-sutil", tamano: "sm", className: "h-10 min-w-10 shrink-0 !px-0" })}
                   >
                     <IconoCerrar size={16} />
                   </button>
@@ -219,7 +220,7 @@ export function SubidorXml({
               <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
             </div>
             <Aviso
-              tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+              tono={mal === 0 ? (sinCliente > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
               resultado
               titulo={
                 mal === 0
@@ -229,13 +230,19 @@ export function SubidorXml({
                     : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
               }
             >
-              {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+              {mal > 0 && <span>Cada archivo marcado con error indica el motivo y puede volver a enviarse.</span>}
+              {sinCliente > 0 && (
+                <span>
+                  {sinCliente === 1 ? "1 quedó sin cliente" : `${sinCliente} quedaron sin cliente`}.{" "}
+                  <a href="#sin-cliente" className="font-semibold">Asignar a un cliente</a>
+                </span>
+              )}
             </Aviso>
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
               {resultados.map((r, i) => (
                 <li key={i} className="flex items-start gap-3 px-3 py-2.5">
-                  <span className={`mt-0.5 ${r.bien ? "text-success-text" : "text-danger-text"}`}>
-                    {r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
+                  <span className={`mt-0.5 ${r.sinCliente ? "text-warn-text" : r.bien ? "text-success-text" : "text-danger-text"}`}>
+                    {r.sinCliente ? <IconoAlerta size={18} /> : r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col text-sm">
                     <span className="font-semibold break-all">{r.nombre}</span>

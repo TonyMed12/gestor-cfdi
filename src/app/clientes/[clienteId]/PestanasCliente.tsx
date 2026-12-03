@@ -4,7 +4,7 @@ export type SeccionCliente = "archivos" | "recibir" | "periodos" | "faltantes" |
 
 // Secciones de un cliente. Las muestran su ficha (Archivos, Recibir facturas, Ajustes y datos) y sus páginas
 // de periodos y de faltantes, para pasar de una a otra sin volver atrás.
-// «Ajustes y datos» solo se ofrece a quien puede usarla (administrador y contador); el permiso real lo revisa cada acción.
+// "Ajustes y datos" solo se ofrece a quien puede usarla (administrador y contador); el permiso real lo revisa cada acción.
 export function PestanasCliente({
   clienteId,
   activa,

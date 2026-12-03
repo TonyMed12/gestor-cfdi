@@ -32,9 +32,9 @@ import { crearZip, type EscritorZip } from "@/lib/zip-flujo";
 // - Quién: administrador o contador. RLS limita todo a su despacho, igual que en pantalla.
 // - Memoria: la base se lee por lotes y el ZIP sale por partes (src/lib/zip-flujo.ts); cada archivo original se
 //   descarga y se manda uno por uno. El Excel se arma por año de emisión, para que ningún libro crezca sin límite.
-// - Bitácora (RF-47): un registro al empezar y otro al terminar («completa»). La eliminación de los datos exige el de
-//   «completa» (supabase/39-eliminar-datos-y-retencion.sql). Si la exportación falla a medias, la descarga se corta
-//   y no queda el registro de «completa».
+// - Bitácora (RF-47): un registro al empezar y otro al terminar ("completa"). La eliminación de los datos exige el de
+//   "completa" (supabase/39-eliminar-datos-y-retencion.sql). Si la exportación falla a medias, la descarga se corta
+//   y no queda el registro de "completa".
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // segundos, donde el alojamiento lo respete
 

@@ -46,7 +46,7 @@ test("D7: un texto que Excel tomaría como fórmula se neutraliza", () => {
   const fila = lineas(csvBitacora(registros))[3];
   assert.ok(fila.startsWith("2026-11-20 12:00:00,,Subió un archivo,,,"));
   assert.ok(!fila.includes(',"=cmd') && !fila.includes(",=cmd"));
-  // T15: el detalle va en palabras; si empieza con «=», también se neutraliza con un apóstrofo.
+  // T15: el detalle va en palabras; si empieza con "=", también se neutraliza con un apóstrofo.
   assert.ok(fila.endsWith(",'=cmd|' /C calc'!A0.xml · Leído"), fila);
 });
 

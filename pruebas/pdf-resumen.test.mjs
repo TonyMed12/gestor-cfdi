@@ -72,7 +72,7 @@ test("D3: el PDF trae el encabezado del cliente y del periodo, los totales, las 
     "Excluidas del resumen · 2 de 6", "Pendiente de aprobar · 1 factura", "Pendiente SA", "Cancelada ante el SAT · 1 factura",
     "Cancelada SA", "Página 1 de 1",
   ]) {
-    assert.ok(texto.includes(esperado), `falta «${esperado}»`);
+    assert.ok(texto.includes(esperado), `falta "${esperado}"`);
   }
   const t = d.resumen.totales;
   assert.equal(t.gastos, 1400);
@@ -83,7 +83,7 @@ test("D3: los subtotales de cada grupo son los totales del resumen", async () =>
   const d = datos(normales());
   const { texto } = await leerPdf(await pdfResumen(d));
   const pesos = (v) => v.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
-  // «Total gastos» seguido del importe y el deducible de los gastos.
+  // "Total gastos" seguido del importe y el deducible de los gastos.
   assert.ok(texto.includes(`Total gastos ${pesos(d.resumen.totales.gastos)} ${pesos(d.resumen.totales.gastosDeducibles)}`), texto);
   assert.ok(texto.includes(`Total ingresos ${pesos(d.resumen.totales.ingresos)} —`));
 });
@@ -113,9 +113,9 @@ test("D3: con muchas facturas excluidas del resumen sigue en dos hojas como máx
 });
 
 test("D3: textos raros de terceros no rompen el PDF", async () => {
-  const raras = [factura({ nombreEmisor: "Ñandú «Cía» – 😀 中文 & <x>", estadoRevision: "por_revisar" }), factura()];
+  const raras = [factura({ nombreEmisor: "Ñandú \"Cía\" – 😀 中文 & <x>", estadoRevision: "por_revisar" }), factura()];
   const { texto } = await leerPdf(await pdfResumen(datos(raras)));
-  assert.ok(texto.includes("Ñandú «Cía» – ? ?? & <x>"), texto);
+  assert.ok(texto.includes("Ñandú \"Cía\" – ? ?? & <x>"), texto);
 });
 
 test("D3: periodo sin facturas aprobadas", async () => {
@@ -139,7 +139,7 @@ test("L7: el PDF incluye la factura en dólares convertida y dice su moneda, tip
     // La que no tiene tipo de cambio sigue fuera, con su motivo y su total en su moneda (no como pesos).
     "En EUR: falta el tipo de cambio · 1 factura", "Librería GmbH", "50.00 EUR",
   ]) {
-    assert.ok(texto.includes(esperado), `falta «${esperado}» en: ${texto}`);
+    assert.ok(texto.includes(esperado), `falta "${esperado}" en: ${texto}`);
   }
   assert.ok(!texto.includes("$50.00"));
   // Sin facturas en otra moneda no aparece la sección.

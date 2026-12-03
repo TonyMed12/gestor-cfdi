@@ -50,7 +50,7 @@ function generar() {
     const estado = i < PENDIENTES ? "por_revisar" : i < PENDIENTES + 600 ? "clasificado" : "excluido";
     const cliente = CLIENTES[azar(CLIENTES.length)];
     const relacion = azar(8) === 0 ? "emitida" : "recibida";
-    // Unos pocos proveedores aparecen una sola vez («primera factura de este proveedor»).
+    // Unos pocos proveedores aparecen una sola vez ("primera factura de este proveedor").
     const contraparte = i % 211 === 0 ? `UNI${String(i).padStart(6, "0")}AB1` : PROVEEDORES[azar(PROVEEDORES.length)];
     const habitual = 500 + (Number(contraparte.slice(3, 9)) % 20) * 100;
     const total = azar(25) === 0 ? habitual * 9 : habitual + azar(40);
@@ -248,7 +248,7 @@ test("T13: el folio completo, un fragmento, en minúsculas, con espacios o sin g
       const inicio = performance.now();
       const { rows } = await db.query("select id from public.factura where uuid_fiscal like any ($1) order by emitido_en desc limit 50", [patrones]);
       peor = Math.max(peor, performance.now() - inicio);
-      assert.ok(rows.some((r) => r.id === objetivo.id), `no se encontró con «${texto}»`);
+      assert.ok(rows.some((r) => r.id === objetivo.id), `no se encontró con "${texto}"`);
     }
     assert.equal((await db.query("select id from public.factura where uuid_fiscal = $1", ["FFFFFFFF-FFFF-4FFF-8FFF-FFFFFFFFFFFF"])).rows.length, 0);
     t.diagnostic(`búsqueda más lenta: ${Math.round(peor)} ms con ${FACTURAS.length} facturas (base simulada)`);

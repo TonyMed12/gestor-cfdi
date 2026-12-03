@@ -46,7 +46,7 @@ export function TipoCambioFactura({ factura, puedeDecidir }: { factura: Factura;
   return (
     <Tarjeta
       titulo="Moneda y tipo de cambio"
-      descripcion={`La factura está en ${factura.moneda}: para el resumen se convierte a pesos.`}
+      descripcion={`La factura está en ${factura.moneda}: en el resumen se convierte a pesos.`}
       acciones={<AyudaTermino termino="tipoCambio" etiqueta="¿Qué es?" alinear="derecha" />}
     >
       {falta ? (

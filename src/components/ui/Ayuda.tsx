@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconoAyuda } from "@/components/Iconos";
+import { clasesBoton } from "./Boton";
 import { GLOSARIO, type Termino } from "./glosario";
 
-// Ayuda breve «¿Qué es esto?»: un botón redondo con signo de interrogación que abre una explicación corta
+// Ayuda breve "¿Qué es esto?": un botón redondo con signo de interrogación que abre una explicación corta
 // junto al término. Se cierra con Esc, con clic fuera o con el mismo botón. Funciona con teclado y en móvil
 // (no depende de pasar el cursor).
 export function Ayuda({
@@ -13,7 +14,7 @@ export function Ayuda({
   etiqueta,
   alinear = "izquierda",
 }: {
-  titulo: string; // el término: «IVA acreditable»
+  titulo: string; // el término: "IVA acreditable"
   children: ReactNode; // la explicación, una o dos frases
   etiqueta?: string; // texto visible junto al ícono (por defecto solo el ícono)
   alinear?: "izquierda" | "derecha"; // hacia dónde se abre el panel
@@ -52,9 +53,7 @@ export function Ayuda({
         aria-label={etiqueta ? undefined : `¿Qué es ${titulo}?`}
         onClick={() => setAbierta((a) => !a)}
         // El ícono mide 18 px, pero la zona de clic es de 40 px (márgenes negativos para no mover el texto).
-        className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-control text-small font-semibold text-accent-soft-text hover:text-accent-hover ${
-          etiqueta ? "px-1.5" : "-my-2.5 min-w-10"
-        }`}
+        className={clasesBoton({ variante: "sutil", tamano: "sm", className: etiqueta ? "!px-1.5 !text-small" : "-my-2.5 min-w-10 !px-0" })}
       >
         <IconoAyuda size={18} />
         {etiqueta}

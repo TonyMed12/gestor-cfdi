@@ -29,7 +29,7 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Claves del SAT en tus facturas"
-        descripcion="Cada concepto de una factura trae una clave del SAT. Elige a qué categoría pertenece cada una y las facturas con esa clave se clasifican solas."
+        descripcion="Cada concepto de una factura incluye una clave del SAT. Al asignarle una categoría, las facturas con esa clave se clasifican automáticamente."
         acciones={<AyudaTermino termino="claveSat" etiqueta="¿Qué es una clave del SAT?" alinear="derecha" />}
       />
 

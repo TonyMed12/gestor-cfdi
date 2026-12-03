@@ -3195,8 +3195,8 @@
       "xsd-invalido"
     ],
     "estadoSat": "vigente",
-    "xsd": "El atributo Moneda del nodo Comprobante tiene el valor «PESOS», que no está en el catálogo del SAT",
-    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Moneda del nodo Comprobante tiene el valor «PESOS», que no está en el catálogo del SAT"
+    "xsd": "El atributo Moneda del nodo Comprobante tiene el valor \"PESOS\", que no está en el catálogo del SAT",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Moneda del nodo Comprobante tiene el valor \"PESOS\", que no está en el catálogo del SAT"
   },
   {
     "archivo": "63-falta-lugar-expedicion.xml",
@@ -3217,8 +3217,8 @@
       "xsd-invalido"
     ],
     "estadoSat": "vigente",
-    "xsd": "El atributo Rfc del nodo Emisor tiene el valor «PDE-150101», que no tiene la longitud permitida",
-    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Rfc del nodo Emisor tiene el valor «PDE-150101», que no tiene la longitud permitida"
+    "xsd": "El atributo Rfc del nodo Emisor tiene el valor \"PDE-150101\", que no tiene la longitud permitida",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo Rfc del nodo Emisor tiene el valor \"PDE-150101\", que no tiene la longitud permitida"
   },
   {
     "archivo": "65-clave-producto-inexistente.xml",
@@ -3228,8 +3228,8 @@
       "xsd-invalido"
     ],
     "estadoSat": "vigente",
-    "xsd": "El atributo ClaveProdServ del nodo Concepto tiene el valor «99999999», que no está en el catálogo del SAT",
-    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo ClaveProdServ del nodo Concepto tiene el valor «99999999», que no está en el catálogo del SAT"
+    "xsd": "El atributo ClaveProdServ del nodo Concepto tiene el valor \"99999999\", que no está en el catálogo del SAT",
+    "error": "No cumple el esquema oficial del CFDI 4.0: El atributo ClaveProdServ del nodo Concepto tiene el valor \"99999999\", que no está en el catálogo del SAT"
   },
   {
     "archivo": "66-cfdi-3-3.xml",

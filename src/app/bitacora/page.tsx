@@ -26,7 +26,7 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
   if (perfil?.rol !== "administrador") {
     return (
       <AppShell active="/bitacora">
-        <EncabezadoPagina titulo="Bitácora" descripcion="El registro de quién hizo cada acción y cuándo." />
+        <EncabezadoPagina titulo="Bitácora" descripcion="Registro de las acciones realizadas, con la persona y la fecha en que se hicieron." />
         <Aviso tono="info" titulo="Solo el administrador puede consultar la bitácora">
           Si necesitas revisar un registro, pídeselo al administrador de tu despacho.
         </Aviso>
@@ -53,7 +53,7 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Bitácora"
-        descripcion="Quién hizo cada acción y cuándo. Los registros no se pueden modificar ni borrar. Lo más reciente va primero."
+        descripcion="Registro de las acciones realizadas, con persona y fecha. No puede modificarse ni borrarse; lo más reciente aparece primero."
         acciones={
           // D7 y T15: la bitácora (con los filtros puestos) en CSV (solo el administrador, igual que esta página).
           <BotonEnlace href={`/bitacora/exportar${consulta ? `?${consulta}` : ""}`} download variante="secundario" icono={<IconoDescargar size={16} />}>
@@ -87,7 +87,7 @@ export default async function BitacoraPage({ searchParams }: { searchParams: Pro
           <EstadoVacio
             icono={<IconoBitacora size={22} />}
             titulo={filtrando ? "Ningún registro con esos filtros" : "Aún no hay acciones registradas"}
-            descripcion="Cuando alguien suba, apruebe, corrija o exporte algo, quedará anotado aquí con su nombre y la hora."
+            descripcion="Cada carga, aprobación, corrección o exportación quedará registrada con el nombre de la persona y la hora."
           />
         ) : (
           // Solo la tabla se desplaza de lado; la paginación queda fija debajo.

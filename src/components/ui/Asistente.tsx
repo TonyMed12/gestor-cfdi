@@ -11,13 +11,13 @@ type Respuesta = void | boolean | string;
 
 export type PasoAsistente = {
   id: string;
-  titulo: string; // corto, para el indicador: «Elegir»
-  encabezado?: string; // frase del paso: «Elige los archivos que vas a subir»
+  titulo: string; // corto, para el indicador: "Elegir"
+  encabezado?: string; // frase del paso: "Elige los archivos que vas a subir"
   descripcion?: ReactNode; // qué se hace en este paso
   contenido: ReactNode;
-  puedeSeguir?: boolean; // false deshabilita «Siguiente» (por defecto true)
+  puedeSeguir?: boolean; // false deshabilita "Siguiente" (por defecto true)
   motivoBloqueo?: string; // por qué no se puede seguir; se muestra junto al botón
-  textoSiguiente?: string; // por defecto «Siguiente»
+  textoSiguiente?: string; // por defecto "Siguiente"
   alSiguiente?: () => Respuesta | Promise<Respuesta>; // se ejecuta antes de avanzar (guardar, validar)
   sinAtras?: boolean; // este paso no permite volver (lo anterior ya no se puede deshacer)
 };
@@ -36,17 +36,19 @@ export function Asistente({
   resumen,
   alCancelar,
   textoCancelar = "Cancelar",
+  iconoCancelar,
   peligro = false,
 }: {
-  titulo: string; // nombre de la tarea: «Cerrar el periodo de octubre 2026»
+  titulo: string; // nombre de la tarea: "Cerrar el periodo de octubre 2026"
   pasos: PasoAsistente[];
   paso?: number;
   alCambiarPaso?: (paso: number) => void;
-  textoTerminar?: string; // botón del último paso: di la acción («Cerrar el periodo»), no «Aceptar»
+  textoTerminar?: string; // botón del último paso: di la acción ("Cerrar el periodo"), no "Aceptar"
   alTerminar?: () => Respuesta | Promise<Respuesta>;
   resumen?: ReactNode; // se muestra al terminar: qué se hizo y qué sigue
   alCancelar?: () => void;
   textoCancelar?: string;
+  iconoCancelar?: ReactNode;
   peligro?: boolean; // true: terminar borra o no se puede deshacer (el botón del último paso va en rojo)
 }) {
   const [interno, setInterno] = useState(0);
@@ -132,7 +134,7 @@ export function Asistente({
                 </Boton>
               )}
               {alCancelar && (
-                <Boton variante="sutil" onClick={alCancelar} disabled={ocupado}>
+                <Boton variante="sutil" icono={iconoCancelar} onClick={alCancelar} disabled={ocupado}>
                   {textoCancelar}
                 </Boton>
               )}

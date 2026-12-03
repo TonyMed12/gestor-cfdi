@@ -72,7 +72,7 @@ export function ResultadosUuid({
     >
       <div className="border-b border-border px-5 py-4">
         <h2 className="m-0 text-subtitle font-semibold">
-          Resultados para «<span className="font-mono">{busqueda}</span>»
+          Resultados para &quot;<span className="font-mono">{busqueda}</span>&quot;
         </h2>
         <p className="m-0 text-sm text-text-muted">
           {resultados.length === 0

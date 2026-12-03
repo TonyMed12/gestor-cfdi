@@ -18,14 +18,14 @@ test("los XML de referencia del resumen cumplen el esquema", async () => {
 
 test("un atributo con valor fuera de catálogo se rechaza con su nombre", async () => {
   const m = await motivo(base.replace('Moneda="MXN"', 'Moneda="PESOS"'));
-  assert.equal(m, "No cumple el esquema oficial del CFDI 4.0: El atributo Moneda del nodo Comprobante tiene el valor «PESOS», que no está en el catálogo del SAT");
+  assert.equal(m, "No cumple el esquema oficial del CFDI 4.0: El atributo Moneda del nodo Comprobante tiene el valor \"PESOS\", que no está en el catálogo del SAT");
 });
 
 test("formato, rango, atributo vacío, faltante y no permitido nombran el atributo", async () => {
   assert.match(await motivo(base.replace('Fecha="2026-10-01T08:00:00"', 'Fecha="2026-10-01"')),
-    /El atributo Fecha del nodo Comprobante tiene el valor «2026-10-01», que no es válido$/);
+    /El atributo Fecha del nodo Comprobante tiene el valor "2026-10-01", que no es válido$/);
   assert.match(await motivo(base.replace('Total="9533.33"', 'Total="-1"')),
-    /El atributo Total del nodo Comprobante tiene el valor «-1», que está fuera del rango permitido$/);
+    /El atributo Total del nodo Comprobante tiene el valor "-1", que está fuera del rango permitido$/);
   assert.match(await motivo(base.replace('Rfc="PELJ800101AB1"', 'Rfc=""')),
     /El atributo Rfc del nodo Emisor está vacío, que no tiene la longitud permitida$/);
   assert.match(await motivo(base.replace(' LugarExpedicion="64000"', "")),
@@ -33,15 +33,15 @@ test("formato, rango, atributo vacío, faltante y no permitido nombran el atribu
   assert.match(await motivo(base.replace('Exportacion="01"', 'Exportacion="01" Inventado="x"')),
     /El atributo Inventado del nodo Comprobante no está permitido en el CFDI 4\.0$/);
   assert.match(await motivo(base.replace('ClaveProdServ="80131502"', 'ClaveProdServ="99999999"')),
-    /El atributo ClaveProdServ del nodo Concepto tiene el valor «99999999», que no está en el catálogo del SAT$/);
+    /El atributo ClaveProdServ del nodo Concepto tiene el valor "99999999", que no está en el catálogo del SAT$/);
 });
 
 test("catálogos enormes (código postal, clave de producto): se rechazan sin esperar a libxml2", async () => {
   const inicio = Date.now();
   assert.match(await motivo(base.replace('LugarExpedicion="64000"', 'LugarExpedicion="00001"')),
-    /El atributo LugarExpedicion del nodo Comprobante tiene el valor «00001», que no está en el catálogo del SAT$/);
+    /El atributo LugarExpedicion del nodo Comprobante tiene el valor "00001", que no está en el catálogo del SAT$/);
   assert.match(await motivo(base.replace('DomicilioFiscalReceptor="64000"', 'DomicilioFiscalReceptor="ABCDE"')),
-    /El atributo DomicilioFiscalReceptor del nodo Receptor tiene el valor «ABCDE»/);
+    /El atributo DomicilioFiscalReceptor del nodo Receptor tiene el valor "ABCDE"/);
   assert.ok(Date.now() - inicio < 2000, `tardó ${Date.now() - inicio} ms`);
 });
 
@@ -87,7 +87,7 @@ test("leerCfdiValidado: lee el válido, rechaza por esquema y conserva los motiv
   assert.equal(bien.factura.uuid_fiscal, "C7000004-0000-4000-8000-000000000004");
 
   const mal = await leerCfdiValidado(base.replace('UsoCFDI="G03"', 'UsoCFDI="G99"'));
-  assert.match(mal.error, /El atributo UsoCFDI del nodo Receptor tiene el valor «G99», que no está en el catálogo del SAT/);
+  assert.match(mal.error, /El atributo UsoCFDI del nodo Receptor tiene el valor "G99", que no está en el catálogo del SAT/);
 
   const v33 = await leerCfdiValidado(base.replace("cfd/4", "cfd/3").replace('Version="4.0"', 'Version="3.3"'));
   assert.equal(v33.error, "Solo se aceptan CFDI 4.0 (este es versión 3.3)");

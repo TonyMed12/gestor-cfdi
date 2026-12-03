@@ -16,8 +16,8 @@ test("reglas-base-claves.ts coincide con el JSON (se genera con scripts/generar-
 test("cada regla usa una categoría de gasto que existe en la lista inicial", () => {
   assert.equal(iniciales.size, 15);
   for (const [clave, categoria] of Object.entries(REGLAS_BASE)) {
-    assert.ok(iniciales.has(categoria), `${clave}: «${categoria}» no está en 10-categorias-iniciales.sql`);
-    assert.equal(esCategoriaDeIngreso(categoria), false, `${clave}: «${categoria}» es de ingreso`);
+    assert.ok(iniciales.has(categoria), `${clave}: "${categoria}" no está en 10-categorias-iniciales.sql`);
+    assert.equal(esCategoriaDeIngreso(categoria), false, `${clave}: "${categoria}" es de ingreso`);
   }
 });
 

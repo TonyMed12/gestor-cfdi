@@ -19,7 +19,7 @@ export function leerFiltrosBitacora(p: Record<string, string | undefined>): Filt
   return f;
 }
 
-// Límites del rango en hora del centro de México (UTC-6, sin horario de verano). «Hasta» incluye todo ese día.
+// Límites del rango en hora del centro de México (UTC-6, sin horario de verano). "Hasta" incluye todo ese día.
 export const inicioDelDia = (dia: string) => `${dia}T00:00:00-06:00`;
 export const finDelDia = (dia: string) => `${dia}T23:59:59.999-06:00`;
 

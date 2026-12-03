@@ -98,7 +98,7 @@ export default async function ClienteDetallePage({
   const periodoAbierto = puedeEditar
     ? (await getPeriodosCliente(cliente.id)).find((p) => p.estado === "abierto")
     : undefined;
-  // Pendientes del cliente (los mismos conteos del tablero), para las cifras y el «Siguiente paso».
+  // Pendientes del cliente (los mismos conteos del tablero), para las cifras y el "Siguiente paso".
   const pendientes = (await getClientes()).find((c) => c.id === cliente.id);
   const sinLeer = pendientes?.sinLeer ?? 0;
   const porRevisar = pendientes?.porRevisar ?? 0;
@@ -113,7 +113,7 @@ export default async function ClienteDetallePage({
       <EncabezadoPagina
         migas={[{ etiqueta: "Clientes", href: "/clientes" }, { etiqueta: cliente.razonSocial }]}
         titulo={cliente.razonSocial}
-        descripcion="Los archivos de este cliente, cómo recibir sus facturas y lo que falta por hacer con ellas."
+        descripcion="Archivos del cliente, formas de recibir sus facturas y pendientes por atender."
         acciones={
           vista !== "recibir" ? (
             <BotonEnlace href={`${base}?vista=recibir`} icono={<IconoSubir size={16} />}>
@@ -134,7 +134,7 @@ export default async function ClienteDetallePage({
       {cliente.activo === false && (
         <Aviso tono="aviso" titulo="Cliente desactivado">
           No recibe facturas nuevas por la bandeja de entrada ni por su enlace de envío. Lo ya recibido se conserva.
-          {puedeEditar && " Para reactivarlo, marca «Cliente activo» en «Ajustes y datos»."}
+          {puedeEditar && " Para reactivarlo, marca \"Cliente activo\" en \"Ajustes y datos\"."}
         </Aviso>
       )}
 
@@ -160,7 +160,7 @@ export default async function ClienteDetallePage({
               etiqueta="Con error"
               valor={conError}
               tono={conError > 0 ? "error" : "neutro"}
-              nota={conError > 0 ? "Mira el motivo junto a cada archivo" : "Todo se pudo leer"}
+              nota={conError > 0 ? "El motivo está junto a cada archivo" : "Todo se pudo leer"}
               href={conError > 0 ? `${base}?estado=error#archivos` : undefined}
             />
           </RejillaCifras>
@@ -168,14 +168,14 @@ export default async function ClienteDetallePage({
           <Tarjeta
             id="archivos"
             titulo="Archivos del cliente"
-            descripcion="Todo lo que se ha recibido de este cliente, con su estado. Abre un archivo para ver los datos leídos."
+            descripcion="Archivos recibidos de este cliente, con su estado. Cada uno muestra los datos leídos al abrirlo."
             relleno={false}
           >
             {sinArchivos && !buscando ? (
               <EstadoVacio
                 icono={<IconoCarpeta size={22} />}
                 titulo="Aún no hay archivos de este cliente"
-                descripcion="Sube sus facturas en XML, PDF o foto, o dale un enlace o un correo para que él las mande."
+                descripcion="Las facturas pueden cargarse en XML, PDF o foto, o recibirse del cliente mediante un enlace o un correo."
                 accion={
                   <BotonEnlace href={`${base}?vista=recibir`} icono={<IconoSubir size={16} />}>
                     Subir las primeras facturas
@@ -206,7 +206,7 @@ export default async function ClienteDetallePage({
                     compacto
                     icono={<IconoFiltro size={22} />}
                     titulo={conFiltros ? "Ningún archivo coincide con estos filtros" : "No hay archivos en esta página"}
-                    descripcion={conFiltros ? "Quita los filtros para ver todos los archivos del cliente." : undefined}
+                    descripcion={conFiltros ? "Al quitar los filtros se muestran todos los archivos del cliente." : undefined}
                     accion={
                       <BotonEnlace href={`${base}#archivos`} variante="secundario">
                         {conFiltros ? "Quitar filtros" : "Volver al inicio de la lista"}
@@ -226,10 +226,11 @@ export default async function ClienteDetallePage({
                               tipo={a.tipo}
                               estado={a.estado}
                               href={hrefDetalle}
-                              aviso={a.motivoError ?? undefined}
+                              aviso={a.estado === "cancelada" ? undefined : (a.motivoError ?? undefined)}
                               detalle={
                                 <span className="flex flex-col gap-1">
                                   <span>Recibido el {fechaHoraMx(a.recibidoEn)}</span>
+                                  {a.estado === "cancelada" && <span>Cancelada ante el SAT: no entra a los resúmenes.</span>}
                                   <EtiquetaConfianza
                                     info={confianzas.get(a.id)}
                                     porConfirmar={a.factura?.estadoRevision === "por_confirmar"}
@@ -287,7 +288,7 @@ export default async function ClienteDetallePage({
 
           <Tarjeta
             titulo="Por categoría"
-            descripcion="Solo facturas aprobadas, de todos los periodos. Es una versión preliminar: los totales de cada mes están en el resumen del periodo."
+            descripcion="Suma por categoría de las facturas aprobadas de este cliente en todos sus meses, antes de impuestos. No incluye las pendientes, rechazadas ni canceladas. Los totales oficiales de cada mes están en el resumen del periodo."
             acciones={
               <>
                 <AyudaTermino termino="categoria" etiqueta="¿Qué es una categoría?" alinear="derecha" />
@@ -302,7 +303,7 @@ export default async function ClienteDetallePage({
               <EstadoVacio
                 compacto
                 titulo="Aún no hay facturas aprobadas de este cliente"
-                descripcion="Cuando apruebes sus facturas en la bandeja de revisión, aquí verás cuánto suma cada categoría."
+                descripcion="El total de cada categoría aparecerá cuando se aprueben facturas en la bandeja de revisión."
                 accion={
                   porRevisar > 0 ? (
                     <BotonEnlace href={`/bandeja?cliente=${cliente.id}`} variante="secundario">
@@ -322,17 +323,30 @@ export default async function ClienteDetallePage({
                     <Th alinear="derecha">IVA trasladado</Th>
                   </tr>
                 </thead>
-                <tbody>
-                  {resumen.map((f) => (
-                    <Fila key={`${f.tipo}-${f.categoria}`}>
-                      <Td atenuada>{f.tipo}</Td>
-                      <Td className="font-semibold">{f.categoria}</Td>
-                      <Td alinear="derecha" numero>{f.facturas}</Td>
-                      <Td alinear="derecha" numero>{pesos(f.subtotal)}</Td>
-                      <Td alinear="derecha" numero>{pesos(f.ivaTrasladado)}</Td>
-                    </Fila>
-                  ))}
-                </tbody>
+                {[...new Set(resumen.map((f) => f.tipo))].map((tipo) => {
+                  const filas = resumen.filter((f) => f.tipo === tipo);
+                  return (
+                    <tbody key={tipo} className="border-t-[16px] border-surface first-of-type:border-t-0">
+                      <tr className="bg-surface-muted">
+                        <th colSpan={5} scope="rowgroup" className="border-y border-border px-5 py-2.5 text-left text-sm font-semibold">
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            {tipo}
+                            <Insignia tono="neutro" icono={false}>{filas.length === 1 ? "1 categoría" : `${filas.length} categorías`}</Insignia>
+                          </span>
+                        </th>
+                      </tr>
+                      {filas.map((f) => (
+                        <Fila key={`${f.tipo}-${f.categoria}`}>
+                          <Td atenuada>{f.tipo}</Td>
+                          <Td className="font-semibold">{f.categoria}</Td>
+                          <Td alinear="derecha" numero>{f.facturas}</Td>
+                          <Td alinear="derecha" numero>{pesos(f.subtotal)}</Td>
+                          <Td alinear="derecha" numero>{pesos(f.ivaTrasladado)}</Td>
+                        </Fila>
+                      ))}
+                    </tbody>
+                  );
+                })}
               </Tabla>
             )}
           </Tarjeta>
@@ -371,7 +385,7 @@ export default async function ClienteDetallePage({
       {vista === "ajustes" &&
         (puedeEditar ? (
           <>
-            <Tarjeta titulo="Datos del cliente" descripcion="Su nombre y si sigue recibiendo facturas.">
+            <Tarjeta titulo="Datos del cliente" descripcion="Nombre del cliente y si continúa recibiendo facturas.">
               <EditarCliente
                 clienteId={cliente.id}
                 razonSocial={cliente.razonSocial}
@@ -383,7 +397,7 @@ export default async function ClienteDetallePage({
 
             <Tarjeta
               titulo="Categorías propias"
-              descripcion="Categorías que solo usa este cliente, además de las del despacho."
+              descripcion="Categorías exclusivas de este cliente, adicionales a las del despacho."
               acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
             >
               <CategoriasDelCliente clienteId={cliente.id} categorias={categoriasCliente} delDespacho={categoriasDespacho} />
@@ -391,7 +405,7 @@ export default async function ClienteDetallePage({
 
             <Tarjeta
               titulo="Consulta al SAT"
-              descripcion="Pregunta al SAT si las facturas del periodo siguen vigentes, para detectar cancelaciones antes de cerrarlo."
+              descripcion="Consulta al SAT sobre la vigencia de las facturas del periodo, para detectar cancelaciones antes del cierre."
               acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué es el estado ante el SAT?" alinear="derecha" />}
             >
               {periodoAbierto ? (
@@ -416,7 +430,7 @@ export default async function ClienteDetallePage({
             {/* D5 y L5: exportar o eliminar sus datos y retención. */}
             <Tarjeta
               titulo="Exportar o eliminar sus datos"
-              descripcion="La retención de cinco años, la exportación completa y la eliminación de los datos del cliente."
+              descripcion="Plazo de conservación de cinco años, exportación completa y eliminación de los datos del cliente."
             >
               <div>
                 <BotonEnlace
@@ -439,8 +453,8 @@ export default async function ClienteDetallePage({
 
       {conError > 0 ? (
         <SiguientePaso
-          texto={`Resuelve ${cuantos(conError, "archivo con error", "archivos con error")}`}
-          detalle="Junto a cada uno está el motivo. Si es un XML, usa «Reintentar»; si el archivo está dañado, pídeselo de nuevo al cliente."
+          texto={`Resolver ${cuantos(conError, "archivo con error", "archivos con error")}`}
+          detalle="Cada uno indica el motivo. Un XML puede reintentarse; un archivo dañado debe solicitarse de nuevo al cliente."
           href={`${base}?estado=error#archivos`}
           etiqueta="Ver los archivos con error"
         />
@@ -461,7 +475,7 @@ export default async function ClienteDetallePage({
       ) : sinArchivos ? null : sinLeer > 0 ? (
         <SiguientePaso
           texto={`${cuantos(sinLeer, "archivo sigue", "archivos siguen")} sin leer`}
-          detalle="Están recibidos o en lectura. Si alguno se quedó atorado, usa «Reintentar» en su fila."
+          detalle="Están recibidos o en lectura. Si alguno se quedó atorado, usa &quot;Reintentar&quot; en su fila."
           href={`${base}#archivos`}
           etiqueta="Ver los archivos"
         />

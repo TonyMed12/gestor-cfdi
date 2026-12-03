@@ -1,4 +1,4 @@
-// Glosario de términos fiscales para las ayudas «¿Qué es esto?». Texto breve, en lenguaje llano.
+// Glosario de términos fiscales para las ayudas "¿Qué es esto?". Texto breve, en lenguaje llano.
 // Para agregar un término: una entrada aquí y <AyudaTermino termino="..." /> donde aparezca.
 
 export const GLOSARIO = {

@@ -44,7 +44,7 @@ export default async function ClientesEliminadosPage() {
         <EncabezadoPagina
           migas={MIGAS}
           titulo="Clientes eliminados"
-          descripcion="El registro de los clientes cuyos datos se borraron."
+          descripcion="Registro de los clientes cuyos datos fueron eliminados."
         />
         <Aviso
           tono="info"
@@ -74,7 +74,7 @@ export default async function ClientesEliminadosPage() {
       <EncabezadoPagina
         migas={MIGAS}
         titulo="Clientes eliminados"
-        descripcion="Consulta qué clientes se borraron al terminar la relación, quién lo hizo y por qué. De ellos solo queda este registro y la bitácora."
+        descripcion="Clientes eliminados al terminar la relación, con la persona responsable y el motivo. De ellos solo quedan este registro y la bitácora."
       />
 
       {error ? (
@@ -93,8 +93,8 @@ export default async function ClientesEliminadosPage() {
                   : `${aMedias} eliminaciones quedaron a medias: faltan archivos por borrar`
               }
             >
-              Los datos ya no están en la base, pero algunos archivos originales siguen en el almacenamiento. Usa «Borrar
-              los archivos pendientes» en su fila.
+              Los datos ya no están en la base, pero algunos archivos originales siguen en el almacenamiento. Usa &quot;Borrar
+              los archivos pendientes&quot; en su fila.
             </Aviso>
           )}
           <Tarjeta titulo={`Registro de eliminaciones (${eliminaciones.length})`} relleno={false}>
@@ -102,7 +102,7 @@ export default async function ClientesEliminadosPage() {
               <EstadoVacio
                 icono={<IconoBasura size={22} />}
                 titulo="No se ha eliminado ningún cliente"
-                descripcion="Cuando se borren los datos de un cliente (desde su ficha, en «Ajustes y datos»), aquí quedará la constancia."
+                descripcion="Cuando se eliminen los datos de un cliente desde &quot;Ajustes y datos&quot; de su ficha, quedará aquí la constancia."
               />
             ) : (
               <Tabla etiqueta="Clientes eliminados" minAncho={880}>

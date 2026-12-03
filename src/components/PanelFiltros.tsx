@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconoFiltro, IconoFlecha } from "@/components/Iconos";
 
-// Panel de filtros plegable: un botón «Filtros» con ícono despliega el formulario debajo, empujando el contenido
+// Panel de filtros plegable: un botón "Filtros" con ícono despliega el formulario debajo, empujando el contenido
 // (no flota encima de nada). Cerrado por defecto para no ocupar espacio; si hay filtros activos, el botón dice
 // cuántos y a su lado se ven los aplicados, con un enlace para quitarlos. Usa <details>: funciona sin JavaScript
 // y con teclado.

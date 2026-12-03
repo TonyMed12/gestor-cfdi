@@ -7,10 +7,10 @@ import { ESTADOS_ARCHIVO, type FiltrosArchivos as Filtros } from "@/lib/datos";
 const TIPOS: Record<string, string> = { xml: "XML", pdf: "PDF", imagen: "Imagen", zip: "ZIP" };
 
 // Los nombres de los estados salen del catálogo único (Insignia.tsx), para que el filtro diga lo mismo que la insignia.
-const nombreEstado = (estado: string) => ESTADO_ARCHIVO[estado]?.texto ?? estado;
+const nombreEstado = (estado: string) => (estado === "cancelada" ? "Cancelada ante el SAT" : (ESTADO_ARCHIVO[estado]?.texto ?? estado));
 
 // Filtros de los archivos del cliente (B2): estado y tipo de archivo, y orden por fecha de recepción.
-// En un panel plegable con botón «Filtros»; formulario GET, así quedan en la URL y se combinan con la paginación.
+// En un panel plegable con botón "Filtros"; formulario GET, así quedan en la URL y se combinan con la paginación.
 export function FiltrosArchivos({ clienteId, filtros }: { clienteId: string; filtros: Filtros }) {
   const activos = [
     filtros.estado && `Estado: ${nombreEstado(filtros.estado)}`,

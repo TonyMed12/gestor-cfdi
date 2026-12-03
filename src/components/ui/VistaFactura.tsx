@@ -3,7 +3,7 @@ import type { Factura } from "@/lib/types";
 import { aPesos, faltaTipoCambio, textoTipoCambio } from "@/lib/tipo-cambio";
 import { IconoAlerta, IconoCheckCirculo, IconoErrorCirculo, IconoReloj } from "@/components/Iconos";
 
-// Vista de factura: una hoja «tipo papel» armada con los datos leídos (no es el archivo original; para ese
+// Vista de factura: una hoja "tipo papel" armada con los datos leídos (no es el archivo original; para ese
 // está VistaPreviaArchivo). Sirve para que la persona reconozca la factura de un vistazo: quién, a quién,
 // cuánto, qué conceptos y cómo está ante el SAT (sello).
 //
@@ -15,6 +15,7 @@ type Importe = string | number | null | undefined;
 
 export type DatosVistaFactura = {
   tipo?: string | null; // I, E, P, T, N
+  relacion?: "emitida" | "recibida" | null; // respecto del cliente del despacho
   serie?: string | null;
   folio?: string | null;
   uuid: string | null;
@@ -36,7 +37,7 @@ export type DatosVistaFactura = {
   impuestos: { etiqueta: string; importe: Importe; resta?: boolean }[]; // resta = retención
   total: Importe;
   estadoSat?: string | null; // vigente | cancelada | no_encontrada; null o sin valor = sin consultar
-  fuente?: "xml" | "pdf"; // «pdf» avisa que los datos pueden tener errores de lectura
+  fuente?: "xml" | "pdf"; // "pdf" avisa que los datos pueden tener errores de lectura
   // Opcionales (revisión). Tipo de cambio de una factura en otra moneda: pesos por unidad; null = falta.
   // Si no se envía (undefined), la hoja no habla del tipo de cambio.
   tipoCambio?: number | null;
@@ -54,7 +55,7 @@ const SELLOS: Record<string, { texto: string; clases: string }> = {
   sin_consultar: { texto: "Sin consultar", clases: "border-border-strong text-text-muted" },
 };
 
-// Los datos leídos de un PDF pueden traer texto («PENDIENTE…») en lugar de un número: se muestra tal cual.
+// Los datos leídos de un PDF pueden traer texto ("PENDIENTE…") en lugar de un número: se muestra tal cual.
 function importe(valor: Importe, moneda: string | null) {
   if (valor === null || valor === undefined || valor === "") return "—";
   const n = Number(valor);
@@ -115,10 +116,12 @@ export function VistaFactura({
 }: {
   factura: DatosVistaFactura;
   tamano?: "completa" | "miniatura";
-  maxConceptos?: number; // en «completa»: cuántos conceptos mostrar antes de «y N más» (por defecto, todos)
+  maxConceptos?: number; // en "completa": cuántos conceptos mostrar antes de "y N más" (por defecto, todos)
 }) {
   const f = factura;
   const tipo = f.tipo ? (TIPOS[f.tipo] ?? f.tipo) : "Factura";
+  // C-08: "Ingreso" es el tipo de comprobante del emisor; si el cliente la recibió, para él es un gasto.
+  const delCliente = f.tipo === "I" && f.relacion ? (f.relacion === "recibida" ? "Gasto del cliente" : "Ingreso del cliente") : null;
   const folio = [f.serie, f.folio].filter(Boolean).join("-");
 
   if (tamano === "miniatura") {
@@ -127,7 +130,7 @@ export function VistaFactura({
         aria-label={`Factura de ${f.emisor.nombre ?? "emisor sin nombre"} por ${importe(f.total, f.moneda)}`}
         className="relative m-0 flex h-[188px] w-[148px] shrink-0 flex-col gap-1.5 overflow-hidden rounded-paper border border-border bg-paper p-2.5 shadow-paper"
       >
-        <span className="text-[9px] font-semibold tracking-wider text-text-muted uppercase">{tipo}</span>
+        <span className="text-[9px] font-semibold tracking-wider text-text-muted uppercase">{delCliente ?? tipo}</span>
         <span className="line-clamp-2 text-[11px] leading-tight font-semibold">{f.emisor.nombre || "Sin nombre"}</span>
         <span className="truncate font-mono text-[9px] text-text-muted">{f.emisor.rfc ?? ""}</span>
         {/* Renglones que sugieren los conceptos, sin texto ilegible. */}
@@ -168,8 +171,10 @@ export function VistaFactura({
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-text pb-4">
         <div className="flex flex-col gap-0.5">
+          {delCliente && <span className="text-body font-bold text-accent-soft-text">{delCliente}</span>}
           <span className="text-micro font-semibold tracking-wider text-text-muted uppercase">
-            CFDI · {tipo}
+            CFDI · Tipo de comprobante: {tipo}
+            {delCliente && f.relacion === "recibida" && " (del emisor)"}
             {f.fuente === "pdf" && " · leído de PDF"}
           </span>
           <span className="text-title font-bold">{folio ? `Factura ${folio}` : "Factura"}</span>
@@ -348,6 +353,7 @@ export function datosDeFactura(f: Factura): DatosVistaFactura {
   }
   return {
     tipo: f.tipoComprobante,
+    relacion: f.relacion,
     uuid: f.uuidFiscal,
     fecha: f.fechaEmision,
     emisor: { nombre: f.emisorNombre, rfc: f.emisorRfc },

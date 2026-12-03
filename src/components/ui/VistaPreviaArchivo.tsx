@@ -9,7 +9,7 @@ import { Boton, clasesBoton } from "./Boton";
 import { IconoArchivo } from "./TarjetaArchivo";
 
 // Vista previa del archivo original, tal como se recibió: PDF incrustado, imagen con zoom o XML con formato.
-// (Para la «hoja» armada con los datos leídos está VistaFactura.)
+// (Para la "hoja" armada con los datos leídos está VistaFactura.)
 //
 // Los archivos son privados: se abren con una URL firmada que vence en 60 segundos. Por eso el componente
 // recibe `obtenerUrl`, que pide una URL nueva cada vez que hace falta (al cargar, al reintentar, al abrir en
@@ -82,7 +82,7 @@ export function VistaPreviaArchivo({
   url?: string; // URL ya lista (ejemplos, archivos públicos). Para archivos privados usa obtenerUrl
   obtenerUrl?: () => Promise<RespuestaUrl>; // acción del servidor que firma una URL nueva
   alto?: number; // alto del visor en px
-  cargarAlAbrir?: boolean; // false: muestra un botón «Mostrar vista previa» y no pide la URL hasta entonces
+  cargarAlAbrir?: boolean; // false: muestra un botón "Mostrar vista previa" y no pide la URL hasta entonces
 }) {
   const [carga, setCarga] = useState<Carga>(cargarAlAbrir ? { estado: "cargando" } : { estado: "inactivo" });
   const [zoom, setZoom] = useState(1);
@@ -248,7 +248,7 @@ export function VistaPreviaArchivo({
 
       {tipo === "pdf" && carga.estado === "listo" && (
         <p className="m-0 border-t border-border px-4 py-2 text-micro text-text-muted">
-          Si el documento no aparece (pasa en algunos teléfonos), usa «Abrir en otra pestaña».
+          Si el documento no aparece (pasa en algunos teléfonos), usa &quot;Abrir en otra pestaña&quot;.
         </p>
       )}
     </figure>

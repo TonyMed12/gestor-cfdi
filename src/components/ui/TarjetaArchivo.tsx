@@ -41,7 +41,7 @@ export function IconoArchivo({ tipo, nombre, grande = false }: { tipo?: string; 
 }
 
 // Archivo en un listado: ícono por tipo, nombre, un renglón de detalle, estado con insignia y acciones.
-// «fila» para listas dentro de una tarjeta; «tarjeta» para rejillas (por ejemplo, lo recién subido).
+// "fila" para listas dentro de una tarjeta; "tarjeta" para rejillas (por ejemplo, lo recién subido).
 export function TarjetaArchivo({
   nombre,
   tipo,

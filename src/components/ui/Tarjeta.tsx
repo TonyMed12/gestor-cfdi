@@ -77,7 +77,7 @@ export function TarjetaCifra({
   etiqueta: string;
   valor: ReactNode;
   nota?: ReactNode;
-  tono?: Tono; // color de la cifra: «aviso» si pide atención, «exito» si está al día
+  tono?: Tono; // color de la cifra: "aviso" si pide atención, "exito" si está al día
   href?: string;
   icono?: ReactNode;
 }) {

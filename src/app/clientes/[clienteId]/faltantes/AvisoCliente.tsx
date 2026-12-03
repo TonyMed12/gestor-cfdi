@@ -80,7 +80,7 @@ export function AvisoCliente({
             correo o tu WhatsApp.
           </span>
           <span>
-            Cuando el cliente mande los documentos, súbelos en «Recibir facturas»: los faltantes se quitan solos de esta
+            Cuando el cliente mande los documentos, súbelos en &quot;Recibir facturas&quot;: los faltantes se quitan solos de esta
             lista.
           </span>
         </Aviso>
@@ -171,8 +171,8 @@ export function AvisoCliente({
               </p>
               {texto.length > LARGO_MAXIMO_ENLACE && (
                 <Aviso tono="aviso" compacto>
-                  El aviso es largo: en el correo y en WhatsApp se abre recortado. Para mandarlo completo, usa «Copiar el
-                  texto».
+                  El aviso es largo: en el correo y en WhatsApp se abre recortado. Para mandarlo completo, usa &quot;Copiar el
+                  texto&quot;.
                 </Aviso>
               )}
               <BandaResultado ok={estado?.ok ? estado.texto : undefined} error={estado && !estado.ok ? estado.texto : undefined} />

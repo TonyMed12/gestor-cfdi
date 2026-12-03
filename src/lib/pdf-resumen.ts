@@ -7,10 +7,10 @@ import type { DatosExportacion, FacturaExportable } from "./exportar-resumen.ts"
 import { aPesos, textoTipoCambio } from "./tipo-cambio.ts";
 
 export type DatosPdf = DatosExportacion & {
-  cierre?: string; // «Periodo cerrado el … por …» (D4), si está cerrado
+  cierre?: string; // "Periodo cerrado el … por …" (D4), si está cerrado
 };
 
-// Facturas que se listan por motivo de exclusión; el resto se cuenta («y 5 más»), para no pasar de dos hojas.
+// Facturas que se listan por motivo de exclusión; el resto se cuenta ("y 5 más"), para no pasar de dos hojas.
 export const MAXIMO_POR_MOTIVO = 10;
 
 // Hoja carta en puntos (72 por pulgada).
@@ -48,7 +48,7 @@ class Lienzo {
     this.doc = doc;
     this.normal = normal;
     this.negrita = negrita;
-    // Las fuentes estándar del PDF (WinAnsi) tienen acentos, ñ, ü, «» y signos de pesos, pero no todo Unicode.
+    // Las fuentes estándar del PDF (WinAnsi) tienen acentos, ñ, ü, "" y signos de pesos, pero no todo Unicode.
     this.permitidos = new Set(normal.getCharacterSet());
     this.nuevaPagina();
   }
@@ -65,7 +65,7 @@ class Lienzo {
     return true;
   }
 
-  // Texto de terceros: lo que la fuente no puede dibujar se cambia por «?» (en lugar de romper el PDF).
+  // Texto de terceros: lo que la fuente no puede dibujar se cambia por "?" (en lugar de romper el PDF).
   limpio(t: string): string {
     return [...t.replace(/\s+/g, " ")].map((c) => (this.permitidos.has(c.codePointAt(0)!) ? c : "?")).join("");
   }
@@ -74,7 +74,7 @@ class Lienzo {
     return fuente.widthOfTextAtSize(t, tam);
   }
 
-  // Recorta con «…» para que quepa en `maximo` puntos.
+  // Recorta con "…" para que quepa en `maximo` puntos.
   recortar(t: string, tam: number, maximo: number, fuente = this.normal): string {
     if (this.ancho(t, tam, fuente) <= maximo) return t;
     let s = t;
@@ -144,7 +144,7 @@ function encabezadoTabla(l: Lienzo, columnas: Columna[]) {
   let x = MARGEN;
   for (const c of columnas) {
     const pos = c.alinear === "derecha" ? x + c.ancho - 4 : x + 4;
-    // Los títulos se achican para caber completos («IVA acreditable»), no se cortan.
+    // Los títulos se achican para caber completos ("IVA acreditable"), no se cortan.
     l.texto(c.titulo, pos, l.y - 12, { tam: 7.5, fuente: l.negrita, color: BLANCO, alinear: c.alinear, maximo: c.ancho - 8, ajustar: true });
     x += c.ancho;
   }
@@ -330,7 +330,7 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
     });
     if (convertidas.length > MAXIMO_POR_MOTIVO) {
       l.asegurar(14);
-      l.texto(`… y ${convertidas.length - MAXIMO_POR_MOTIVO} más. La lista completa está en la exportación a Excel (hoja «Detalle»).`, MARGEN + 4, l.y - 10, {
+      l.texto(`… y ${convertidas.length - MAXIMO_POR_MOTIVO} más. La lista completa está en la exportación a Excel (hoja "Detalle").`, MARGEN + 4, l.y - 10, {
         tam: 8,
         color: GRIS,
       });
@@ -375,7 +375,7 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
       const resto = g.facturas.length - MAXIMO_POR_MOTIVO;
       if (resto > 0) {
         l.asegurar(14);
-        l.texto(`… y ${resto} más. La lista completa está en la exportación a Excel (hoja «Detalle»).`, MARGEN + 4, l.y - 10, {
+        l.texto(`… y ${resto} más. La lista completa está en la exportación a Excel (hoja "Detalle").`, MARGEN + 4, l.y - 10, {
           tam: 8,
           color: GRIS,
         });

@@ -4,7 +4,7 @@ import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Boton } from "./Boton";
 import { Campo, clasesControl } from "./Campo";
 
-// Campo de contraseña con botón «Mostrar / Ocultar». Mismas props que CampoTexto (sin `type`).
+// Campo de contraseña con botón "Mostrar / Ocultar". Mismas props que CampoTexto (sin `type`).
 // Para volver a ocultarla después de enviar el formulario, cambia su `key`.
 export function CampoContrasena({
   id, etiqueta, ayuda, error, opcional, extra, claseCampo, className, alCambiarVisibilidad, ...resto

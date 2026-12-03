@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 const clasePestana = (activa: boolean) =>
-  `inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold whitespace-nowrap no-underline ${
+  `inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold whitespace-nowrap no-underline transition-[color,background-color,border-color] duration-150 ease-out ${
     activa
-      ? "border-accent text-accent-soft-text"
-      : "border-transparent text-text-muted hover:border-border-strong hover:text-text"
+      ? "border-accent text-accent-soft-text hover:bg-accent-tint active:bg-accent-soft"
+      : "border-transparent text-text-muted hover:border-border-strong hover:bg-surface-hover hover:text-text active:bg-neutral-border"
   }`;
 
 function Cuenta({ n }: { n: number }) {
@@ -24,7 +24,7 @@ export function PestanasEnlace({
   etiqueta,
   pestanas,
 }: {
-  etiqueta: string; // qué separan las pestañas: «Secciones del cliente»
+  etiqueta: string; // qué separan las pestañas: "Secciones del cliente"
   pestanas: { href: string; etiqueta: string; activa: boolean; cuenta?: number }[];
 }) {
   return (

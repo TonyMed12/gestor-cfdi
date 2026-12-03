@@ -16,7 +16,7 @@ export function EnviarForm({ token }: { token: string }) {
         <span>Por este enlace se envían los archivos XML de tus facturas.</span>
         <Ayuda titulo="El archivo XML de una factura" etiqueta="¿Cuál es el XML?">
           Cada factura llega en dos archivos: un PDF, que es el que se imprime, y un XML, que es el que vale ante el
-          SAT. Quien te factura te manda los dos, casi siempre por correo. Aquí va el XML: su nombre termina en «.xml».
+          SAT. Quien te factura te manda los dos, casi siempre por correo. Aquí va el XML: su nombre termina en &quot;.xml&quot;.
         </Ayuda>
       </div>
       <SubidorXml

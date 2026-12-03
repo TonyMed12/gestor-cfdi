@@ -45,7 +45,7 @@ export default async function PeriodosClientePage({ params }: { params: Promise<
           { etiqueta: "Periodos" },
         ]}
         titulo={`Periodos de ${cliente.razonSocial}`}
-        descripcion="Consulta los meses de este cliente y cuántas facturas tiene cada uno. Una factura pertenece al mes de su fecha de emisión."
+        descripcion="Meses de este cliente y número de facturas de cada uno. Una factura pertenece al mes de su fecha de emisión."
       >
         {periodos.length > 0 && (
           <span>
@@ -64,7 +64,7 @@ export default async function PeriodosClientePage({ params }: { params: Promise<
 
       <Tarjeta
         titulo="Periodos mensuales"
-        descripcion="El periodo se crea solo al llegar su primera factura. Abre uno para ver sus facturas."
+        descripcion="Cada periodo se crea al recibirse su primera factura y puede abrirse para consultarlas."
         acciones={
           <>
             <AyudaTermino termino="periodo" etiqueta="¿Qué es un periodo?" alinear="derecha" />
@@ -77,7 +77,7 @@ export default async function PeriodosClientePage({ params }: { params: Promise<
           <EstadoVacio
             icono={<IconoResumen size={22} />}
             titulo="Este cliente aún no tiene periodos"
-            descripcion="Se crean solos al subir su primera factura: cada una va al mes de su fecha de emisión."
+            descripcion="Se crean al cargar la primera factura: cada una corresponde al mes de su fecha de emisión."
             accion={
               <BotonEnlace href={`/clientes/${cliente.id}?vista=recibir`} icono={<IconoSubir size={16} />}>
                 Subir sus facturas

@@ -1,5 +1,7 @@
 "use client";
 
+import { sinPuntoFinal } from "@/lib/motivo";
+import { esCategoriaDeIngreso } from "@/lib/categorias-por-defecto";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -9,6 +11,7 @@ import { AyudaTermino } from "@/components/ui/Ayuda";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoArea, CampoSeleccion, clasesControl } from "@/components/ui/Campo";
 import { DialogoConfirmacion } from "@/components/ui/Dialogo";
+import { AvisoAlEntrar } from "@/components/ui/DialogoAviso";
 import { Insignia, InsigniaEstado } from "@/components/ui/Insignia";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
 import { Pestanas } from "@/components/ui/Pestanas";
@@ -31,7 +34,7 @@ import { aprobarFactura, guardarDeducible, rechazarFactura } from "./acciones";
 import { AyudaAtajos, Tecla } from "./Atajos";
 import { AvisoPagos, TipoCambioFactura } from "./ExtrasFactura";
 
-// De dónde salió la categoría propuesta. Las sugerencias son «automáticas» (docs/20-guia-de-diseno.md).
+// De dónde salió la categoría propuesta. Las sugerencias son "automáticas" (docs/20-guia-de-diseno.md).
 const etiquetaOrigen: Record<OrigenClasificacion, string> = {
   regla: "Clave asignada a mano",
   emisor: "Regla por emisor",
@@ -89,7 +92,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     const r = await guardarReglaEmisor(oferta.rfc, oferta.categoriaId);
     setCreandoRegla(false);
     if (r.error) return setError(r.error);
-    avisar(`Se creó la regla: ${oferta.rfc} siempre a «${oferta.categoria}».`);
+    avisar(`Se creó la regla: ${oferta.rfc} siempre a "${oferta.categoria}".`);
     setOferta(null);
   }
 
@@ -112,6 +115,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    setCambiandoCerrada(false);
+    setCorregidas({});
     setOferta(resultado.ofrecerRegla ?? null);
     avisar("Se aprobó la clasificación. Quedó en la bitácora.");
     router.refresh();
@@ -146,6 +151,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    setCambiandoCerrada(false);
     avisar("Se rechazó la factura. Quedó en la bitácora con su motivo.");
     router.refresh();
   }
@@ -158,7 +164,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   const categoriaPorId = new Map(categorias.map((k) => [k.id, k]));
   const categoriaPorNombre = new Map(categorias.map((k) => [k.nombre, k]));
   const recibida = factura.relacion === "recibida";
-  const editable = !aprobada && !rechazada && puedeDecidir;
+  // C-14: en un periodo cerrado, una factura aprobada se puede cambiar si se pide expresamente y con motivo.
+  const [cambiandoCerrada, setCambiandoCerrada] = useState(false);
+  const aprobadaCerrada = aprobada && Boolean(periodoCerrado);
+  const editable = puedeDecidir && ((!aprobada && !rechazada) || (aprobadaCerrada && cambiandoCerrada));
   const [marca, setMarca] = useState<boolean | null>(factura.deducible ?? null);
   const [guardandoMarca, setGuardandoMarca] = useState(false);
   const [errorMarca, setErrorMarca] = useState("");
@@ -205,7 +214,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       setModo("rechazar");
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("motivo-rechazo")?.focus()));
     } else if (modo !== "rechazar") {
-      if (faltaCategoria) return avisar("Falta elegir categoría: usa «Corregir categorías».");
+      if (faltaCategoria) return avisar("Falta elegir categoría: usa \"Corregir categorías\".");
       if (faltaMotivoCierre) return avisar("Escribe primero el motivo del cambio (periodo cerrado).");
       setError("");
       setConfirmando("aprobar");
@@ -249,6 +258,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       ? [{ concepto: c.descripcion, antes: c.categoria ?? "Sin categoría", despues: nombreNueva }]
       : [];
   });
+  const gruposDeConceptos = [...factura.conceptos.reduce((mapa, c) => {
+    const grupo = c.categoria ?? "Sin categoría";
+    return mapa.set(grupo, [...(mapa.get(grupo) ?? []), c]);
+  }, new Map<string, Factura["conceptos"]>())];
   const consultaSat = factura.fechaConsultaSat ? new Date(factura.fechaConsultaSat) : null;
   // Los pasos de la columna de decisión se numeran según los que apliquen a esta factura.
   let numero = 0;
@@ -271,8 +284,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
         }
         descripcion={
           editable
-            ? "Compara el documento con la clasificación propuesta y decide: aprobar, corregir o rechazar."
-            : "El documento, su clasificación y lo que se decidió sobre esta factura."
+            ? "Comparación del documento con la clasificación propuesta para aprobarla, corregirla o rechazarla."
+            : "Documento, clasificación y decisión registrada sobre esta factura."
         }
       >
         <InsigniaEstado tipo="revision" estado={factura.estadoRevision} />
@@ -304,7 +317,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           >
             <p className="m-0">
               La factura está en {factura.moneda} y no trae tipo de cambio. Mientras no lo tenga, queda fuera del
-              resumen del periodo{puedeDecidir ? ": captúralo en «Moneda y tipo de cambio»." : "."}
+              resumen del periodo{puedeDecidir ? ": captúralo en \"Moneda y tipo de cambio\"." : "."}
             </p>
           </Aviso>
         )}
@@ -333,7 +346,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             titulo="El documento"
             descripcion={
               original
-                ? "«Factura leída» muestra los datos que se extrajeron; «Archivo original» es el archivo tal como llegó."
+                ? "\"Factura leída\" muestra los datos que se extrajeron; \"Archivo original\" es el archivo tal como llegó."
                 : "Los datos que se extrajeron de la factura."
             }
           >
@@ -421,10 +434,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             titulo={paso("Categoría de cada concepto")}
             descripcion={
               modo === "corregir"
-                ? "Elige la categoría correcta de cada concepto. Se guarda cuando apruebas."
+                ? "Selección de la categoría correcta de cada concepto. Se guarda al aprobar."
                 : aprobada
                   ? "Las categorías con las que se aprobó."
-                  : "Así se propone clasificar cada concepto. Si alguna no es correcta, corrígela antes de aprobar."
+                  : "Clasificación propuesta para cada concepto. Puede corregirse antes de aprobar."
             }
             acciones={
               <>
@@ -452,12 +465,21 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 </tr>
               </thead>
               <tbody>
-                {factura.conceptos.map((c, i) => {
+                {gruposDeConceptos.flatMap(([grupo, conceptos]) => [
+                  <tr key={`grupo-${grupo}`} className="border-t-[12px] border-surface bg-surface-muted first:border-t-0">
+                    <th colSpan={3} scope="colgroup" className="border-y border-border px-4 py-2 text-left text-sm font-semibold">
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        {grupo}
+                        <Insignia tono="neutro" icono={false}>{conceptos.length === 1 ? "1 concepto" : `${conceptos.length} conceptos`}</Insignia>
+                      </span>
+                    </th>
+                  </tr>,
+                  ...conceptos.map((c, i) => {
                   const iva = ivaTrasladadoDe(c);
                   const elegida = valorCategoria(c.id, c.categoria);
                   const cambio = c.id && corregidas[c.id] && categoriaPorId.get(corregidas[c.id])?.nombre !== c.categoria;
                   return (
-                    <Fila key={c.id ?? i} interactiva={false} seleccionada={Boolean(cambio)}>
+                    <Fila key={c.id ?? `${grupo}-${i}`} interactiva={false} seleccionada={Boolean(cambio)}>
                       <Td className="align-top">
                         <span className="block break-words">{c.descripcion}</span>
                         <span className="block text-small text-text-muted">
@@ -477,10 +499,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                               onChange={(e) =>
                                 setCorregidas((prev) => ({ ...prev, [c.id ?? ""]: e.target.value }))
                               }
-                              className={clasesControl({ compacto: true, invalido: !elegida, className: "min-w-[200px] px-2.5" })}
+                              className={clasesControl({ compacto: true, invalido: !elegida, className: "w-full min-w-[150px] px-2.5" })}
                             >
                               <option value="">Elige una categoría</option>
-                              {categorias.map((k) => (
+                              {categorias.filter((k) => k.id === elegida || esCategoriaDeIngreso(k.nombre) !== recibida).map((k) => (
                                 <option key={k.id} value={k.id}>{k.nombre}</option>
                               ))}
                             </select>
@@ -501,7 +523,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                       </Td>
                     </Fila>
                   );
-                })}
+                  }),
+                ])}
               </tbody>
             </Tabla>
           </Tarjeta>
@@ -509,7 +532,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           {recibida && (
             <Tarjeta
               titulo={paso("Deducibilidad")}
-              descripcion="Si este gasto se puede restar de los ingresos del cliente y acreditar su IVA."
+              descripcion="Indica si el gasto puede deducirse de los ingresos del cliente y acreditar su IVA."
               acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
             >
               {editable ? (
@@ -567,10 +590,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           </div>
 
           <Tarjeta
-            titulo={paso(aprobada || rechazada ? "Decisión" : "Tu decisión")}
+            titulo={paso("Decisión sobre la factura")}
             descripcion={
               editable
-                ? "Aprueba si todo está bien, corrige las categorías o rechaza la factura."
+                ? "Aprobación de la clasificación, corrección de las categorías o rechazo de la factura."
                 : undefined
             }
             acciones={
@@ -596,14 +619,27 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               </Aviso>
             )}
 
+            {aprobadaCerrada && !cambiandoCerrada && (
+              <Aviso tono="aviso" titulo={`Periodo cerrado: ${nombreMes(periodoCerrado as string)}`}>
+                <p className="m-0">La factura ya cuenta en el resumen de un periodo cerrado.</p>
+                {puedeDecidir && (
+                  <div>
+                    <Boton variante="secundario" tamano="sm" icono={<IconoLapiz size={16} />} onClick={() => setCambiandoCerrada(true)}>
+                      Cambiar con motivo
+                    </Boton>
+                  </div>
+                )}
+              </Aviso>
+            )}
+
             {oferta && (
               <Aviso tono="info" titulo="¿Crear una regla para este emisor?">
                 <p className="m-0">
-                  Las siguientes facturas de {factura.emisorNombre} se propondrán siempre en «{oferta.categoria}».
+                  Las siguientes facturas de {factura.emisorNombre} se propondrán siempre en &quot;{oferta.categoria}&quot;.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Boton tamano="sm" cargando={creandoRegla} onClick={crearRegla}>
-                    Crear la regla: siempre a «{oferta.categoria}»
+                  <Boton tamano="sm" ajustar cargando={creandoRegla} onClick={crearRegla}>
+                    Crear la regla: siempre a &quot;{oferta.categoria}&quot;
                   </Boton>
                   <Boton tamano="sm" variante="secundario" disabled={creandoRegla} onClick={() => setOferta(null)}>
                     No, gracias
@@ -614,11 +650,11 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
             {rechazada && (
               <Aviso tono="neutro" resultado titulo="Excluida del resumen">
-                <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {factura.motivoExclusion || "sin motivo registrado"}.</p>
+                <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {sinPuntoFinal(factura.motivoExclusion || "sin motivo registrado")}.</p>
               </Aviso>
             )}
 
-            {(aprobada || rechazada) && (
+            {(aprobada || rechazada) && !cambiandoCerrada && (
               <div className="flex flex-wrap gap-2">
                 {pendientes?.siguienteId ? (
                   <BotonEnlace href={`/revision/${pendientes.siguienteId}`} iconoFinal={<IconoFlechaDerecha size={16} />}>
@@ -657,8 +693,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 }
               >
                 <p className="m-0">
-                  Esta factura es de un mes que ya se cerró. Para aprobarla, corregirla o rechazarla escribe por qué
-                  cambia; el motivo queda en la bitácora con tu nombre.
+                  Esta factura es de un mes que ya se cerró. Aprobarla, corregirla o rechazarla requiere indicar el motivo,
+                  que queda en la bitácora con el nombre de quien hace el cambio.
                 </p>
                 <CampoArea
                   id="motivo-cierre"
@@ -673,56 +709,6 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               </Aviso>
             )}
 
-            {editable && modo !== "rechazar" && (
-              <div className="flex flex-col gap-2.5">
-                {modo === "corregir" && (
-                  <p className="m-0 text-sm text-text-muted">
-                    Estás corrigiendo: cambia la categoría en la{" "}
-                    <a href="#conceptos" onClick={(e) => { e.preventDefault(); irAConceptos(); }} className="font-semibold">
-                      tabla de conceptos
-                    </a>{" "}
-                    y luego aprueba. Al aprobar queda fija y el cambio se guarda en el historial.
-                  </p>
-                )}
-                <Boton
-                  tamano="lg"
-                  completo
-                  icono={<IconoCheck size={18} />}
-                  onClick={() => { setError(""); setConfirmando("aprobar"); }}
-                  disabled={faltaCategoria || faltaMotivoCierre || enviando}
-                  aria-keyshortcuts="A"
-                  aria-describedby={faltaCategoria || faltaMotivoCierre ? "motivo-no-aprobar" : undefined}
-                >
-                  {cambios.length > 0 ? "Guardar la corrección y aprobar" : "Aprobar la clasificación"} <Tecla>A</Tecla>
-                </Boton>
-                {(faltaCategoria || faltaMotivoCierre) && (
-                  <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
-                    {faltaCategoria
-                      ? modo === "corregir"
-                        ? "Elige la categoría de todos los conceptos para poder aprobar."
-                        : "Hay conceptos sin categoría: usa «Corregir categorías» para poder aprobar."
-                      : "Escribe el motivo del cambio (periodo cerrado) para poder aprobar o rechazar."}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {modo === "vista" ? (
-                    <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
-                      Corregir categorías <Tecla>C</Tecla>
-                    </Boton>
-                  ) : (
-                    <Boton variante="secundario" onClick={cancelarCorreccion}>
-                      Cancelar corrección
-                    </Boton>
-                  )}
-                  {modo === "vista" && (
-                    <Boton variante="peligro-sutil" onClick={() => { setError(""); setModo("rechazar"); }} aria-keyshortcuts="R">
-                      Rechazar la factura <Tecla>R</Tecla>
-                    </Boton>
-                  )}
-                </div>
-              </div>
-            )}
-
             {editable && modo === "rechazar" && (
               <div className="flex flex-col gap-3">
                 <CampoArea
@@ -733,7 +719,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                   maxLength={MOTIVO_RECHAZO_MAXIMO}
                   rows={3}
                   placeholder="Por ejemplo: no es un gasto del cliente"
-                  ayuda={`Di por qué no debe entrar al resumen. Queda junto a la factura y en la bitácora. Hasta ${MOTIVO_RECHAZO_MAXIMO} caracteres.`}
+                  ayuda={`Motivo por el que no debe entrar al resumen. Queda junto a la factura y en la bitácora. Hasta ${MOTIVO_RECHAZO_MAXIMO} caracteres.`}
                 />
                 <div className="flex flex-wrap gap-2">
                   <Boton
@@ -756,19 +742,70 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               </div>
             )}
 
-            {error && (
+            {error && (<>
+              <AvisoAlEntrar key={error} tono="error" titulo="No se guardó la decisión"><p className="m-0">{error}</p></AvisoAlEntrar>
               <Aviso tono="error" titulo="No se guardó la decisión">
                 <p className="m-0">{error}</p>
-              </Aviso>
+              </Aviso></>
             )}
           </Tarjeta>
 
+          {editable && modo !== "rechazar" && (
+            <div role="group" aria-label="Decisión sobre la factura" className="sticky bottom-0 z-20 flex flex-col gap-2.5 rounded-card border border-accent bg-surface p-4 shadow-pop">
+              {modo === "corregir" && (
+                <p className="m-0 text-sm text-text-muted">
+                  Corrección en curso: la categoría se cambia en la{" "}
+                  <a href="#conceptos" onClick={(e) => { e.preventDefault(); irAConceptos(); }} className="font-semibold">
+                    tabla de conceptos
+                  </a>{" "}
+                  y después se aprueba. Al aprobar queda fija y el cambio se guarda en el historial.
+                </p>
+              )}
+              <Boton
+                tamano="lg"
+                completo
+                icono={<IconoCheck size={18} />}
+                onClick={() => { setError(""); setConfirmando("aprobar"); }}
+                disabled={faltaCategoria || faltaMotivoCierre || enviando || (aprobadaCerrada && cambios.length === 0)}
+                aria-keyshortcuts="A"
+                aria-describedby={faltaCategoria || faltaMotivoCierre ? "motivo-no-aprobar" : undefined}
+              >
+                {cambios.length > 0 ? "Guardar la corrección y aprobar" : aprobadaCerrada ? "Sin cambios que guardar" : "Aprobar la clasificación"} <Tecla>A</Tecla>
+              </Boton>
+              {(faltaCategoria || faltaMotivoCierre) && (
+                <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
+                  {faltaCategoria
+                    ? modo === "corregir"
+                      ? "Elige la categoría de todos los conceptos para poder aprobar."
+                      : "Hay conceptos sin categoría: usa \"Corregir categorías\" para poder aprobar."
+                    : "Escribe el motivo del cambio (periodo cerrado) para poder aprobar o rechazar."}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {modo === "vista" ? (
+                  <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
+                    Corregir categorías <Tecla>C</Tecla>
+                  </Boton>
+                ) : (
+                  <Boton variante="secundario" onClick={cancelarCorreccion}>
+                    Cancelar corrección
+                  </Boton>
+                )}
+                {modo === "vista" && (
+                  <Boton variante="peligro-sutil" onClick={() => { setError(""); setModo("rechazar"); }} aria-keyshortcuts="R">
+                    Rechazar la factura <Tecla>R</Tecla>
+                  </Boton>
+                )}
+              </div>
+            </div>
+          )}
+
           <Tarjeta
             titulo="Historial de categorías"
-            descripcion="Cada vez que alguien cambió la categoría de un concepto de esta factura."
+            descripcion="Cambios de categoría de los conceptos de esta factura."
           >
             {historial.length === 0 ? (
-              <p className="m-0 text-sm text-text-muted">Nadie ha cambiado la categoría propuesta de esta factura.</p>
+              <p className="m-0 text-sm text-text-muted">La categoría propuesta de esta factura no ha cambiado.</p>
             ) : (
               <ol className="m-0 flex list-none flex-col p-0">
                 {historial.map((h, i) => (
@@ -777,8 +814,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                       {fechaHoraMx(h.cambiado_en)} · {h.cambiado_por}
                     </span>
                     <span className="text-sm">
-                      De <span className="text-text-muted">«{h.categoria_anterior ?? "Sin categoría"}»</span> a{" "}
-                      <span className="font-semibold">«{h.categoria_nueva}»</span>
+                      De <span className="text-text-muted">&quot;{h.categoria_anterior ?? "Sin categoría"}&quot;</span> a{" "}
+                      <span className="font-semibold">&quot;{h.categoria_nueva}&quot;</span>
                     </span>
                     {factura.conceptos.length > 1 && h.concepto && (
                       <span className="text-small text-text-muted">Concepto: {h.concepto}</span>
@@ -849,7 +886,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
             <ul className="m-0 flex flex-col gap-1 pl-5">
               {cambios.map((c, i) => (
                 <li key={i}>
-                  {c.concepto}: «{c.antes}» → «{c.despues}»
+                  {c.concepto}: &quot;{c.antes}&quot; → &quot;{c.despues}&quot;
                 </li>
               ))}
             </ul>
@@ -868,7 +905,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       >
         <ul className="m-0 flex flex-col gap-1 pl-5">
           <li>Sale de la clasificación y no entra al resumen del periodo.</li>
-          <li>Se conserva con su motivo: «{motivo.trim()}».</li>
+          <li>Se conserva con su motivo: &quot;{motivo.trim()}&quot;.</li>
           <li>Queda en la bitácora con tu nombre.</li>
         </ul>
       </DialogoConfirmacion>
@@ -876,7 +913,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   );
 }
 
-// Un dato con su etiqueta (y, si aplica, su ayuda «¿Qué es esto?»).
+// Un dato con su etiqueta (y, si aplica, su ayuda "¿Qué es esto?").
 function Dato({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">

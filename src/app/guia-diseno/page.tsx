@@ -154,7 +154,7 @@ export default function GuiaDisenoPage() {
 
       <Bloque titulo="Avisos y resultados" archivo="src/components/ui/Aviso.tsx · Toast.tsx">
         <Aviso tono="info" titulo="Información">Explica una regla o lo que va a pasar.</Aviso>
-        <Aviso tono="exito" titulo="Éxito">Se asignó «Papelería» a 3 claves.</Aviso>
+        <Aviso tono="exito" titulo="Éxito">Se asignó &quot;Papelería&quot; a 3 claves.</Aviso>
         <Aviso
           tono="aviso"
           titulo="Quedan 4 facturas por revisar en octubre"
@@ -309,7 +309,7 @@ export default function GuiaDisenoPage() {
 
       <SiguientePaso
         texto="Revisa las 12 facturas pendientes"
-        detalle="Así se ve el aviso «Siguiente paso» al final de una pantalla."
+        detalle="Así se ve el aviso &quot;Siguiente paso&quot; al final de una pantalla."
         href="/guia-diseno"
         etiqueta="Ir a la bandeja"
       />

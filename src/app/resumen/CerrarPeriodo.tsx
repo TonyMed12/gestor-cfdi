@@ -8,7 +8,9 @@ import { Asistente } from "@/components/ui/Asistente";
 import { Aviso } from "@/components/ui/Aviso";
 import { AyudaTermino } from "@/components/ui/Ayuda";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
-import { Casilla } from "@/components/ui/Campo";
+import { CampoArea } from "@/components/ui/Campo";
+import { AvisoAlEntrar, DialogoAviso } from "@/components/ui/DialogoAviso";
+import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
 import { DialogoConfirmacion } from "@/components/ui/Dialogo";
 import { Insignia } from "@/components/ui/Insignia";
 import { cerrarPeriodo } from "./acciones";
@@ -55,6 +57,8 @@ export function CerrarPeriodo({
   incluidas,
   fuera,
   cifras,
+  satPendientes,
+  horasSat,
 }: {
   clienteId: string;
   cliente: string; // razón social, para el resumen del último paso
@@ -69,12 +73,15 @@ export function CerrarPeriodo({
   incluidas: number;
   fuera: number;
   cifras: { etiqueta: string; valor: string }[]; // totales ya con formato, para el resumen del último paso
+  satPendientes: number; // facturas incluidas sin consulta al SAT reciente
+  horasSat: number; // cuánto dura una consulta
 }) {
   const router = useRouter();
   // Paso 1: resultado real de la consulta al SAT hecha en esta visita (no se guarda entre visitas).
   const [consultando, setConsultando] = useState(false);
-  const [sat, setSat] = useState<{ ok: boolean; texto: string; nuevasCanceladas?: number } | null>(null);
-  const [omitirSat, setOmitirSat] = useState(false);
+  const [sat, setSat] = useState<{ ok: boolean; texto: string; nuevasCanceladas?: number; sinRespuesta?: number } | null>(null);
+  const [motivoSinSat, setMotivoSinSat] = useState(""); // solo si el servicio del SAT no respondió
+  const [avisoSat, setAvisoSat] = useState(false);
   // Paso 3: qué formatos se descargaron en esta visita.
   const [descargados, setDescargados] = useState<Formato[]>([]);
   // Paso 4: confirmación y cierre.
@@ -91,17 +98,23 @@ export function CerrarPeriodo({
   const urlExportar = (formato: Formato) =>
     `/resumen/exportar?cliente=${clienteId}&periodo=${mesAnio}${formato === "csv" ? "" : `&formato=${formato}`}`;
 
+  // O-14: consulta reciente de todas las incluidas; la única excepción es que el SAT no responda.
+  const satHecho = satPendientes === 0;
+  const servicioCaido = !satHecho && Boolean(sat?.sinRespuesta);
+  const conExcepcion = servicioCaido && motivoSinSat.trim().length >= MOTIVO_MINIMO;
+
   async function consultar() {
     setConsultando(true);
     setSat(null);
-    let r: { ok: boolean; texto: string; nuevasCanceladas?: number };
+    let r: { ok: boolean; texto: string; nuevasCanceladas?: number; sinRespuesta?: number };
     try {
       r = await reconsultarPeriodo(clienteId, mesAnio);
     } catch {
-      r = { ok: false, texto: "No se pudo consultar al SAT. Revisa tu conexión y vuelve a intentarlo." };
+      r = { ok: false, texto: "No se pudo consultar al SAT. Conviene revisar la conexión y volver a intentarlo." };
     }
     setConsultando(false);
     setSat(r);
+    if (!r.ok) setAvisoSat(true);
     router.refresh();
   }
 
@@ -118,7 +131,7 @@ export function CerrarPeriodo({
     setCerrando(true);
     let r: { error?: string };
     try {
-      r = await cerrarPeriodo(clienteId, mesAnio);
+      r = await cerrarPeriodo(clienteId, mesAnio, conExcepcion ? motivoSinSat : undefined);
     } catch {
       r = { error: "No se pudo cerrar el periodo. Vuelve a intentarlo." };
     }
@@ -137,7 +150,6 @@ export function CerrarPeriodo({
     responder.current = null;
   }
 
-  const satHecho = Boolean(sat?.ok);
   const botonesExportar = (
     <ul className="m-0 flex list-none flex-col p-0">
       {EXPORTACIONES.map((e) => (
@@ -192,7 +204,7 @@ export function CerrarPeriodo({
             >
               <p className="m-0">
                 El resumen de {cliente} quedó fijo con {cuantas(incluidas)} {incluidas === 1 ? "incluida" : "incluidas"}. El
-                cierre quedó en la bitácora con tu nombre.
+                cierre quedó registrado en la bitácora.
               </p>
               <p className="m-0">
                 Si después hay que aprobar, corregir o rechazar una factura de este mes, se pedirá el motivo. El periodo
@@ -209,9 +221,9 @@ export function CerrarPeriodo({
           {
             id: "sat",
             titulo: "Consultar al SAT",
-            encabezado: "Vuelve a consultar las facturas al SAT",
+            encabezado: "Consulta de las facturas ante el SAT",
             descripcion:
-              "Así detectas las que se cancelaron después de subirlas. Las canceladas salen del resumen y aparecen en «Excluidas del resumen» con su motivo.",
+              "Es obligatoria para cerrar: detecta las facturas canceladas después de cargarlas, que salen del resumen con su motivo.",
             contenido: (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -251,27 +263,45 @@ export function CerrarPeriodo({
                     </Aviso>
                   )}
                 </div>
-                {!satHecho && (
-                  <Casilla
-                    checked={omitirSat}
-                    onChange={(e) => setOmitirSat(e.target.checked)}
-                    etiqueta="Continuar sin consultar ahora"
-                    ayuda="Márcala solo si ya consultaste estas facturas hace poco (por ejemplo, desde la ficha del cliente)."
+                <p className="m-0 text-sm text-text-muted">
+                  {satHecho
+                    ? `Todas las facturas incluidas tienen una consulta de las últimas ${horasSat} horas.`
+                    : `${satPendientes === 1 ? "1 factura incluida no tiene" : `${satPendientes} facturas incluidas no tienen`} consulta de las últimas ${horasSat} horas.`}
+                </p>
+                {servicioCaido && (
+                  <CampoArea
+                    id="motivo-sin-sat"
+                    etiqueta="Cerrar con la consulta pendiente: motivo"
+                    value={motivoSinSat}
+                    onChange={(e) => setMotivoSinSat(e.target.value)}
+                    maxLength={MOTIVO_MAXIMO}
+                    rows={2}
+                    ayuda={`El SAT no respondió. El motivo (al menos ${MOTIVO_MINIMO} letras) queda en la bitácora y en el registro del cierre.`}
                   />
                 )}
+                <DialogoAviso abierto={avisoSat} tono="error" titulo="La consulta al SAT no terminó" alCerrar={() => setAvisoSat(false)}>
+                  <p className="m-0">{sat?.texto}</p>
+                </DialogoAviso>
               </div>
             ),
-            puedeSeguir: satHecho || omitirSat,
-            motivoBloqueo: "Consulta al SAT para continuar.",
+            puedeSeguir: satHecho || conExcepcion,
+            motivoBloqueo: servicioCaido ? "Escribe el motivo para continuar con la consulta pendiente." : "Consulta al SAT para continuar.",
           },
           {
             id: "pendientes",
             titulo: "Resolver pendientes",
-            encabezado: pendientes === 0 ? "No queda nada por resolver" : "Resuelve lo que falta por revisar",
+            encabezado: pendientes === 0 ? "No queda nada por resolver" : "Pendientes por resolver",
             descripcion:
               "Un periodo solo se puede cerrar cuando todas sus facturas están aprobadas o rechazadas; si no, el resumen quedaría incompleto.",
             contenido: (
               <ul className="m-0 flex list-none flex-col p-0">
+                {pendientes > 0 && (
+                  <li>
+                    <AvisoAlEntrar titulo={motivoNoCerrar ?? "Hay facturas pendientes"} accion={{ texto: "Ver en la bandeja", href: `/bandeja?cliente=${clienteId}&periodo=${mesAnio}` }}>
+                      <p className="m-0">El periodo solo puede cerrarse cuando todas sus facturas estén aprobadas o rechazadas.</p>
+                    </AvisoAlEntrar>
+                  </li>
+                )}
                 <Renglon
                   listo={porRevisar === 0}
                   titulo="Facturas por revisar"
@@ -325,7 +355,7 @@ export function CerrarPeriodo({
             titulo: "Exportar",
             encabezado: "Guarda una copia del resumen",
             descripcion:
-              "Descarga el resumen en el formato que necesites antes de cerrar. Es opcional: también podrás exportarlo después. Cada exportación queda en la bitácora.",
+              "Copia opcional del resumen antes del cierre; también podrá exportarse después. Cada exportación queda en la bitácora.",
             contenido: botonesExportar,
           },
           {
@@ -363,10 +393,8 @@ export function CerrarPeriodo({
                     titulo="Consulta al SAT"
                     detalle={
                       satHecho
-                        ? "Hecha en esta visita."
-                        : sat
-                          ? "La consulta de esta visita no terminó bien; elegiste continuar."
-                          : "No se hizo en esta visita; elegiste continuar sin consultar."
+                        ? "Todas las facturas incluidas tienen consulta reciente."
+                        : "El SAT no respondió: se cerrará con la consulta pendiente y su motivo."
                     }
                   />
                   <Renglon
@@ -401,8 +429,8 @@ export function CerrarPeriodo({
                 </Aviso>
               </div>
             ),
-            puedeSeguir: pendientes === 0,
-            motivoBloqueo: motivoNoCerrar,
+            puedeSeguir: pendientes === 0 && (satHecho || conExcepcion),
+            motivoBloqueo: motivoNoCerrar ?? "Falta la consulta reciente al SAT (paso 1).",
           },
         ]}
       />

@@ -11,7 +11,7 @@ export function AppShell({
   children,
 }: {
   active: string;
-  ancho?: "normal" | "completo"; // «completo» quita el ancho máximo (tablas muy anchas, revisión a dos columnas)
+  ancho?: "normal" | "completo"; // "completo" quita el ancho máximo (tablas muy anchas, revisión a dos columnas)
   children: ReactNode;
 }) {
   return (

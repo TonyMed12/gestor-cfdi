@@ -5,7 +5,7 @@ import { IconoCerrar, IconoDocumento, IconoFlechaDerecha } from "@/components/Ic
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { VistaFactura, type DatosVistaFactura } from "@/components/ui/VistaFactura";
 
-// Vista rápida de una factura desde su fila de la bandeja: abre la «hoja» armada con los datos leídos
+// Vista rápida de una factura desde su fila de la bandeja: abre la "hoja" armada con los datos leídos
 // (VistaFactura) en un diálogo, sin salir de la lista. Desde ahí se puede ir a revisarla.
 // Usa <dialog> nativo: atrapa el foco, se cierra con Esc y devuelve el foco al botón que lo abrió.
 export function VistaRapida({

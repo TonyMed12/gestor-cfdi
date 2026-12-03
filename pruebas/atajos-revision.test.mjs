@@ -18,7 +18,7 @@ test("T9: cada tecla hace su acción, con o sin mayúsculas", () => {
   assert.equal(accion("Enter"), null);
 });
 
-test("T9: escribir una «a» en un campo no aprueba; tampoco con un diálogo abierto o con Ctrl/Alt", () => {
+test("T9: escribir una \"a\" en un campo no aprueba; tampoco con un diálogo abierto o con Ctrl/Alt", () => {
   for (const cambios of [{ escribiendo: true }, { enDialogo: true }, { conModificador: true }]) {
     for (const tecla of ["a", "r", "c", "n", "?"]) assert.equal(accion(tecla, cambios), null);
   }

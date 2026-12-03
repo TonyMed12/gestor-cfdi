@@ -64,7 +64,7 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
           <div className="flex flex-col gap-1">
             <h3 id="lista-opcion-2" className="m-0 text-body font-semibold">Opción 2: subir el archivo</h3>
             <p className="m-0 text-sm text-text-muted">
-              Descarga a mano el archivo «Listado_Completo_69-B.csv» del portal del SAT y súbelo aquí.
+              Descarga a mano el archivo &quot;Listado_Completo_69-B.csv&quot; del portal del SAT y súbelo aquí.
               {urlOficial && (
                 <>
                   {" "}Dirección oficial: <span className="font-mono text-small break-all">{urlOficial}</span>

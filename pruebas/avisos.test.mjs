@@ -17,7 +17,7 @@ const faltante = (n) => ({
 
 test("un archivo con error de lectura va en el aviso, sin el motivo interno", () => {
   const i = ilegibleParaCliente(archivo());
-  assert.equal(i.paraCliente, "Archivo «factura enero.xml» (recibido el 20/11/2026): no se pudo leer como factura (CFDI).");
+  assert.equal(i.paraCliente, "Archivo \"factura enero.xml\" (recibido el 20/11/2026): no se pudo leer como factura (CFDI).");
   assert.doesNotMatch(i.paraCliente, /Faltan datos del comprobante/);
 });
 
@@ -57,7 +57,7 @@ test("el aviso lista faltantes e ilegibles en lenguaje claro y sin notas interna
     "2. Factura de Proveedor 2 por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-2): tenemos el PDF, falta el archivo XML.",
     "",
     "No pudimos leer 1 archivo que nos enviaste:",
-    "1. Archivo «factura enero.xml» (recibido el 20/11/2026): no se pudo leer como factura (CFDI).",
+    "1. Archivo \"factura enero.xml\" (recibido el 20/11/2026): no se pudo leer como factura (CFDI).",
     "",
     "¿Qué necesitamos? El archivo XML de cada factura (es el que te envía quien la emite, junto con el PDF). Puedes mandarlo por el medio de siempre.",
     "",

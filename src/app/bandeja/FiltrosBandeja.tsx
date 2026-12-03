@@ -35,7 +35,7 @@ function describirFiltrosBandeja(filtros: Filtros, clientes: { id: string; razon
   ].filter((a): a is string => Boolean(a));
 }
 
-// Filtros generales de la bandeja (B2): botón «Filtros» que despliega, debajo, un formulario GET; así los filtros
+// Filtros generales de la bandeja (B2): botón "Filtros" que despliega, debajo, un formulario GET; así los filtros
 // quedan en la URL y se combinan con el tipo de comprobante y la paginación. Funciona sin JavaScript.
 export function FiltrosBandeja({
   filtros,

@@ -38,7 +38,7 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
     setEnviando(false);
     if (r.error) return setError(r.error);
     setUso(null);
-    avisar(`Se borró la categoría «${nombre}».`);
+    avisar(`Se borró la categoría "${nombre}".`);
     router.refresh();
   }
 
@@ -50,7 +50,7 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
       {error && !uso && <ErrorCampo>{error}</ErrorCampo>}
       <DialogoConfirmacion
         abierto={uso !== null}
-        titulo={`¿Borrar la categoría «${nombre}»?`}
+        titulo={`¿Borrar la categoría "${nombre}"?`}
         textoConfirmar="Sí, borrar la categoría"
         peligro
         cargando={enviando}

@@ -17,7 +17,7 @@ const FORMATO_RFC = /^[A-Za-zÑñ&]{3,4}[0-9]{6}[A-Za-z0-9]{3}$/;
 type Creado = { razon: string; rfc: string; id: string | null };
 
 // Alta de un cliente en dos pasos: sus datos → qué sigue.
-// Cerrado muestra solo el botón «Agregar cliente»; `abiertoAlEntrar` lo abre de inicio (cuando aún no hay clientes).
+// Cerrado muestra solo el botón "Agregar cliente"; `abiertoAlEntrar` lo abre de inicio (cuando aún no hay clientes).
 export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?: boolean }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(abiertoAlEntrar);
@@ -87,6 +87,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
       key={vuelta}
       titulo="Agregar un cliente"
       textoTerminar="Agregar cliente"
+      iconoCancelar={<IconoMas size={16} className="animate-girar-cerrar" />}
       alTerminar={crear}
       alCancelar={() => {
         empezarOtro();
@@ -105,7 +106,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
               <p className="m-0 font-semibold">Qué sigue</p>
               <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-text-muted">
                 <li>Sube sus facturas (XML, PDF, fotos o un ZIP) desde su ficha.</li>
-                <li>O dale un enlace de envío o una dirección de correo para que él las mande: están en «Recibir facturas».</li>
+                <li>O dale un enlace de envío o una dirección de correo para que él las mande: están en &quot;Recibir facturas&quot;.</li>
                 <li>También puedes subirlas sin elegir cliente en la bandeja de entrada: llegan solas a su repositorio por el RFC.</li>
               </ol>
             </div>
@@ -129,7 +130,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
           id: "datos",
           titulo: "Datos",
           encabezado: "Escribe los datos del cliente",
-          descripcion: "Con el RFC se reconoce de quién es cada factura que llega.",
+          descripcion: "El RFC permite reconocer a quién pertenece cada factura recibida.",
           alSiguiente: revisarDatos,
           contenido: (
             <div className="flex flex-wrap items-start gap-4">

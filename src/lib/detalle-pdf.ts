@@ -1,3 +1,4 @@
+import { sinPuntoFinal } from "./motivo.ts";
 import "server-only";
 import { cache } from "react";
 import type { DetalleCfdi } from "@/lib/cfdi";
@@ -27,7 +28,7 @@ function armarDetallePdf(f: Factura, ad: DatosAdicionalesPdf, campos: CamposLect
   if (iva.length > 0 && Math.abs(ivaTotal - ivaEsperado) > 0.01 && iva.every((i) => i.tasa === 0.16)) {
     notas.push(`El IVA (${ivaTotal.toFixed(2)}) no es el 16 % del subtotal (${ivaEsperado.toFixed(2)}). Revisa ${fuente} o el XML.`);
   }
-  if (f.motivoExclusion) notas.push(`Excluida del resumen: ${f.motivoExclusion}.`);
+  if (f.motivoExclusion) notas.push(`Excluida del resumen: ${sinPuntoFinal(f.motivoExclusion)}.`);
   const unico = f.conceptos.length === 1;
   if (!unico) notas.push(`Tiene varios conceptos; de cada uno se muestran la descripción y el importe leídos.`);
   if (pendiente("conceptos")) notas.push("No se pudieron leer los conceptos: el que aparece es provisional, por el subtotal.");
@@ -90,7 +91,7 @@ function armarDetallePdf(f: Factura, ad: DatosAdicionalesPdf, campos: CamposLect
         importe: i.importe.toFixed(2),
       })),
     })),
-    notas: [...(pendiente("tipo_comprobante") ? ["El tipo de comprobante no se pudo leer: aparece «Ingreso» de forma provisional."] : []), ...notas],
+    notas: [...(pendiente("tipo_comprobante") ? ["El tipo de comprobante no se pudo leer: aparece \"Ingreso\" de forma provisional."] : []), ...notas],
   };
 }
 

@@ -108,7 +108,7 @@ async function aprobar(
   for (const c of factura.conceptos) {
     if (!c.id) continue;
     const categoriaId = corregidas[c.id] ?? (c.categoria ? idPorNombre.get(c.categoria) : undefined);
-    if (!categoriaId) return { error: `Falta la categoría del concepto «${c.descripcion}».` };
+    if (!categoriaId) return { error: `Falta la categoría del concepto "${c.descripcion}".` };
     fijados.push({ conceptoId: c.id, categoriaId });
   }
 

@@ -39,7 +39,7 @@ export function DemoDialogo() {
 export function DemoAvisosBreves() {
   return (
     <div className="flex flex-wrap gap-2">
-      <Boton variante="secundario" onClick={() => avisar("Se guardó la categoría «Papelería».")}>
+      <Boton variante="secundario" onClick={() => avisar("Se guardó la categoría \"Papelería\".")}>
         Aviso de éxito
       </Boton>
       <Boton variante="secundario" onClick={() => avisar("3 facturas siguen por confirmar.", "aviso")}>

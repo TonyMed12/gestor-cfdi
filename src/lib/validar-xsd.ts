@@ -64,7 +64,7 @@ function fallaDeCatalogoGrande(xml: string): FallaXsd | null {
       const valores = catalogos.get(a[1]);
       if (valores && !valores.has(a[2].trim())) {
         return {
-          motivo: `No cumple el esquema oficial del CFDI 4.0: El atributo ${a[1]} del nodo ${etiqueta[1]} tiene el valor «${a[2].slice(0, 60)}», que no está en el catálogo del SAT`,
+          motivo: `No cumple el esquema oficial del CFDI 4.0: El atributo ${a[1]} del nodo ${etiqueta[1]} tiene el valor "${a[2].slice(0, 60)}", que no está en el catálogo del SAT`,
           raizAjena: false,
         };
       }
@@ -92,7 +92,7 @@ export function traducirErrorXsd(mensaje: string): FallaXsd | null {
     const sujeto = `El atributo ${sinEspacio(r[2])} del nodo ${sinEspacio(r[1])}`;
     const resto = r[3];
     const valor = /^(?:The value )?'([^']*)'/.exec(resto.replace(/^\[facet '[^']+'\] /, ""))?.[1];
-    const conValor = valor === undefined ? "tiene un valor" : valor === "" ? "está vacío," : `tiene el valor «${valor.slice(0, 60)}»,`;
+    const conValor = valor === undefined ? "tiene un valor" : valor === "" ? "está vacío," : `tiene el valor "${valor.slice(0, 60)}",`;
     if (/is not allowed\.$/.test(resto)) return falla(`${sujeto} no está permitido en el CFDI 4.0`);
     if (resto.includes("[facet 'enumeration']")) return falla(`${sujeto} ${conValor} que no está en el catálogo del SAT`);
     if (resto.includes("[facet 'pattern']")) return falla(`${sujeto} ${conValor} que no tiene el formato que pide el SAT`);

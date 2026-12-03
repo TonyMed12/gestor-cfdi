@@ -52,7 +52,7 @@ export function AsignarClientesForm({ usuarioId, clientes, asignados }: { usuari
         <EstadoVacio
           icono={<IconoCarpeta size={22} />}
           titulo="Aún no hay clientes en el despacho"
-          descripcion="Primero da de alta un cliente; después vuelve aquí para asignarlo."
+          descripcion="Primero debe darse de alta un cliente; después podrá asignarse aquí."
           accion={<BotonEnlace href="/clientes">Ir a clientes</BotonEnlace>}
         />
       </Tarjeta>
@@ -63,7 +63,7 @@ export function AsignarClientesForm({ usuarioId, clientes, asignados }: { usuari
   const visibles = filtro ? clientes.filter((c) => normal(`${c.razonSocial} ${c.rfc}`).includes(filtro)) : clientes;
   const hayCambios = marcados.size !== guardados.size || [...marcados].some((id) => !guardados.has(id));
 
-  // Con búsqueda, «marcar» y «quitar» actúan solo sobre lo que se ve.
+  // Con búsqueda, "marcar" y "quitar" actúan solo sobre lo que se ve.
   function marcarVisibles(marcar: boolean) {
     setMensaje(null);
     setMarcados((previos) => {
@@ -111,7 +111,7 @@ export function AsignarClientesForm({ usuarioId, clientes, asignados }: { usuari
           <EstadoVacio
             compacto
             titulo="Ningún cliente coincide con la búsqueda"
-            descripcion="Revisa cómo está escrito o borra la búsqueda para ver a todos."
+            descripcion="Conviene verificar la escritura o borrar la búsqueda para ver a todos."
             accion={<Boton variante="secundario" onClick={() => setBusqueda("")}>Borrar la búsqueda</Boton>}
           />
         ) : (

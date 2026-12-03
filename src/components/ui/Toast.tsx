@@ -5,7 +5,7 @@ import { IconoCerrar } from "@/components/Iconos";
 import { CLASES_TONO, IconoTono, type Tono } from "./Insignia";
 
 // Avisos breves que aparecen abajo a la derecha y se quitan solos (toast). Para confirmar algo que ya pasó
-// («Regla guardada») cuando el resultado no tiene un lugar propio en la página. Los errores no se quitan solos.
+// ("Regla guardada") cuando el resultado no tiene un lugar propio en la página. Los errores no se quitan solos.
 //
 //   import { avisar } from "@/components/ui/Toast";
 //   avisar("Regla guardada");                 // éxito

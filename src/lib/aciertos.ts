@@ -11,7 +11,7 @@ export const NOMBRE_ORIGEN: Record<string, string> = {
 export type Aprobada = { clienteId: string; mes: string; origen: string; corregida: boolean };
 export type FilaAciertos = { clienteId: string; mes: string; origen: string; total: number; sinCorregir: number; porcentaje: number | null };
 
-// Una fila por cliente, mes y origen, más la fila «todas» de cada cliente y mes. Con menos de 10 no hay porcentaje.
+// Una fila por cliente, mes y origen, más la fila "todas" de cada cliente y mes. Con menos de 10 no hay porcentaje.
 export function medirAciertos(facturas: Aprobada[]): FilaAciertos[] {
   const grupos = new Map<string, FilaAciertos>();
   for (const f of facturas) {

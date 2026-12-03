@@ -1,5 +1,6 @@
 "use server";
 
+import { MOTIVO_CANCELADA } from "@/lib/cancelada";
 import { revalidatePath } from "next/cache";
 import {
   buscarAcceso, DIAS_VIGENCIA, generarContrasena, generarToken, hashContrasena, MENSAJE_CLIENTE_INACTIVO, sesionValida, venció,
@@ -205,7 +206,12 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
   const { data: creada } = await admin.from("factura").select("id").eq("archivo_id", archivoId).maybeSingle();
   if (creada) {
     // F1: guardar_factura (script 18) no guarda el estado ante el SAT; se guarda aquí con su fecha.
-    await admin.from("factura").update({ regimen_receptor: factura.regimen_receptor, ...(sat ? camposSat(sat) : {}) }).eq("id", creada.id);
+    // O-08: el estado del SAT se guarda aparte, para que no se pierda si falla otro dato.
+    if (sat) {
+      const { error: errorSat } = await admin.from("factura").update(camposSat(sat)).eq("id", creada.id);
+      if (errorSat) console.error("leerXml: no se guardó el estado ante el SAT:", errorSat.message);
+    }
+    await admin.from("factura").update({ regimen_receptor: factura.regimen_receptor }).eq("id", creada.id);
     // L7 y C9: tipo de cambio de la factura y, si es un complemento de pago, las facturas que paga.
     await guardarDatosDeXml(admin, creada.id, factura, xml);
     if (factura.relacionados.length > 0) {
@@ -299,7 +305,7 @@ async function consultarDeNuevo(archivoId: string): Promise<Reconsulta> {
   if (sat === "cancelada") {
     // El paso por_revisar → error no se permite desde la sesión del usuario (script de endurecimiento):
     // el permiso ya se comprobó al actualizar la factura con RLS, así que el archivo lo marca el servidor.
-    await supabaseAdmin().from("archivo").update({ estado: "error", motivo_error: cambios.motivo_exclusion }).eq("id", archivoId);
+    await supabaseAdmin().from("archivo").update({ estado: "error", motivo_error: MOTIVO_CANCELADA }).eq("id", archivoId);
   }
 
   revalidatePath(`/clientes/${factura.cliente_id}`);
@@ -393,7 +399,7 @@ export async function generarEnlaceEnvio(clienteId: string): Promise<{
   return { token, contrasena, venceEn };
 }
 
-export type ResultadoEnvio = { nombre: string; texto: string; bien: boolean };
+export type ResultadoEnvio = { nombre: string; texto: string; bien: boolean; sinCliente?: boolean };
 
 // Envío por enlace (RF-04): el cliente sube XML sin cuenta. Solo el token identifica al cliente.
 // Acepta solo XML: los PDF y escaneos siguen por la carga del contador (RF-13 a RF-18).
@@ -429,7 +435,7 @@ export async function subirXmlPorEnlace(
   return { resultados };
 }
 
-// Portal del cliente (G8, RN-08): una persona con rol «cliente» sube archivos de SU cliente con su cuenta.
+// Portal del cliente (G8, RN-08): una persona con rol "cliente" sube archivos de SU cliente con su cuenta.
 // Quién es y a qué cliente pertenece lo responde la base (portal_cliente, script 35): si no tiene rol cliente, está
 // inactiva o le falta la verificación en dos pasos, no devuelve nada. Lo que se le contesta va en sus palabras
 // (src/lib/portal.ts): sin importes, categorías ni avisos internos.
@@ -576,7 +582,7 @@ async function guardarSinCliente(
   bytes: Uint8Array,
   clase: Clasificado,
   motivo: string,
-): Promise<{ texto: string; bien: boolean }> {
+): Promise<{ texto: string; bien: boolean; sinCliente?: boolean }> {
   const rechazo = await rechazoPorSeguridad(admin, nombre, bytes, "entrada", { despachoId }); // G3
   if (rechazo) return { texto: rechazo, bien: false };
   const huella = await huellaHex(bytes);
@@ -584,7 +590,7 @@ async function guardarSinCliente(
     .from("archivo").select("id")
     .eq("despacho_id", despachoId).is("cliente_id", null).eq("huella_sha256", huella)
     .limit(1).maybeSingle();
-  if (repetido) return { texto: "Ya está en la bandeja de entrada (en «Sin cliente» o en «Descartados»)", bien: false };
+  if (repetido) return { texto: "Ya está en la bandeja de entrada (en \"Sin cliente\" o en \"Descartados\")", bien: false };
 
   const id = crypto.randomUUID();
   const ruta = `entrada/${despachoId}/${id}/${nombreSeguro(nombre)}`;
@@ -602,7 +608,8 @@ async function guardarSinCliente(
     return { texto: "No se pudo guardar; vuelve a intentarlo", bien: false };
   }
   await registrarHistorial(id, "error", motivo);
-  return { texto: "Sin cliente: quedó en la bandeja de entrada", bien: false };
+  // C-17: no es un error: el archivo se recibió y espera que se le asigne cliente.
+  return { texto: "Sin cliente: quedó en la bandeja de entrada, pendiente de asignarlo a un cliente", bien: true, sinCliente: true };
 }
 
 async function clientesPorRfc(admin: SupabaseClient, despachoId: string, rfcs: string[]) {
@@ -827,7 +834,7 @@ export async function guardarCategoriaCliente(clienteId: string, datos: FormData
 export async function reconsultarPeriodo(
   clienteId: string,
   mesAnio: string,
-): Promise<{ ok: boolean; texto: string; nuevasCanceladas?: number }> {
+): Promise<{ ok: boolean; texto: string; nuevasCanceladas?: number; sinRespuesta?: number }> {
   const r = await rolDecisor();
   if ("error" in r) return { ok: false, texto: r.error ?? "No tienes permiso para esto." };
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesAnio)) return { ok: false, texto: "Periodo no válido." };
@@ -870,7 +877,7 @@ export async function reconsultarPeriodo(
     sinRespuesta > 0 ? `Sin respuesta del SAT: ${sinRespuesta}; vuelve a intentarlo.` : "",
     otrosErrores > 0 ? `No se pudieron consultar: ${otrosErrores}.` : "",
   ];
-  return { ok: sinRespuesta === 0 && otrosErrores === 0, texto: partes.filter(Boolean).join(" "), nuevasCanceladas };
+  return { ok: sinRespuesta === 0 && otrosErrores === 0, texto: partes.filter(Boolean).join(" "), nuevasCanceladas, sinRespuesta };
 }
 
 // PDF o foto subidos desde la ficha del cliente: se leen igual que en la bandeja de entrada.

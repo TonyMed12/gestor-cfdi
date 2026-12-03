@@ -50,7 +50,7 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
     setCreado(
       `Se creó la cuenta de ${nombre}. Dale su correo y su contraseña temporal para que entre.` +
         (rolCreado === "contador" || rolCreado === "auxiliar"
-          ? " Ahora asígnale sus clientes en la columna «Clientes» de la lista: sin clientes no verá facturas."
+          ? " Ahora asígnale sus clientes en la columna \"Clientes\" de la lista: sin clientes no verá facturas."
           : ""),
     );
     form.reset();
@@ -73,9 +73,9 @@ export function NuevoUsuarioForm({ clientes = [] }: { clientes?: { id: string; r
   return (
     <Tarjeta
       titulo="Agregar un usuario"
-      descripcion="Crea la cuenta con una contraseña temporal y entrégasela a la persona."
+      descripcion="Alta de la cuenta con una contraseña temporal que debe entregarse a la persona."
       acciones={
-        <Boton variante="sutil" tamano="sm" onClick={() => setAbierto(false)}>
+        <Boton variante="sutil" tamano="sm" icono={<IconoMas size={16} className="animate-girar-cerrar" />} onClick={() => setAbierto(false)}>
           Cerrar
         </Boton>
       }

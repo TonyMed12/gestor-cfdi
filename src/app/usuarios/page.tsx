@@ -32,7 +32,7 @@ export default async function UsuariosPage() {
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Usuarios del despacho"
-        descripcion="Aquí das de alta a las personas de tu despacho y decides qué hace cada una y qué clientes ve."
+        descripcion="Alta de las personas del despacho, con su rol y los clientes que atiende cada una."
         acciones={
           <>
             <BotonEnlace href="/usuarios/rechazados" variante="secundario" icono={<IconoEscudo size={16} />}>
@@ -54,8 +54,8 @@ export default async function UsuariosPage() {
               : `${sinClientes.length} personas todavía no tienen clientes asignados`
           }
         >
-          Pueden entrar, pero no verán ninguna factura hasta que les asignes clientes. Hazlo en la columna «Clientes»
-          de la lista, con «Asignar clientes».
+          Pueden entrar, pero no verán ninguna factura hasta que les asignes clientes. Hazlo en la columna &quot;Clientes&quot;
+          de la lista, con &quot;Asignar clientes&quot;.
         </Aviso>
       )}
 
@@ -68,7 +68,7 @@ export default async function UsuariosPage() {
         acciones={
           <Ayuda titulo="Verificación en dos pasos" etiqueta="¿Qué son los dos pasos?" alinear="derecha">
             Además de la contraseña, la persona escribe un código que le da una app de su teléfono. Si le pones
-            «Obligatorios», no puede entrar sin configurarla. En «Acciones» puedes quitarle su app actual (por ejemplo,
+            &quot;Obligatorios&quot;, no puede entrar sin configurarla. En &quot;Acciones&quot; puedes quitarle su app actual (por ejemplo,
             si perdió el teléfono) para que dé de alta una nueva; eso no cambia su contraseña.
           </Ayuda>
         }

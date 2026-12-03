@@ -63,6 +63,7 @@ export const ESTADO_ARCHIVO: Record<string, Estado> = {
   por_revisar: { texto: "Por revisar", tono: "aviso", icono: "reloj" },
   clasificado: { texto: "Aprobada", tono: "exito" },
   error: { texto: "Con error", tono: "error" },
+  cancelada: { texto: "Cancelada", tono: "aviso" },
   sin_cliente: { texto: "Sin cliente", tono: "aviso" },
 };
 
@@ -87,7 +88,7 @@ const CATALOGOS = {
   periodo: ESTADO_PERIODO,
 };
 
-// <InsigniaEstado tipo="revision" estado={f.estadoRevision} /> · con tipo="sat" antepone «SAT:».
+// <InsigniaEstado tipo="revision" estado={f.estadoRevision} /> · con tipo="sat" antepone "SAT:".
 export function InsigniaEstado({
   tipo,
   estado,

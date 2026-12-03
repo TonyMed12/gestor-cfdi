@@ -1,6 +1,6 @@
 // Lo que se ve mientras una pantalla carga (loading.tsx de cada ruta). Imita el armazón real —menú a la izquierda,
-// encabezado, cifras y tabla— para que la página no «salte» cuando llegan los datos. Sin datos ni consultas.
-// La animación se apaga sola con «reducir movimiento» (globals.css).
+// encabezado, cifras y tabla— para que la página no "salte" cuando llegan los datos. Sin datos ni consultas.
+// La animación se apaga sola con "reducir movimiento" (globals.css).
 
 export function Bloque({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-control bg-border ${className}`} />;

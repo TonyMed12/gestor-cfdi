@@ -15,7 +15,7 @@ const leerJson = (nombre) => JSON.parse(readFileSync(new URL(nombre, carpeta), "
 const manifiesto = leerJson("facturas.json");
 const esperado = leerJson("esperado.json");
 
-// Categorías de la lista inicial (10-categorias-iniciales.sql): todas deducibles excepto «Gastos no deducibles».
+// Categorías de la lista inicial (10-categorias-iniciales.sql): todas deducibles excepto "Gastos no deducibles".
 const deducibleDeCategoria = (nombre) => (nombre ? nombre !== "Gastos no deducibles" : undefined);
 
 // Convierte cada XML en la factura que recibe calcularResumen, como lo hacen la lectura y datos.ts.

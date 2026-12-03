@@ -26,12 +26,12 @@ export default async function ConfiguracionPage() {
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Configuración del despacho"
-        descripcion="Ajusta las alertas y la confirmación de lecturas. Ninguna opción aprueba facturas. Cada cambio queda en la bitácora."
+        descripcion="Ajustes de las alertas y de la confirmación de lecturas. Ninguna opción aprueba facturas; cada cambio queda registrado en la bitácora."
       />
 
       <Tarjeta
         titulo="Alerta de pagos en efectivo"
-        descripcion="Avisa cuando una factura recibida se pagó en efectivo por más de cierta cantidad."
+        descripcion="Aviso cuando una factura recibida se pagó en efectivo por encima de una cantidad."
         acciones={
           <Ayuda titulo="Alerta de pagos en efectivo" etiqueta="¿Cómo funciona?" alinear="derecha">
             Una factura recibida pagada en efectivo (forma de pago 01) por más del límite aparece con una alerta en la
@@ -53,7 +53,7 @@ export default async function ConfiguracionPage() {
         descripcion="Para facturas leídas de un PDF o de una foto. Los XML no cambian."
       >
         <p className="m-0 text-sm text-text-muted">
-          Apagada, toda lectura de PDF o foto queda «Por confirmar». Encendida, se confirma sola cuando los datos clave
+          Apagada, toda lectura de PDF o foto queda &quot;Por confirmar&quot;. Encendida, se confirma sola cuando los datos clave
           llegan a la confianza mínima, no falta ningún campo y la imagen tiene buena calidad. Confirmar la lectura no
           aprueba la factura: la clasificación la sigue aprobando el contador.
         </p>
@@ -62,7 +62,7 @@ export default async function ConfiguracionPage() {
 
       <Tarjeta
         titulo="Lista 69-B del SAT"
-        descripcion="Avisa cuando el emisor de una factura aparece en la lista de operaciones presuntamente inexistentes."
+        descripcion="Aviso cuando el emisor de una factura aparece en la lista de operaciones presuntamente inexistentes."
         acciones={<AyudaTermino termino="lista69b" etiqueta="¿Qué es la lista 69-B?" alinear="derecha" />}
       >
         {lista ? (

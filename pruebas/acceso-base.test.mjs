@@ -210,7 +210,7 @@ test("H1: lo que es del despacho lo sigue viendo todo el personal; las categorí
   assert.equal(await contar(A.contador, `select 1 from public.categoria where id = '${A.categoria}'`), 1);
   assert.equal(await contar(A.contador, `select 1 from public.categoria where id = '${A.categoriaDeDos}'`), 0);
   assert.equal(await contar(A.admin, `select 1 from public.categoria where id = '${A.categoriaDeDos}'`), 1);
-  // La bandeja «sin cliente» es del despacho.
+  // La bandeja "sin cliente" es del despacho.
   await sql(`insert into public.archivo (id, despacho_id, tipo, huella_sha256, ruta_original, estado, motivo_error, origen)
     values ('${id(399)}', '${A.despacho}', 'xml', '${"c".repeat(64)}', 'entrada/${A.despacho}/x/y.xml', 'error', 'Sin cliente', 'entrada')`);
   assert.equal(await contar(A.contador2, `select 1 from public.archivo where id = '${id(399)}'`), 1);
@@ -330,7 +330,7 @@ test("G8: la cuenta del portal no lee ni escribe ninguna tabla: ni clasificacion
     if (n !== 0 && n !== "error") logradas.push(que);
   }
   assert.deepEqual(logradas, []);
-  // Las funciones de apoyo del personal le contestan «no».
+  // Las funciones de apoyo del personal le contestan "no".
   const r = await como(A.portal, async () => (await db.query(`select public.mi_despacho() d, public.es_personal() p,
     public.cliente_es_mio('${A.uno}') c, public.factura_es_mia('${UNO.factura}') f`)).rows[0]);
   assert.deepEqual(r, { d: null, p: false, c: false, f: false });
@@ -344,11 +344,11 @@ test("G8: el portal entrega solo los archivos de SU cliente, con estado y motivo
   assert.deepEqual(Object.keys(archivos[0]).sort(), ["estado", "id", "motivo", "nombre", "recibido_en", "tipo"]);
   assert.deepEqual(archivos.map((a) => [a.nombre, a.tipo, a.estado, a.motivo]), [
     ["escaneo.pdf", "pdf", "error", "No se pudo abrir el archivo para leerlo"],
-    ["factura.xml", "xml", "listo", null], // «clasificado» (interno) sale como «listo»
+    ["factura.xml", "xml", "listo", null], // "clasificado" (interno) sale como "listo"
     ["n.xml", "xml", "recibido", null], // el que registró el auxiliar en la prueba de H1
   ]);
   assert.ok(archivos.every((a) => [UNO.archivo, UNO.archivo2].includes(a.id) || a.nombre === "n.xml"));
-  // «por revisar» también sale como «listo»: el cliente no distingue el avance de la revisión.
+  // "por revisar" también sale como "listo": el cliente no distingue el avance de la revisión.
   await sql(`update public.archivo set estado = 'por_revisar' where id = '${UNO.archivo}'`);
   const estados = await como(A.portal, async () => (await db.query(`select estado from public.portal_archivos() where id = '${UNO.archivo}'`)).rows);
   assert.deepEqual(estados, [{ estado: "listo" }]);
@@ -382,7 +382,7 @@ test("G8: una cuenta del portal pertenece a un cliente del mismo despacho; los d
   assert.equal(await contar(A.contador, fila("cliente", A.uno)), "error"); // solo el administrador crea usuarios
   assert.equal(await contar(A.admin, fila("cliente", A.uno)), 1);
   assert.equal(await contar(nuevo, "select 1 from public.portal_cliente()"), 1);
-  // Los archivos del portal se guardan con origen «portal».
+  // Los archivos del portal se guardan con origen "portal".
   await sql(`insert into public.archivo (cliente_id, tipo, huella_sha256, ruta_original, origen) values ('${A.uno}', 'xml', '${"f".repeat(64)}', '${A.uno}/p/x.xml', 'portal')`);
   await assert.rejects(sql(`insert into public.archivo (cliente_id, tipo, huella_sha256, ruta_original, origen) values ('${A.uno}', 'xml', '${"9".repeat(64)}', '${A.uno}/q/x.xml', 'otro')`));
 });

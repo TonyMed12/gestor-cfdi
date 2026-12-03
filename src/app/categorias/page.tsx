@@ -24,13 +24,13 @@ export default async function CategoriasPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Categorías"
-        descripcion="Los grupos contables con los que se clasifican las facturas y se arma el resumen de cada periodo. La lista inicial es una propuesta: puedes editarla o agregar las que necesite tu despacho."
+        descripcion="Grupos contables con los que se clasifican las facturas y se arma el resumen de cada periodo. La lista inicial es una propuesta que puede modificarse."
       />
 
       {puedeEditar ? (
         <Tarjeta
           titulo="Agregar categoría"
-          descripcion="Aparecerá de inmediato en las listas para clasificar claves, reglas y facturas."
+          descripcion="Estará disponible de inmediato para clasificar claves, reglas y facturas."
         >
           <FormCategoria />
         </Tarjeta>
@@ -42,7 +42,7 @@ export default async function CategoriasPage() {
 
       <Tarjeta
         titulo={`Categorías del despacho (${categorias.length})`}
-        descripcion={puedeEditar ? "Elige «Editar» en una categoría para cambiar su nombre o si es deducible." : undefined}
+        descripcion={puedeEditar ? "Con \"Editar\" se cambia el nombre de una categoría o si es deducible." : undefined}
         acciones={<AyudaTermino termino="deducible" etiqueta="¿Qué es deducible?" alinear="derecha" />}
         relleno={false}
       >
@@ -52,7 +52,7 @@ export default async function CategoriasPage() {
             titulo="Aún no hay categorías"
             descripcion={
               puedeEditar
-                ? "Agrega la primera con el formulario de arriba. Si el despacho es nuevo, pide a quien administra la instalación que cargue la lista inicial."
+                ? "La primera se agrega con el formulario superior. En un despacho nuevo, la lista inicial la carga quien administra la instalación."
                 : "Pide al administrador o al contador que agregue las categorías del despacho."
             }
           />

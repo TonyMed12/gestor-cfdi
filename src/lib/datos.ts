@@ -22,6 +22,8 @@ import {
 } from "./resumen";
 import type { FacturaExportable } from "./exportar-resumen";
 import { dinero } from "./formato";
+import { sinConsultaReciente } from "./cierre";
+import { estadoSatVisible, estadoVisibleDeArchivo, MOTIVO_CANCELADA } from "./cancelada";
 import { esDeducible } from "./deducibilidad";
 
 type FilaCliente = {
@@ -116,7 +118,7 @@ type FilaFactura = {
 const unaFila = <T>(relacion: T | T[] | null | undefined): T | null =>
   Array.isArray(relacion) ? (relacion[0] ?? null) : (relacion ?? null);
 
-export const ESTADOS_ARCHIVO = ["recibido", "leyendo", "por_revisar", "clasificado", "error"] as const;
+export const ESTADOS_ARCHIVO = ["recibido", "leyendo", "por_revisar", "clasificado", "error", "cancelada"] as const;
 export const TIPOS_ARCHIVO = ["xml", "pdf", "imagen", "zip"] as const;
 export type FiltrosArchivos = {
   estado?: (typeof ESTADOS_ARCHIVO)[number];
@@ -140,7 +142,10 @@ export async function getArchivos(
       { count: "exact" },
     )
     .eq("cliente_id", clienteId);
-  if (filtros.estado) consulta = consulta.eq("estado", filtros.estado);
+  // "cancelada" y "error" comparten estado en la base: se separan por el motivo (src/lib/cancelada.ts).
+  if (filtros.estado === "cancelada") consulta = consulta.eq("estado", "error").eq("motivo_error", MOTIVO_CANCELADA);
+  else if (filtros.estado === "error") consulta = consulta.eq("estado", "error").or(`motivo_error.is.null,motivo_error.neq."${MOTIVO_CANCELADA}"`);
+  else if (filtros.estado) consulta = consulta.eq("estado", filtros.estado);
   if (filtros.tipo) consulta = consulta.eq("tipo", filtros.tipo);
   const { data, error, count } = await consulta
     .order("recibido_en", { ascending: Boolean(filtros.antiguos) })
@@ -163,7 +168,7 @@ const aArchivos = (data: FilaArchivo[]): ArchivoCliente[] => {
       nombre: a.ruta_original.split("/").pop() ?? a.ruta_original,
       ruta: a.ruta_original,
       tipo: a.tipo,
-      estado: a.estado,
+      estado: estadoVisibleDeArchivo(a.estado, a.motivo_error),
       recibidoEn: a.recibido_en,
       motivoError: a.motivo_error,
       factura: f && {
@@ -172,7 +177,7 @@ const aArchivos = (data: FilaArchivo[]): ArchivoCliente[] => {
         receptor: f.nombre_receptor ?? f.rfc_receptor,
         total: f.total,
         moneda: f.moneda,
-        estadoSat: f.estado_sat,
+        estadoSat: estadoSatVisible(f.estado_sat, a.motivo_error),
         estadoRevision: f.estado_revision,
       },
     };
@@ -196,7 +201,7 @@ export async function getArchivoParaVer(clienteId: string, archivoId: string) {
   return {
     archivo,
     xml: descarga ? await descarga.text() : null,
-    sat: f ? { estado: f.estado_sat, consultadoEn: f.fecha_consulta_sat } : null,
+    sat: f ? { estado: estadoSatVisible(f.estado_sat, archivo.motivo_error), consultadoEn: f.fecha_consulta_sat } : null,
   };
 }
 
@@ -212,6 +217,19 @@ export async function getDescripcionesSat(usos: string[], regimenes: string[]) {
   return { uso: aMapa(uso.data), regimen: aMapa(regimen.data) };
 }
 
+// Archivos cancelados ante el SAT de cada cliente (de 1000 en 1000: la API no entrega más por consulta).
+async function contarCanceladas(supabase: Awaited<ReturnType<typeof supabaseServidor>>): Promise<Map<string, number>> {
+  const cuenta = new Map<string, number>();
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase
+      .from("archivo").select("id, cliente_id").eq("estado", "error").eq("motivo_error", MOTIVO_CANCELADA)
+      .order("id").range(desde, desde + 999);
+    if (error) throw new Error(`No se pudieron contar las facturas canceladas: ${error.message}`);
+    for (const a of data) if (a.cliente_id) cuenta.set(a.cliente_id, (cuenta.get(a.cliente_id) ?? 0) + 1);
+    if (data.length < 1000) return cuenta;
+  }
+}
+
 export async function getClientes(): Promise<Cliente[]> {
   const supabase = await supabaseServidor();
   // H2: la vista no trae si el cliente está activo; se lee aparte (RLS: los mismos clientes) para marcar los inactivos.
@@ -221,7 +239,12 @@ export async function getClientes(): Promise<Cliente[]> {
   ]);
   if (error) throw new Error(`No se pudieron leer los clientes: ${error.message}`);
   const activo = new Map((estados ?? []).map((c) => [c.id as string, c.activo as boolean]));
-  return data.map((f) => ({ ...aCliente(f), activo: activo.get(f.id) ?? true }));
+  // O-07: la vista cuenta como error todo archivo en ese estado; las canceladas ante el SAT se restan.
+  const canceladas = await contarCanceladas(supabase);
+  return data.map((f) => {
+    const c = aCliente(f);
+    return { ...c, conError: Math.max(0, c.conError - (canceladas.get(f.id) ?? 0)), activo: activo.get(f.id) ?? true };
+  });
 }
 
 export async function getCliente(id: string): Promise<Cliente | undefined> {
@@ -308,7 +331,7 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
   fechaEmision: f.emitido_en,
   fechaTimbrado: f.timbrado_en,
   fechaConsultaSat: f.fecha_consulta_sat,
-  estadoSat: f.estado_sat as Factura["estadoSat"],
+  estadoSat: estadoSatVisible(f.estado_sat, f.motivo_exclusion) as Factura["estadoSat"],
   estadoRevision: f.estado_revision as Factura["estadoRevision"],
   motivoExclusion: f.motivo_exclusion ?? undefined,
   deducible: f.deducible,
@@ -343,8 +366,7 @@ type BandejaDeLaBase = {
 };
 type FilaDePagina = { id: string; alta: boolean; motivo?: string; emisorNuevo: boolean };
 
-const motivoDePrioridad = (sinCategoria: boolean, emisorNuevo: boolean) =>
-  sinCategoria ? "Hay conceptos sin categoría" : emisorNuevo ? "Primera factura de este proveedor" : undefined;
+const motivoDePrioridad = (sinCategoria: boolean) => (sinCategoria ? "Hay conceptos sin categoría" : undefined);
 
 // Datos completos solo de las facturas de la página (B4), en el orden recibido.
 async function facturasDePagina(
@@ -392,8 +414,8 @@ export async function getFacturasPorRevisar(
     const b = enLaBase.data as BandejaDeLaBase;
     const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
     const enPagina = b.filas.map((f) => ({
-      id: f.id, alta: f.sin_categoria || f.emisor_nuevo, emisorNuevo: f.emisor_nuevo,
-      motivo: motivoDePrioridad(f.sin_categoria, f.emisor_nuevo),
+      id: f.id, alta: f.sin_categoria, emisorNuevo: f.emisor_nuevo,
+      motivo: motivoDePrioridad(f.sin_categoria),
     }));
     return {
       facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor),
@@ -467,8 +489,8 @@ export async function getFacturasPorRevisar(
     const emisorNuevo = conteo.get(`${f.cliente_id}|${f.relacion}|${contraparteDe(f)}`) === 1;
     return {
       id: f.id,
-      alta: sinCategoria || emisorNuevo,
-      motivo: motivoDePrioridad(sinCategoria, emisorNuevo),
+      alta: sinCategoria,
+      motivo: motivoDePrioridad(sinCategoria),
       emisorNuevo,
       origen: origenDeFactura(new Set(elegidas.map((e) => e.origen))),
       fecha: f.emitido_en,
@@ -1042,7 +1064,7 @@ export async function getClavesEnUso(paginaPedida = 1): Promise<{ claves: ClaveE
     if (nombreAsignada) {
       const deIngreso = esCategoriaDeIngreso(nombreAsignada);
       if (!deIngreso && emitidas > 0) {
-        aviso = `Es una categoría de gasto: no se aplica a ${emitidas === 1 ? "la factura emitida" : `las ${emitidas} facturas emitidas`} con esta clave, que se proponen como «${categoriaDeIngresoDeClave(clave)}».`;
+        aviso = `Es una categoría de gasto: no se aplica a ${emitidas === 1 ? "la factura emitida" : `las ${emitidas} facturas emitidas`} con esta clave, que se proponen como "${categoriaDeIngresoDeClave(clave)}".`;
       } else if (deIngreso && recibidas > 0) {
         aviso = `Es una categoría de ingreso: no se aplica a ${recibidas === 1 ? "la factura recibida" : `las ${recibidas} facturas recibidas`} con esta clave.`;
       }
@@ -1139,7 +1161,7 @@ export type CambioCategoria = {
 };
 
 // Historial de reclasificaciones de los conceptos de una factura (RF-32, A8): categoría anterior, nueva,
-// cuándo y quién. Se registra al aprobar con «Corregir» (aprobarFactura). RLS limita a tu despacho.
+// cuándo y quién. Se registra al aprobar con "Corregir" (aprobarFactura). RLS limita a tu despacho.
 export async function getHistorialClasificacion(conceptoIds: string[]): Promise<CambioCategoria[]> {
   if (conceptoIds.length === 0) return [];
   const supabase = await supabaseServidor();
@@ -1210,4 +1232,13 @@ export async function getResumenCategoriasCliente(clienteId: string): Promise<Fi
   return [...mapa.values()]
     .map(({ ids, ...fila }) => ({ ...fila, facturas: ids.size }))
     .sort((a, b) => a.tipo.localeCompare(b.tipo) || b.subtotal - a.subtotal);
+}
+
+// O-14: cuántas facturas incluidas del periodo no tienen una consulta reciente al SAT.
+export async function getSinConsultaSat(periodoId: string, horas: number): Promise<number> {
+  const supabase = await supabaseServidor();
+  const { data, error } = await supabase
+    .from("factura").select("estado_revision, fecha_consulta_sat").eq("periodo_id", periodoId).eq("estado_revision", "clasificado");
+  if (error) throw new Error(`No se pudo leer la consulta al SAT del periodo: ${error.message}`);
+  return sinConsultaReciente(data, new Date(), horas);
 }

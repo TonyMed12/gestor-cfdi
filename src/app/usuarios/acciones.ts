@@ -130,9 +130,18 @@ export async function exigirDosPasos(id: string, exigir: boolean): Promise<{ err
   if ("error" in sesion) return { error: sesion.error };
   if (!UUID.test(id)) return { error: "No se encontró el usuario." };
   // RLS: solo usuarios de su despacho.
+  const { data: persona } = await sesion.supabase
+    .from("usuario").select("nombre").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
+  if (!persona) return { error: "No se encontró el usuario." };
+  // O-06: se anota antes; si la bitácora no la acepta, no se cambia nada.
+  try {
+    await registrarAccion(sesion.supabase, "cambio_dos_pasos", { usuario_id: id, nombre: persona.nombre, exigir: exigir === true });
+  } catch {
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió la verificación en dos pasos." };
+  }
   const { data, error } = await sesion.supabase
     .from("usuario").update({ exigir_dos_pasos: exigir === true }).eq("id", id).select("id");
-  if (error || data.length === 0) return { error: "No se pudo actualizar el usuario." };
+  if (error || data.length === 0) return { error: "No se pudo actualizar el usuario. En la bitácora quedó el intento." };
   revalidatePath("/usuarios");
   return {};
 }
@@ -145,8 +154,14 @@ export async function restablecerDosPasos(id: string): Promise<{ error?: string 
   if (!UUID.test(id)) return { error: "No se encontró el usuario." };
   // Con la sesión (RLS): la persona debe ser de este despacho antes de tocar su cuenta con la clave de servicio.
   const { data: persona } = await sesion.supabase
-    .from("usuario").select("id").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
+    .from("usuario").select("nombre").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
   if (!persona) return { error: "No se encontró el usuario." };
+  // O-06: se anota antes; si la bitácora no la acepta, no se quita nada.
+  try {
+    await registrarAccion(sesion.supabase, "quito_app_codigos", { usuario_id: id, nombre: persona.nombre });
+  } catch {
+    return { error: "No se pudo anotar en la bitácora, así que no se quitó la app de códigos." };
+  }
 
   const admin = supabaseAdmin();
   const { data: factores, error } = await admin.auth.admin.mfa.listFactors({ userId: id });

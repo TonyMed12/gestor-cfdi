@@ -30,11 +30,13 @@ export function motivoParaCliente(motivo: string | null): string {
   return MOTIVOS.find(([patron]) => patron.test(motivo))?.[1] ?? MOTIVO_GENERAL;
 }
 
+const esCanceladaParaCliente = (motivo: string | null | undefined) => /^Cancelada ante el SAT$/i.test(motivo ?? "");
+
 export function vistaDeArchivo(estado: string, motivo: string | null): VistaArchivo {
   switch (estadoPortal(estado)) {
     case "recibido": return { etiqueta: "Recibido", variante: "neutral", detalle: "Lo recibimos; en un momento lo leemos." };
     case "leyendo": return { etiqueta: "Leyendo", variante: "neutral", detalle: "Estamos leyendo el archivo." };
-    case "error": return { etiqueta: "Con error", variante: "warn", detalle: motivoParaCliente(motivo) };
+    case "error": return { etiqueta: esCanceladaParaCliente(motivo) ? "Cancelada" : "Con error", variante: "warn", detalle: motivoParaCliente(motivo) };
     default: return { etiqueta: "Listo", variante: "success", detalle: "Recibido y leído. Tu contador ya lo tiene." };
   }
 }
@@ -51,12 +53,12 @@ const TIPOS: Record<string, string> = { xml: "XML", pdf: "PDF", imagen: "Imagen"
 export const tipoParaCliente = (tipo: string) => TIPOS[tipo] ?? "Archivo";
 
 // Conteos de la cabecera del portal.
-export function resumenPortal(archivos: { estado: string }[]) {
+export function resumenPortal(archivos: { estado: string; motivo?: string | null }[]) {
   const r = { total: archivos.length, listos: 0, enProceso: 0, conError: 0 };
   for (const a of archivos) {
     const e = estadoPortal(a.estado);
     if (e === "listo") r.listos++;
-    else if (e === "error") r.conError++;
+    else if (e === "error") { if (!esCanceladaParaCliente(a.motivo)) r.conError++; }
     else r.enProceso++;
   }
   return r;

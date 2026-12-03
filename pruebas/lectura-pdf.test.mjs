@@ -76,7 +76,7 @@ test("E4: etiquetas en otro orden (totales arriba, cliente antes que emisor, fec
   assert.deepEqual(pendientes(doc), []);
 });
 
-test("E4: dos columnas (emisor y receptor lado a lado con el mismo rótulo «RFC:») y totales en tabla", async () => {
+test("E4: dos columnas (emisor y receptor lado a lado con el mismo rótulo \"RFC:\") y totales en tabla", async () => {
   const { doc, d } = await leer("dos-columnas");
   revisarBase(doc, d);
   revisarConceptos(doc, d);

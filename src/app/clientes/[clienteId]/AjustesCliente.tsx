@@ -102,7 +102,7 @@ export function CategoriasDelCliente({ clienteId, categorias, delDespacho }: {
     setEnviando(false);
     if (resultado.error) return setError(resultado.error);
     form.reset();
-    avisar(`Se agregó la categoría «${nombre}» a este cliente.`);
+    avisar(`Se agregó la categoría "${nombre}" a este cliente.`);
     router.refresh();
   }
 

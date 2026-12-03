@@ -11,7 +11,7 @@ import { rfcsEn } from "@/lib/texto-fiscal";
 
 // T4: lo que se hace con un archivo de la bandeja de entrada que no coincidió con ningún cliente.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_ESTA = "El archivo ya no está en «Sin cliente»; recarga la página.";
+const NO_ESTA = "El archivo ya no está en \"Sin cliente\"; recarga la página.";
 
 async function sesionDeDecisor() {
   const supabase = await supabaseServidor();

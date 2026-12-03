@@ -69,7 +69,7 @@ export default async function PortalPage() {
               : `${resumen.conError} archivos no se pudieron procesar`
           }
         >
-          Búscalos abajo, en «Archivos enviados»: junto a cada uno dice qué pasó y qué hacer.
+          Búscalos abajo, en &quot;Archivos enviados&quot;: junto a cada uno dice qué pasó y qué hacer.
         </Aviso>
       )}
 
@@ -121,7 +121,7 @@ export default async function PortalPage() {
             titulo="Aún no has enviado archivos"
             descripcion={
               cliente.activo
-                ? "Empieza arriba, en «Paso 1 de 3: elige los archivos». Cuando los envíes, aquí verás si ya los recibimos."
+                ? "Empieza arriba, en \"Paso 1 de 3: elige los archivos\". Cuando los envíes, aquí verás si ya los recibimos."
                 : "Cuando envíes archivos, aquí verás si ya los recibimos."
             }
           />

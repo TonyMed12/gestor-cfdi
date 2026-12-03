@@ -76,7 +76,7 @@ export function EstadoVacio({
   compacto = false,
   tono = "neutro",
 }: {
-  tono?: "neutro" | "exito"; // «exito» para el «todo al día»: el ícono va en verde
+  tono?: "neutro" | "exito"; // "exito" para el "todo al día": el ícono va en verde
   icono?: ReactNode;
   titulo: string;
   descripcion?: ReactNode;

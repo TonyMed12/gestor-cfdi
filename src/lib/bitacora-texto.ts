@@ -7,7 +7,10 @@ import { NOMBRE_ROL } from "./usuarios.ts";
 export const ACCIONES: Record<string, string> = {
   subio: "Subió un archivo",
   aprobo: "Aprobó la clasificación",
-  corrigio: "Corrigió o rechazó",
+  corrigio: "Corrigió la clasificación",
+  rechazo: "Rechazó una factura", // filtro: en la base es "corrigio" con decision = rechazada (C-16)
+  lectura: "Corrigió o confirmó una lectura",
+  deducibilidad: "Cambió la deducibilidad",
   exporto: "Exportó",
   cerro_periodo: "Cerró un periodo",
   aviso_cliente: "Generó un aviso al cliente", // I2
@@ -26,9 +29,11 @@ export const ACCIONES: Record<string, string> = {
   cambio_clave: "Cambió la categoría de claves del SAT",
   cambio_regla: "Cambió una regla por emisor",
   creo_usuario: "Creó un usuario",
+  quito_app_codigos: "Quitó la app de códigos de una persona", // O-06
+  cambio_dos_pasos: "Cambió la verificación en dos pasos",
 };
 
-// T10: «Corrigió o rechazó» agrupa varias cosas en la base; en cada fila se dice cuál fue (la confirmación de una
+// T10: "Corrigió o rechazó" agrupa varias cosas en la base; en cada fila se dice cuál fue (la confirmación de una
 // lectura no es ni corrección ni rechazo).
 export function nombreAccion(accion: string, detalle?: unknown): string {
   const d = (detalle ?? {}) as Record<string, unknown>;
@@ -54,7 +59,7 @@ const mes = (mesAnio: unknown) => {
 };
 const facturas = (n: unknown) => (typeof n === "number" ? (n === 1 ? "1 factura" : `${n} facturas`) : null);
 
-// T15: lo que se muestra en la columna «Detalle». Nunca datos crudos: si no hay una descripción propia, una frase
+// T15: lo que se muestra en la columna "Detalle". Nunca datos crudos: si no hay una descripción propia, una frase
 // con la acción y el cliente.
 export function textoDetalle(accion: string, detalle: Record<string, unknown> | null, clientes: Map<string, string> = new Map()): string {
   const propio = describirDetalle(accion, detalle, clientes);
@@ -101,6 +106,10 @@ export function describirDetalle(
   }
   // T3: administración de usuarios. El detalle nunca lleva la contraseña.
   if (accion === "restablecio_contrasena") return `Contraseña temporal nueva para ${String(detalle.nombre ?? "una persona")}`;
+  if (accion === "quito_app_codigos") return `Se quitó la app de códigos de ${String(detalle.nombre ?? "una persona")}`;
+  if (accion === "cambio_dos_pasos") {
+    return `${String(detalle.nombre ?? "Una persona")}: verificación en dos pasos ${detalle.exigir === true ? "obligatoria" : "opcional"}`;
+  }
   if (accion === "cambio_rol") {
     const rol = (r: unknown) => NOMBRE_ROL[String(r)] ?? "sin dato";
     return `${String(detalle.nombre ?? "Una persona")}: de ${rol(detalle.rol_anterior)} a ${rol(detalle.rol_nuevo)}`;
@@ -165,20 +174,25 @@ export function describirDetalle(
   }
   if (accion === "cerro_periodo") {
     const cuantas = facturas(detalle.facturas);
-    return `${mes(detalle.mes_anio).replace(/^./, (c) => c.toUpperCase())}${de}${cuantas ? ` · ${cuantas}` : ""}`;
+    // C-15: el desglose coincide con el resumen que quedó fijo.
+    const n = (v: number, uno: string, varios: string) => `${v} ${v === 1 ? uno : varios}`;
+    const desglose = typeof detalle.incluidas === "number" && typeof detalle.excluidas === "number"
+      ? `: ${n(detalle.incluidas, "incluida", "incluidas")} y ${n(detalle.excluidas, "excluida", "excluidas")}` : "";
+    const sinSat = typeof detalle.motivo_sin_sat === "string" ? ` · Cerrado con la consulta al SAT pendiente · Motivo: ${detalle.motivo_sin_sat}` : "";
+    return `${mes(detalle.mes_anio).replace(/^./, (c) => c.toUpperCase())}${de}${cuantas ? ` · ${cuantas}${desglose}` : ""}${sinSat}`;
   }
   // E6 y M3: corrección de un dato leído de un PDF o una imagen, y confirmación de esa lectura
   // (corregir_lectura y confirmar_lectura, supabase/32-correccion-de-lectura.sql).
   if (accion === "corrigio" && detalle.lectura === "correccion") {
     const campo = typeof detalle.campo === "string" ? detalle.campo : "";
     const etiqueta = esCorregible(campo) ? CAMPOS_CORREGIBLES[campo].etiqueta : campo || "un dato";
-    const valor = (v: unknown) => (typeof v === "string" && v !== "" ? `«${valorParaEditar(campo, v)}»` : "sin dato");
+    const valor = (v: unknown) => (typeof v === "string" && v !== "" ? `"${valorParaEditar(campo, v)}"` : "sin dato");
     const motivo = typeof detalle.motivo_periodo_cerrado === "string"
       ? ` · Periodo cerrado · Motivo: ${detalle.motivo_periodo_cerrado}` : "";
     return `Corrigió un dato leído del documento · ${etiqueta}: de ${valor(detalle.anterior)} a ${valor(detalle.nuevo)}${motivo}`;
   }
   if (accion === "corrigio" && detalle.lectura === "confirmada") {
-    return "Confirmó la lectura del documento: la factura pasó a «Por revisar»";
+    return "Confirmó la lectura del documento: la factura pasó a \"Por revisar\"";
   }
   if (typeof detalle.motivo_periodo_cerrado === "string") {
     return `Periodo cerrado (${mes(detalle.periodo_cerrado)}) · Motivo: ${detalle.motivo_periodo_cerrado}`;

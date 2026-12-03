@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CLASES_TONO, IconoTono, type Tono } from "./Insignia";
 
 // Aviso (callout): un mensaje dentro de la página con ícono, título opcional, texto y, si aplica, la acción
-// para resolverlo. «error» interrumpe al lector de pantalla (role="alert"); los demás se anuncian sin interrumpir.
+// para resolverlo. "error" interrumpe al lector de pantalla (role="alert"); los demás se anuncian sin interrumpir.
 // Para el resultado de una acción (guardado, error al guardar) usa `resultado`: se anuncia aunque el tono sea éxito.
 export function Aviso({
   tono = "info",

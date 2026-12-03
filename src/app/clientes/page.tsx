@@ -24,7 +24,7 @@ export default async function ClientesPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Clientes y archivos"
-        descripcion="Abre un cliente para ver sus facturas, subirle archivos y consultar sus periodos. Cada cliente tiene su propio repositorio, separado de los demás."
+        descripcion="Consulta de facturas, archivos y periodos de cada cliente. Cada cliente cuenta con un repositorio propio, separado de los demás."
       >
         {clientes.length > 0 && (
           <span>
@@ -50,7 +50,7 @@ export default async function ClientesPage() {
             titulo="Aún no hay clientes"
             descripcion={
               puedeCrear
-                ? "Agrega el primer cliente con el formulario de arriba: solo necesitas su razón social y su RFC."
+                ? "El primer cliente se agrega con el formulario superior: solo se requieren su razón social y su RFC."
                 : "Cuando el administrador o el contador den de alta clientes y te los asignen, aparecerán aquí."
             }
           />

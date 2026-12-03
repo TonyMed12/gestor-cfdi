@@ -72,7 +72,7 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           { etiqueta: "Datos" },
         ]}
         titulo={`Datos de ${cliente.razonSocial}`}
-        descripcion="Consulta cuánto tiempo hay que conservar sus facturas; exporta todo lo suyo o elimínalo al terminar la relación."
+        descripcion="Plazo de conservación de las facturas, exportación completa y eliminación al terminar la relación."
       >
         <span className="font-mono">{cliente.rfc}</span>
       </EncabezadoPagina>
@@ -95,7 +95,7 @@ export default async function DatosClientePage({ params }: { params: Promise<{ c
           <EstadoVacio
             compacto
             titulo="Este cliente aún no tiene facturas"
-            descripcion="Cuando lleguen, aquí verás hasta cuándo hay que conservar las de cada año."
+            descripcion="Al recibirse, se mostrará hasta cuándo deben conservarse las de cada año."
           />
         ) : (
           <Tabla etiqueta="Retención de facturas por año de emisión" minAncho={520}>

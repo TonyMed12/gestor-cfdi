@@ -14,10 +14,12 @@ import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { getCliente, getClientes, getPerfil, getPeriodosPorCliente, getResumenPeriodo } from "@/lib/datos";
+import { getCliente, getClientes, getPerfil, getPeriodosPorCliente, getResumenPeriodo, getSinConsultaSat } from "@/lib/datos";
 import { dinero, esMesAnio, nombreMes } from "@/lib/formato";
 import { agruparExclusiones, cuadraConPeriodo } from "@/lib/resumen";
-import { describirCierre, puedeCerrar } from "@/lib/cierre";
+import { describirCierre, horasVigenciaSat, puedeCerrar } from "@/lib/cierre";
+import { BotonBloqueado } from "@/components/ui/DialogoAviso";
+import { motivoDeGrupo } from "@/lib/motivo";
 import { CerrarPeriodo } from "./CerrarPeriodo";
 import { SelectorResumen } from "./SelectorResumen";
 import { AvisosResumen } from "./AvisosResumen";
@@ -69,7 +71,7 @@ export default async function ResumenPage({
         <EncabezadoPagina
           contexto={perfil?.despacho || undefined}
           titulo="Resumen del periodo"
-          descripcion="Elige un cliente y uno de sus meses para ver sus totales por categoría, exportarlos y cerrar el periodo."
+          descripcion="Totales por categoría de un cliente y un mes, con opción de exportarlos y cerrar el periodo."
         />
 
         <RecorridoProceso actual="resumir" />
@@ -95,12 +97,12 @@ export default async function ResumenPage({
 
         {selector}
 
-        <Tarjeta titulo="Clientes" descripcion="Abre el resumen del mes más reciente de cada cliente." relleno={false}>
+        <Tarjeta titulo="Clientes" descripcion="Resumen del mes más reciente de cada cliente." relleno={false}>
           {clientes.length === 0 ? (
             <EstadoVacio
               icono={<IconoCarpeta size={22} />}
               titulo="Aún no hay clientes"
-              descripcion="Da de alta a tu primer cliente y sube sus facturas: su resumen aparecerá aquí."
+              descripcion="El resumen aparecerá cuando se dé de alta un cliente y se carguen sus facturas."
               accion={<BotonEnlace href="/clientes">Ir a Clientes y archivos</BotonEnlace>}
             />
           ) : (
@@ -137,8 +139,8 @@ export default async function ResumenPage({
         </Tarjeta>
 
         <SiguientePaso
-          texto="Elige un cliente para ver su resumen"
-          detalle="Si aún hay facturas sin aprobar, primero revísalas en la bandeja: solo las aprobadas cuentan en el resumen."
+          texto="Elegir un cliente para ver su resumen"
+          detalle="Solo las facturas aprobadas cuentan en el resumen; las pendientes se revisan en la bandeja."
           href="/bandeja"
           etiqueta="Ir a la bandeja de revisión"
         />
@@ -176,7 +178,11 @@ export default async function ResumenPage({
   const cierre = puedeCerrar(periodo.conteo);
   const mes = nombreMes(periodo.mesAnio);
   const aciertos = await getAciertos({ clienteId: cliente.id, mes: periodo.mesAnio }); // T22
+  const horasSat = horasVigenciaSat(process.env.SAT_VIGENCIA_HORAS); // O-14
+  const satPendientes = periodo.estado === "abierto" ? await getSinConsultaSat(periodo.id, horasSat) : 0;
   const iva = estimacionIva(totales.ivaTrasladado, totales.ivaAcreditable); // T25
+  // O-16: las tres cifras del estado del periodo suman todas sus facturas (las pendientes aún no están en el resumen).
+  const otrasFuera = Math.max(0, excluidas.length - pendientes);
 
   return (
     <AppShell active="/resumen">
@@ -190,7 +196,11 @@ export default async function ResumenPage({
         titulo={`Resumen de ${mes}`}
         descripcion={`Los totales de ${cliente.razonSocial} en este mes. Solo cuentan las facturas aprobadas que no están canceladas.`}
         acciones={
-          abierto && puedeEditar ? (
+          abierto && puedeEditar && !cierre.ok ? (
+            <BotonBloqueado texto="Cerrar el periodo" titulo={cierre.motivo} accion={{ texto: "Ver en la bandeja", href: urlBandeja }}>
+              <p className="m-0">El periodo solo puede cerrarse cuando todas sus facturas estén aprobadas o rechazadas.</p>
+            </BotonBloqueado>
+          ) : abierto && puedeEditar ? (
             <BotonEnlace href="#cerrar-periodo">Cerrar el periodo</BotonEnlace>
           ) : (
             <BotonEnlace href="#exportar" variante="secundario" icono={<IconoDescargar size={16} />}>
@@ -201,9 +211,6 @@ export default async function ResumenPage({
       >
         <InsigniaEstado tipo="periodo" estado={periodo.estado} />
         <span className="font-mono">{cliente.rfc}</span>
-        <span>
-          · {cuantas(resumen.incluidas)} {resumen.incluidas === 1 ? "incluida" : "incluidas"} · {excluidas.length} {excluidas.length === 1 ? "excluida" : "excluidas"} del resumen
-        </span>
       </EncabezadoPagina>
 
       <RecorridoProceso
@@ -224,9 +231,17 @@ export default async function ResumenPage({
           }
         >
           <p className="m-0">
-            Su resumen quedó fijo. Cambiar una de sus facturas pide un motivo, que queda en la bitácora. Puedes seguir
-            exportándolo.
+            Su resumen quedó fijo. Cambiar una de sus facturas pide un motivo, que queda en la bitácora. El resumen puede seguir exportándose.
           </p>
+        </Aviso>
+      )}
+      {!abierto && pendientes > 0 && (
+        <Aviso
+          tono="aviso"
+          titulo={pendientes === 1 ? "Llegó 1 factura después del cierre" : `Llegaron ${pendientes} facturas después del cierre`}
+          accion={<BotonEnlace href={urlBandeja} variante="secundario" tamano="sm">Revisarlas</BotonEnlace>}
+        >
+          <p className="m-0">No cambian las cifras del periodo cerrado mientras no se decida sobre ellas, con su motivo.</p>
         </Aviso>
       )}
       {abierto && !cierre.ok && (
@@ -240,7 +255,7 @@ export default async function ResumenPage({
           }
         >
           <p className="m-0">
-            Todavía no cuentan en estas cifras. El periodo no se puede cerrar hasta aprobarlas o rechazarlas.
+            Todavía no cuentan en estas cifras. El periodo no puede cerrarse hasta aprobarlas o rechazarlas.
           </p>
         </Aviso>
       )}
@@ -262,43 +277,41 @@ export default async function ResumenPage({
           <p className="m-0">
             Diferencia de <span className="font-mono font-semibold tabular-nums">{pesos(ajusteNoDesglosado.importe)}</span>.
             Suelen ser descuentos o impuestos locales (como la retención cedular), que aún no se guardan por concepto.
-            Esta diferencia no está en las cifras de abajo.
+            Esta diferencia no está en las cifras del periodo.
           </p>
         </Aviso>
       )}
 
+      <RejillaCifras etiqueta="Estado de las facturas del periodo">
+        <TarjetaCifra etiqueta="Incluidas en el resumen" valor={resumen.incluidas} tono="exito" nota={`De ${cuantas(periodo.facturas)} en el periodo`} />
+        <TarjetaCifra
+          etiqueta="Pendientes de decidir"
+          valor={pendientes}
+          tono={pendientes > 0 ? "aviso" : "neutro"}
+          nota={pendientes > 0 ? "Por revisar o confirmar" : "No hay pendientes"}
+          href={pendientes > 0 ? urlBandeja : undefined}
+        />
+        <TarjetaCifra etiqueta="Excluidas" valor={otrasFuera} nota="Rechazadas, canceladas u otro motivo" href={excluidas.length > 0 ? "#fuera-del-resumen" : undefined} />
+      </RejillaCifras>
+
       <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted">
+          <h2 className="m-0 mr-auto text-subtitle font-semibold text-text">Cifras del periodo, en pesos</h2>
+          <AyudaTermino termino="deducible" etiqueta="Deducible" />
+          <AyudaTermino termino="ivaTrasladado" etiqueta="IVA trasladado" />
+          <AyudaTermino termino="ivaAcreditable" etiqueta="IVA acreditable" />
+          <AyudaTermino termino="retencion" etiqueta="Retención" alinear="derecha" />
+        </div>
         <RejillaCifras etiqueta="Totales del periodo">
           {tarjetas.map((t) => (
             <TarjetaCifra key={t.etiqueta} etiqueta={t.etiqueta} valor={<span className="text-title break-all">{pesos(t.valor)}</span>} nota={t.nota} />
           ))}
         </RejillaCifras>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted">
-          <span>Importes en pesos. ¿Qué significa cada cifra?</span>
-          <AyudaTermino termino="deducible" etiqueta="Deducible" />
-          <AyudaTermino termino="ivaTrasladado" etiqueta="IVA trasladado" />
-          <AyudaTermino termino="ivaAcreditable" etiqueta="IVA acreditable" />
-          <AyudaTermino termino="retencion" etiqueta="Retención" />
-        </div>
       </div>
 
-      {/* T25 (RF-44): informativo, sin color de bueno o malo, y no se incluye en las exportaciones. */}
-      <Tarjeta titulo="Estimación preliminar de IVA (no es definitiva)">
-        <p className="m-0 text-body">
-          IVA trasladado menos IVA acreditable: <span className="font-mono font-semibold tabular-nums">{pesos(iva)}</span>
-        </p>
-        <p className="m-0 text-sm text-text-muted">
-          {iva < 0 ? "Un resultado negativo indica más IVA acreditable que trasladado. " : ""}
-          No es la declaración ni el impuesto a pagar: no considera saldos a favor, retenciones, pagos efectivamente
-          realizados ni otros ajustes. Solo cuenta las facturas aprobadas del periodo y no sale en las exportaciones.
-        </p>
-      </Tarjeta>
-
-      <TablaAciertos filas={aciertos} clientes={new Map([[cliente.id, cliente.razonSocial]])} />
-
       <Tarjeta
-        titulo="Por categoría"
-        descripcion="Elige una categoría para ver las facturas que la componen. Importes antes de impuestos; las notas de crédito restan."
+        titulo="Totales por categoría"
+        descripcion="Cada categoría muestra las facturas que la componen. Importes antes de impuestos; las notas de crédito restan."
         acciones={
           <Ayuda titulo="Cómo se calcula" etiqueta="¿Cómo se calcula?" alinear="derecha">
             Un gasto es deducible si así se marcó la factura en la revisión o, si no se marcó, si su categoría es
@@ -312,7 +325,7 @@ export default async function ResumenPage({
           <EstadoVacio
             icono={<IconoResumen size={22} />}
             titulo="Aún no hay facturas aprobadas en este periodo"
-            descripcion="El resumen se arma con las facturas aprobadas. Apruébalas en la bandeja de revisión y vuelve aquí."
+            descripcion="El resumen se arma con las facturas aprobadas en la bandeja de revisión."
             accion={<BotonEnlace href={urlBandeja}>Ir a la bandeja de revisión</BotonEnlace>}
           />
         ) : (
@@ -452,7 +465,7 @@ export default async function ResumenPage({
             <EstadoVacio
               compacto
               titulo="Esta categoría no tiene facturas incluidas en este periodo"
-              descripcion="Puede ser de otro cliente o de otro mes. Elige una categoría de la tabla de arriba."
+              descripcion="Puede pertenecer a otro cliente o mes. Debe elegirse una categoría de la tabla superior."
               accion={<BotonEnlace href={urlResumen} variante="secundario">Cerrar el detalle</BotonEnlace>}
             />
           )}
@@ -462,7 +475,7 @@ export default async function ResumenPage({
       <Tarjeta
         id="fuera-del-resumen"
         className="scroll-mt-6"
-        titulo={`Excluidas del resumen (${excluidas.length} de ${periodo.facturas})`}
+        titulo={`Facturas que quedan fuera (${excluidas.length} de ${periodo.facturas})`}
         descripcion={`${cuantas(periodo.facturas)} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${excluidas.length} excluidas del resumen. No hay duplicadas: un folio fiscal solo puede existir una vez por cliente.`}
         acciones={<AyudaTermino termino="excluida" etiqueta="¿Por qué quedan fuera?" alinear="derecha" />}
       >
@@ -475,25 +488,18 @@ export default async function ResumenPage({
           />
         ) : (
           <>
-            <ul aria-label="Facturas excluidas del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {grupos.map((g, i) => (
-                <li key={g.motivo}>
-                  <a
-                    href={`#motivo-${i}`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full bg-warn-soft px-3.5 text-sm text-warn-text no-underline hover:text-warn-text hover:underline"
-                  >
-                    <span className="font-mono font-semibold tabular-nums">{g.facturas.length}</span> {g.motivo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-
             {grupos.map((g, i) => (
-              <div key={g.motivo} id={`motivo-${i}`} className="flex scroll-mt-6 flex-col gap-2">
-                <h3 className="m-0 text-body font-semibold">
-                  {g.motivo} · {cuantas(g.facturas.length)}
-                </h3>
-                <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
+              <section
+                key={g.motivo}
+                id={`motivo-${i}`}
+                aria-labelledby={`titulo-motivo-${i}`}
+                className="scroll-mt-6 overflow-hidden rounded-card border border-border"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-3.5 py-2.5">
+                  <h3 id={`titulo-motivo-${i}`} className="m-0 text-body font-semibold">{motivoDeGrupo(g.motivo)}</h3>
+                  <Insignia tono="aviso" icono={false}>{cuantas(g.facturas.length)}</Insignia>
+                </div>
+                <ul className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
                   {g.facturas.map((e) => (
                     <li key={e.id}>
                       <Link
@@ -509,17 +515,41 @@ export default async function ResumenPage({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             ))}
           </>
         )}
       </Tarjeta>
 
+      {/* T25 (RF-44): informativo, sin color de bueno o malo, y no se incluye en las exportaciones. */}
+      <Tarjeta titulo="Estimación preliminar de IVA (no es definitiva)">
+        <p className="m-0 text-body">
+          IVA trasladado menos IVA acreditable: <span className="font-mono font-semibold tabular-nums">{pesos(iva)}</span>
+        </p>
+        <p className="m-0 text-sm text-text-muted">
+          {iva < 0 ? "Un resultado negativo indica más IVA acreditable que trasladado. " : ""}
+          No es la declaración ni el impuesto a pagar: no considera saldos a favor, retenciones, pagos efectivamente
+          realizados ni otros ajustes. Solo cuenta las facturas aprobadas del periodo y no sale en las exportaciones.
+        </p>
+      </Tarjeta>
+
+      {aciertos.length > 0 && (
+        <details className="rounded-card border border-border bg-surface shadow-card">
+          <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-3 px-5 py-3">
+            <span className="text-subtitle font-semibold">Aciertos de las categorías propuestas</span>
+            <span className="text-small text-text-muted">Categorías que se aprobaron sin corregir</span>
+          </summary>
+          <div className="border-t border-border p-4">
+  <TablaAciertos filas={aciertos} clientes={new Map([[cliente.id, cliente.razonSocial]])} />
+          </div>
+        </details>
+      )}
+
       <Tarjeta
         id="exportar"
         className="scroll-mt-6"
         titulo="Exportar el resumen"
-        descripcion="Descarga el resumen de este periodo. Cada exportación queda registrada en la bitácora."
+        descripcion="Descarga del resumen de este periodo. Cada exportación queda registrada en la bitácora."
       >
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-0">
           {/* D2: libro de Excel con hojas Resumen y Detalle, con formato. */}
@@ -549,6 +579,8 @@ export default async function ResumenPage({
       {/* D4: cerrar el periodo (solo administrador y contador, y sin facturas por revisar), paso por paso. */}
       {puedeEditar && (
         <CerrarPeriodo
+          satPendientes={satPendientes}
+          horasSat={horasSat}
           clienteId={cliente.id}
           cliente={cliente.razonSocial}
           mesAnio={periodo.mesAnio}
@@ -571,7 +603,7 @@ export default async function ResumenPage({
       )}
       {!puedeEditar && abierto && (
         <Aviso tono="info" titulo="Solo consulta">
-          <p className="m-0">Puedes ver y exportar el resumen. Cerrar el periodo lo hacen el administrador o el contador.</p>
+          <p className="m-0">El resumen puede consultarse y exportarse. El cierre corresponde al administrador o al contador.</p>
         </Aviso>
       )}
 

@@ -41,7 +41,7 @@ async function actualizar() {
     if (!session) return publicar(SIN_DATOS);
     const [perfil, conteo] = await Promise.all([
       supabase.from("usuario").select("nombre, rol, despacho(nombre)").eq("id", session.user.id).maybeSingle(),
-      // El mismo criterio que la bandeja de revisión sin filtros: facturas en estado «por revisar».
+      // El mismo criterio que la bandeja de revisión sin filtros: facturas en estado "por revisar".
       supabase.from("factura").select("id", { count: "exact", head: true }).eq("estado_revision", "por_revisar"),
     ]);
     const despacho = perfil.data?.despacho as unknown as { nombre: string } | null;

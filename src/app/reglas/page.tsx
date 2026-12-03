@@ -20,7 +20,7 @@ export default async function ReglasPage() {
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
         titulo="Reglas por emisor"
-        descripcion="Para un proveedor (o cliente) cuyas facturas siempre caen en la misma categoría: escribe su RFC una vez y sus facturas se clasifican solas."
+        descripcion="Para un proveedor o cliente cuyas facturas pertenecen siempre a la misma categoría: al registrar su RFC una vez, sus facturas se clasifican automáticamente."
       />
 
       <Aviso tono="info" titulo="Cómo se aplica una regla">
@@ -50,12 +50,12 @@ export default async function ReglasPage() {
             titulo="Aún no hay reglas"
             descripcion={
               puedeEditar
-                ? "Agrega una arriba para el proveedor que siempre cae en la misma categoría, por ejemplo la compañía de luz o de teléfono."
-                : "Cuando el administrador o el contador agreguen reglas, aparecerán aquí."
+                ? "Puede agregarse una en la parte superior para un proveedor habitual, por ejemplo la compañía de luz o de teléfono."
+                : "Las reglas que agreguen el administrador o el contador aparecerán aquí."
             }
           />
         ) : (
-          <Tabla etiqueta="Reglas por emisor" minAncho={520}>
+          <Tabla etiqueta="Reglas por emisor" minAncho={320}>
             <thead>
               <tr>
                 <Th>RFC del emisor</Th>

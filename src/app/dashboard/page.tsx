@@ -4,6 +4,7 @@ import { IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoFlechaDerecha } from
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
+import { FechaHora } from "@/components/FechaHora";
 import { Insignia } from "@/components/ui/Insignia";
 import { EncabezadoPagina, EstadoVacio } from "@/components/ui/Pagina";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
@@ -19,7 +20,7 @@ import type { Cliente } from "@/lib/types";
 
 export const metadata = { title: `Tablero · ${NOMBRE_APP}` };
 
-// Mes en curso en hora del centro de México, por ejemplo «diciembre 2026».
+// Mes en curso en hora del centro de México, por ejemplo "diciembre 2026".
 const mesEnCurso = () =>
   new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "America/Mexico_City" })
     .format(new Date())
@@ -53,7 +54,10 @@ const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}
 
 const sinAcentos = (texto: string) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-type Tarea = { clave: string; texto: string; detalle: string; href: string; etiqueta: string };
+type Tarea = { clave: string; urgencia: "error" | "aviso" | "info"; texto: string; detalle: string; href: string; etiqueta: string };
+
+// Color del número de cada tarea según su urgencia (el texto en blanco cumple el contraste en los tres).
+const NUMERO_TAREA: Record<Tarea["urgencia"], string> = { error: "bg-danger", aviso: "bg-warn", info: "bg-info" };
 
 // Destino de un pendiente: si es de un solo cliente, su ficha; si son varios, la tabla de clientes de esta página.
 const destino = (clientes: Cliente[], campo: "sinLeer" | "conError" | "faltantes", ruta: (c: Cliente) => string) => {
@@ -84,15 +88,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const aConError = destino(clientes, "conError", (c) => `/clientes/${c.id}?estado=error#archivos`);
   const aFaltantes = destino(clientes, "faltantes", (c) => `/clientes/${c.id}/faltantes`);
   const donde = (d: { unico?: Cliente; cuantos: number }) =>
-    d.unico ? `De ${d.unico.razonSocial}.` : `De ${cuantos(d.cuantos, "cliente", "clientes")}: están marcados en la tabla de abajo.`;
+    d.unico ? `De ${d.unico.razonSocial}.` : `De ${cuantos(d.cuantos, "cliente", "clientes")}, señalados en la tabla inferior.`;
 
   // Qué hacer hoy, en el orden del proceso: primero lo que no se pudo recibir o leer, luego revisar, luego pedir lo que falta.
   const tareas: Tarea[] = [];
   if (total.conError > 0) {
     tareas.push({
       clave: "error",
-      texto: `Resuelve ${cuantos(total.conError, "archivo con error", "archivos con error")}`,
-      detalle: `No se pudieron leer. ${donde(aConError)} Junto a cada archivo está el motivo.`,
+      urgencia: "error",
+      texto: `Resolver ${cuantos(total.conError, "archivo con error", "archivos con error")}`,
+      detalle: `No se pudieron leer. ${donde(aConError)} Cada archivo indica el motivo.`,
       href: aConError.href,
       etiqueta: aConError.unico ? "Ver los archivos con error" : "Ver en qué clientes",
     });
@@ -100,8 +105,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.sinCliente > 0) {
     tareas.push({
       clave: "sin-cliente",
-      texto: `Ubica ${cuantos(total.sinCliente, "factura sin cliente", "facturas sin cliente")}`,
-      detalle: "Su RFC no coincide con ningún cliente dado de alta. Revisa el motivo en la bandeja de entrada.",
+      urgencia: "aviso",
+      texto: `Asignar ${cuantos(total.sinCliente, "factura sin cliente", "facturas sin cliente")}`,
+      detalle: "Su RFC no coincide con ningún cliente dado de alta. El motivo se indica en la bandeja de entrada.",
       href: "/entrada",
       etiqueta: "Ir a la bandeja de entrada",
     });
@@ -109,8 +115,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.porRevisar > 0) {
     tareas.push({
       clave: "revisar",
-      texto: `Revisa ${cuantos(total.porRevisar, "factura pendiente", "facturas pendientes")}`,
-      detalle: "Ya se leyeron y esperan tu aprobación. Nada entra al resumen sin aprobarse.",
+      urgencia: "aviso",
+      texto: `Revisar ${cuantos(total.porRevisar, "factura pendiente", "facturas pendientes")}`,
+      detalle: "Ya se leyeron y esperan aprobación. Ninguna entra al resumen sin aprobarse.",
       href: "/bandeja",
       etiqueta: "Ir a la bandeja de revisión",
     });
@@ -118,8 +125,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.sinLeer > 0) {
     tareas.push({
       clave: "sin-leer",
-      texto: `Da seguimiento a ${cuantos(total.sinLeer, "archivo sin leer", "archivos sin leer")}`,
-      detalle: `Están recibidos o en lectura. ${donde(aSinLeer)} Si alguno se quedó atorado, usa «Reintentar» en su fila.`,
+      urgencia: "info",
+      texto: `Dar seguimiento a ${cuantos(total.sinLeer, "archivo sin leer", "archivos sin leer")}`,
+      detalle: `Están recibidos o en lectura. ${donde(aSinLeer)} Si alguno no avanza, puede usarse "Reintentar" en su fila.`,
       href: aSinLeer.href,
       etiqueta: aSinLeer.unico ? "Ver sus archivos" : "Ver en qué clientes",
     });
@@ -127,8 +135,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (total.faltantes > 0) {
     tareas.push({
       clave: "faltantes",
-      texto: `Pide ${cuantos(total.faltantes, "documento faltante", "documentos faltantes")}`,
-      detalle: `${donde(aFaltantes)} En la lista de faltantes de cada cliente está el aviso listo para mandárselo.`,
+      urgencia: "info",
+      texto: `Solicitar ${cuantos(total.faltantes, "documento faltante", "documentos faltantes")}`,
+      detalle: `${donde(aFaltantes)} La lista de faltantes de cada cliente incluye el aviso listo para enviarse.`,
       href: aFaltantes.href,
       etiqueta: aFaltantes.unico ? "Ver sus faltantes" : "Ver en qué clientes",
     });
@@ -146,7 +155,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Sin despacho"} · Mes en curso: ${mesEnCurso()}`}
         titulo={perfil?.nombre ? `${saludo()}, ${perfil.nombre.split(/\s+/)[0]}` : "Tablero"}
-        descripcion="Tu tablero: mira cuánto trabajo hay pendiente con las facturas de tus clientes y por dónde empezar hoy."
+        descripcion="Resumen del trabajo pendiente con las facturas de los clientes y orden sugerido para atenderlo."
+        acciones={<FechaHora inicial={new Date().toISOString()} />}
       />
 
       {fallos.length > 0 && (
@@ -158,27 +168,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {/* La historia del día, en el orden del trabajo: qué hacer → recibir → revisar → vigilar → clientes. */}
       {tareas.length > 0 ? (
-        <Tarjeta titulo="Qué hacer hoy" descripcion="En el orden en que conviene hacerlo." relleno={false}>
-          <ol className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
+        <section aria-labelledby="titulo-hoy" className="overflow-hidden rounded-card border-2 border-accent bg-accent-tint shadow-pop">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-accent px-5 py-3.5 text-white">
+            <h2 id="titulo-hoy" className="m-0 text-title font-bold">Qué hacer hoy</h2>
+            <p className="m-0 text-sm">Orden sugerido: lo primero es lo más urgente.</p>
+          </div>
+          <ol className="m-0 flex list-none flex-col divide-y divide-border p-0">
             {tareas.map((t, i) => (
-              <li key={t.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+              <li key={t.clave} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 ${i === 0 ? "bg-surface py-5" : ""}`}>
                 <span
                   aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-small font-semibold text-text-muted"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-body font-bold text-white ${NUMERO_TAREA[t.urgencia]}`}
                 >
                   {i + 1}
                 </span>
-                <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
-                  <span className="text-body font-semibold">{t.texto}</span>
+                <div className="flex min-w-[200px] flex-1 flex-col items-start gap-0.5">
+                  {i === 0 && <Insignia tono={t.urgencia}>Prioridad 1</Insignia>}
+                  <span className={`font-semibold ${i === 0 ? "text-subtitle" : "text-body"}`}>{t.texto}</span>
                   <span className="text-sm text-text-muted">{t.detalle}</span>
                 </div>
-                <BotonEnlace href={t.href} variante="secundario" tamano="sm" iconoFinal={<IconoFlechaDerecha size={16} />}>
+                <BotonEnlace href={t.href} variante={i === 0 ? "primario" : "secundario"} tamano="sm" iconoFinal={<IconoFlechaDerecha size={16} />}>
                   {t.etiqueta}
                 </BotonEnlace>
               </li>
             ))}
           </ol>
-        </Tarjeta>
+        </section>
       ) : (
         clientes.length > 0 && (
           <Tarjeta titulo="Qué hacer hoy">
@@ -187,14 +202,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               tono="exito"
               icono={<IconoCheckCirculo size={22} />}
               titulo="Todo está al día"
-              descripcion="No hay pendientes con las facturas de tus clientes. Cuando lleguen nuevas aparecerán aquí."
+              descripcion="No hay pendientes con las facturas de los clientes. Las nuevas aparecerán aquí."
               accion={<BotonEnlace href="/resumen" variante="secundario">Ir al resumen del periodo</BotonEnlace>}
             />
           </Tarjeta>
         )
       )}
 
-      <EtapaTablero numero="1" titulo="Recibir" descripcion="Lo que llega de tus clientes y si se pudo leer.">
+      <EtapaTablero numero="1" titulo="Recibir" descripcion="Archivos recibidos de los clientes y resultado de su lectura.">
         <TarjetaCifra
           etiqueta="Archivos sin leer"
           valor={total.sinLeer}
@@ -206,7 +221,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           etiqueta="Con error"
           valor={total.conError}
           tono={total.conError > 0 ? "error" : "neutro"}
-          nota={total.conError > 0 ? "Revisa el motivo en cada cliente" : "Todo se pudo leer"}
+          nota={total.conError > 0 ? "El motivo está en cada cliente" : "Todo se pudo leer"}
           href={total.conError > 0 ? aConError.href : undefined}
         />
         <TarjetaCifra
@@ -218,12 +233,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
       </EtapaTablero>
 
-      <EtapaTablero numero="2" titulo="Revisar" descripcion="Lo que espera tu decisión, lo que falta pedir y lo que conviene mirar con más cuidado.">
+      <EtapaTablero numero="2" titulo="Revisar" descripcion="Facturas por decidir, documentos por solicitar y casos que requieren atención.">
         <TarjetaCifra
           etiqueta="Por revisar o confirmar"
           valor={total.porRevisar}
           tono={total.porRevisar > 0 ? "aviso" : "neutro"}
-          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas pendientes"}
+          nota={total.porRevisar > 0 ? "Esperan aprobación" : "No hay facturas pendientes"}
           href="/bandeja"
         />
         {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
@@ -273,7 +288,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <Tarjeta
         id="clientes"
         titulo="Pendientes por cliente"
-        descripcion="Abre un cliente para ver sus archivos. El número de faltantes lleva a la lista para avisarle."
+        descripcion="Cada cliente da acceso a sus archivos. El número de faltantes lleva a la lista para solicitarlos."
         relleno={false}
       >
         {clientes.length === 0 ? (
@@ -282,8 +297,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             titulo="Aún no hay clientes"
             descripcion={
               puedeCrear
-                ? "Da de alta al primer cliente para empezar a recibir sus facturas."
-                : "Cuando el administrador o el contador den de alta clientes y te los asignen, aparecerán aquí."
+                ? "El alta del primer cliente permite comenzar a recibir sus facturas."
+                : "Los clientes aparecerán aquí cuando el administrador o el contador los den de alta y los asignen."
             }
             accion={puedeCrear ? <BotonEnlace href="/clientes">Agregar el primer cliente</BotonEnlace> : undefined}
           />
@@ -312,8 +327,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <EstadoVacio
                 compacto
                 icono={<IconoBuscar size={22} />}
-                titulo={`Ningún cliente coincide con «${busqueda}»`}
-                descripcion="Revisa que el nombre o el RFC estén bien escritos."
+                titulo={`Ningún cliente coincide con "${busqueda}"`}
+                descripcion="Conviene verificar la escritura del nombre o del RFC."
                 accion={
                   <BotonEnlace href="/dashboard#clientes" variante="secundario">
                     Quitar búsqueda

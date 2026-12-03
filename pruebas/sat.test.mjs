@@ -119,7 +119,7 @@ test("F1: si el SAT falla dos veces y contesta a la tercera, se usa esa respuest
   } finally { await sat.cerrar(); }
 });
 
-test("F1: no reintenta cuando el SAT sí contestó: «no encontrada» o un código propio sin estado", async () => {
+test("F1: no reintenta cuando el SAT sí contestó: \"no encontrada\" o un código propio sin estado", async () => {
   const noEncontrado = await satSimulado(() => ({ texto: respuesta("No Encontrado") }));
   const invalida = await satSimulado(() => ({
     texto: `<s:Envelope><s:Body><ConsultaResult xmlns:a="http://x"><a:CodigoEstatus>N - 601: La expresión impresa proporcionada no es válida.</a:CodigoEstatus><a:Estado/></ConsultaResult></s:Body></s:Envelope>`,

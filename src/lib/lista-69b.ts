@@ -138,7 +138,7 @@ export function avisoLista69b(c: Coincidencia69b): { titulo: string; texto: stri
   const situacion = sinAcentos(c.situacion);
   const lista = `lista 69-B del SAT con corte al ${fechaLarga(c.fechaLista)}`;
   const aclarado = situacion.includes("desvirtuado") || situacion.includes("sentencia");
-  const base = `El emisor (${c.rfc}) aparece en la ${lista}, con situación «${c.situacion}».`;
+  const base = `El emisor (${c.rfc}) aparece en la ${lista}, con situación "${c.situacion}".`;
   let sugerencia: string;
   if (aclarado) {
     sugerencia = "Según esa lista, el contribuyente aclaró su situación; se muestra solo como referencia.";

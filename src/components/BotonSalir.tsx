@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { olvidarDatosMenu } from "./datos-menu";
 import { IconoSalir } from "./Iconos";
+import { clasesBoton } from "./ui/Boton";
 import { supabase } from "@/lib/supabase";
 
 export function BotonSalir() {
@@ -24,7 +25,7 @@ export function BotonSalir() {
       type="button"
       onClick={salir}
       disabled={saliendo}
-      className="flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-left text-body text-text-soft enabled:hover:bg-surface-hover disabled:opacity-60"
+      className={clasesBoton({ variante: "neutro", tamano: "nav", completo: true, inicio: true })}
     >
       <IconoSalir size={18} />
       {saliendo ? "Saliendo…" : "Cerrar sesión"}

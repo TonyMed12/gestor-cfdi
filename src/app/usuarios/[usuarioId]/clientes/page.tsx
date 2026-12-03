@@ -26,11 +26,11 @@ export default async function ClientesDeUsuarioPage({ params }: { params: Promis
       <EncabezadoPagina
         migas={[{ etiqueta: "Usuarios", href: "/usuarios" }, { etiqueta: usuario.nombre }, { etiqueta: "Clientes asignados" }]}
         titulo={`Clientes de ${usuario.nombre}`}
-        descripcion="Marca los clientes que atiende y guarda. Solo verá esos clientes y sus facturas, archivos, periodos y resúmenes."
+        descripcion="Selección de los clientes que atiende esta persona. Solo tendrá acceso a ellos y a sus facturas, archivos, periodos y resúmenes."
       >
         <Insignia tono="neutro" icono={false}>{usuario.rol === "contador" ? "Contador" : "Auxiliar"}</Insignia>
         <span>
-          Lo que es de todo el despacho (categorías, claves, reglas por emisor y la bandeja «sin cliente») lo sigue viendo.
+          Lo que es de todo el despacho (categorías, claves, reglas por emisor y la bandeja &quot;sin cliente&quot;) lo sigue viendo.
         </span>
       </EncabezadoPagina>
       <AsignarClientesForm usuarioId={usuarioId} clientes={clientes} asignados={asignados} />

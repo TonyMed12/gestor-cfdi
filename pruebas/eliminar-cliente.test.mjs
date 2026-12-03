@@ -147,7 +147,7 @@ test("D5: la eliminación exige administrador, RFC, exportación previa y, con r
   // Lo que ya estaba en la bitácora sobre sus facturas.
   await como(D.contador, "authenticated", () =>
     db.exec(`insert into public.bitacora (factura_id, accion, detalle) values ('${aprobada}', 'aprobo', '{"conceptos_corregidos": 0}')`));
-  // Tablas nuevas de otras tareas, ligadas a la factura y al cliente sin «on delete cascade».
+  // Tablas nuevas de otras tareas, ligadas a la factura y al cliente sin "on delete cascade".
   await db.exec(`
     create table public.prueba_pago (id serial primary key, factura_id uuid not null references public.factura (id), monto numeric);
     create table public.prueba_pago_detalle (id serial primary key, pago_id integer not null references public.prueba_pago (id));

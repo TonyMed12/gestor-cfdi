@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Las acciones que guarda la bitácora (enum accion_bitacora de la base).
-// «rechazar» se registra como "corrigio" con detalle.decision = "rechazada" (src/app/revision/[facturaId]/acciones.ts).
+// "rechazar" se registra como "corrigio" con detalle.decision = "rechazada" (src/app/revision/[facturaId]/acciones.ts).
 // "elimino_cliente" es de D5 (supabase/39-eliminar-datos-y-retencion.sql): la escribe la base al eliminar.
 export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerro_periodo" | "elimino_cliente"
   | "aviso_cliente" | "configuro" // I2 e I3/F3 (supabase/38-aviso-al-cliente.sql)
@@ -10,7 +10,8 @@ export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerr
   | "confirmo_automaticamente" // T5 (supabase/46-confirmacion-automatica.sql)
   | "edito_cliente" // T8 (supabase/47-contacto-del-cliente.sql)
   | "reconsulto_sat" | "reintento_lectura" | "genero_enlace" // T15 (supabase/48-bitacora-mas-acciones.sql)
-  | "cambio_categoria" | "cambio_clave" | "cambio_regla" | "creo_usuario";
+  | "cambio_categoria" | "cambio_clave" | "cambio_regla" | "creo_usuario"
+  | "quito_app_codigos" | "cambio_dos_pasos"; // O-06 (supabase/53-bitacora-dos-pasos.sql)
 
 // Lo mínimo del cliente de Supabase que usa la bitácora: así se prueba contra una base de prueba (M6).
 type ClienteBitacora = Pick<SupabaseClient, "from">;

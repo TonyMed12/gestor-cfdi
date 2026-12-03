@@ -7,7 +7,7 @@ import { NOMBRE_APP } from "@/lib/config";
 import { LoginForm } from "./LoginForm";
 import { MascotaFactura } from "./MascotaFactura";
 
-// Lado derecho del inicio de sesión. Es del navegador porque la mascota reacciona a «Mostrar la contraseña».
+// Lado derecho del inicio de sesión. Es del navegador porque la mascota reacciona a "Mostrar la contraseña".
 export function PanelLogin() {
   const [verContrasena, setVerContrasena] = useState(false);
   return (

@@ -47,7 +47,7 @@ export const categoriaDeIngresoDeClave = (clave: string): string => {
 // Elige la categoría de un concepto, en este orden:
 // 1) clave asignada a mano · 2) regla por emisor · 3) regla base · 4) sugerencia por la clave · 5) sin clasificar.
 // En cada paso solo cuenta una categoría del lado correcto (ingreso en emitidas, gasto en recibidas).
-// En emitidas, la sugerencia por la clave es «Servicios prestados» o «Ventas de bienes».
+// En emitidas, la sugerencia por la clave es "Servicios prestados" o "Ventas de bienes".
 export function elegirCategoria(p: {
   clave: string;
   relacion: "emitida" | "recibida";

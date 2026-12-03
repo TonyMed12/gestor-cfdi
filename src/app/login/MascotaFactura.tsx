@@ -1,5 +1,5 @@
 // Una factura con cara que acompaña al formulario. Parpadea, y cuando se muestra la contraseña se tapa los ojos
-// con las manos para «no mirarla». Es decorativa (aria-hidden): el botón de mostrar sigue siendo el control real.
+// con las manos para "no mirarla". Es decorativa (aria-hidden): el botón de mostrar sigue siendo el control real.
 // Las animaciones están en globals.css (clases mascota-*).
 export function MascotaFactura({ tapandoOjos }: { tapandoOjos: boolean }) {
   const mano = (x: number, y: number, dx: number, dy: number) => (

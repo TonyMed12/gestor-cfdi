@@ -106,7 +106,7 @@ export default async function PeriodoClientePage({
       {puedeEditar && abierto && (
         <Tarjeta
           titulo="Consulta al SAT"
-          descripcion="Antes de cerrar el periodo, vuelve a consultar al SAT sus facturas para detectar cancelaciones. Las canceladas salen del resumen con su motivo."
+          descripcion="Antes del cierre deben consultarse las facturas ante el SAT. Las canceladas salen del resumen con su motivo."
           acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué es el estado ante el SAT?" alinear="derecha" />}
         >
           <ReconsultarPeriodo clienteId={cliente.id} mesAnio={periodo.mesAnio} />

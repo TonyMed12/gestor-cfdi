@@ -34,7 +34,7 @@ export async function guardarDatosDeXml(
   xml: string,
 ): Promise<{ tipoCambio: boolean; documentos: number; error?: string }> {
   const resultado: { tipoCambio: boolean; documentos: number; error?: string } = { tipoCambio: false, documentos: 0 };
-  // En pesos el tipo de cambio es 1 y no se guarda; XXX («sin moneda», complementos de pago) no se convierte.
+  // En pesos el tipo de cambio es 1 y no se guarda; XXX ("sin moneda", complementos de pago) no se convierte.
   if (factura.tipo_cambio && factura.moneda !== "MXN" && factura.moneda !== "XXX") {
     const { data, error } = await db
       .from("factura").update({ tipo_cambio: factura.tipo_cambio, tipo_cambio_origen: "xml" })
@@ -142,7 +142,7 @@ export async function idsPpdSinComplemento(facturaIds: string[]): Promise<Set<st
 }
 
 // Para la revisión de una factura: si espera complemento de pago (PPD de ingreso, vigente), lo que ya tiene pagado.
-// Devuelve undefined si la factura no lleva complemento. parcialidades = 0 significa «PPD sin complemento de pago».
+// Devuelve undefined si la factura no lleva complemento. parcialidades = 0 significa "PPD sin complemento de pago".
 export async function getPagosParaRevision(f: Factura): Promise<Factura["pagos"]> {
   if (!esperaComplemento(f)) return undefined;
   const { pagos, parcialidades, pagado, saldoInsoluto } = await getPagosDeFactura(f.clienteId, f.uuidFiscal);

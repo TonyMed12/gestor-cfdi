@@ -8,7 +8,7 @@ import { nombrePdf, pdfResumen } from "@/lib/pdf-resumen";
 
 // Descarga del resumen de un periodo (RF-42): /resumen/exportar?cliente=<id>&periodo=AAAA-MM[&formato=xlsx].
 // - CSV (D1, por omisión): una tabla con una fila por factura, para importar a otros programas.
-// - Excel (D2, formato=xlsx): hojas «Resumen» y «Detalle» con formato.
+// - Excel (D2, formato=xlsx): hojas "Resumen" y "Detalle" con formato.
 // - PDF (D3, formato=pdf): el resumen con encabezado del cliente y del periodo, en una o dos hojas carta.
 // Sin sesión, el proxy lleva a /login; con sesión, RLS limita los datos a tu despacho, igual que en la pantalla.
 export async function GET(request: Request) {

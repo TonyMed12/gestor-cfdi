@@ -5,7 +5,7 @@ import { Aviso } from "./Aviso";
 import { Boton } from "./Boton";
 
 // Diálogo de confirmación. Sustituye a window.confirm: dice qué va a pasar con las palabras de la acción
-// («Sí, borrar la regla»), no con «Aceptar». Usa <dialog> nativo: atrapa el foco, se cierra con Esc y
+// ("Sí, borrar la regla"), no con "Aceptar". Usa <dialog> nativo: atrapa el foco, se cierra con Esc y
 // devuelve el foco al botón que lo abrió.
 export function DialogoConfirmacion({
   abierto,
@@ -20,9 +20,9 @@ export function DialogoConfirmacion({
   alCancelar,
 }: {
   abierto: boolean;
-  titulo: string; // la pregunta: «¿Borrar la regla de AAA010101AAA?»
+  titulo: string; // la pregunta: "¿Borrar la regla de AAA010101AAA?"
   children?: ReactNode; // consecuencias, en una o dos frases o una lista corta
-  textoConfirmar: string; // la acción: «Sí, borrar la regla»
+  textoConfirmar: string; // la acción: "Sí, borrar la regla"
   textoCancelar?: string;
   peligro?: boolean; // true: la acción borra o no se puede deshacer (botón rojo)
   cargando?: boolean;

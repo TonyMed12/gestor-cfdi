@@ -49,7 +49,7 @@ export function TablaClaves({
     if (r.error) return setResultado({ error: r.error });
     const nombre = categorias.find((k) => k.id === categoriaLote)?.nombre ?? "";
     setResultado({
-      ok: `Se asignó «${nombre}» a ${r.asignadas === 1 ? "1 clave" : `${r.asignadas} claves`}. Las facturas pendientes con esas claves ya se actualizaron.`,
+      ok: `Se asignó "${nombre}" a ${r.asignadas === 1 ? "1 clave" : `${r.asignadas} claves`}. Las facturas pendientes con esas claves ya se actualizaron.`,
     });
     setSeleccion(new Set());
     setCategoriaLote("");
@@ -62,7 +62,7 @@ export function TablaClaves({
         <EstadoVacio
           icono={<IconoClave size={22} />}
           titulo="Aún no hay claves"
-          descripcion="Las claves aparecen aquí cuando se leen facturas con conceptos. Sube los XML de un cliente para empezar."
+          descripcion="Las claves aparecen cuando se leen facturas con conceptos. Se comienza al cargar los XML de un cliente."
           accion={<BotonEnlace href="/entrada">Subir facturas</BotonEnlace>}
         />
       </section>

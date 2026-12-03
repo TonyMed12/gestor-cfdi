@@ -138,7 +138,7 @@ export function evaluarCampos(lectura: LecturaFactura, origen: "texto" | "ocr", 
   return campos;
 }
 
-// Campos que conviene revisar, en palabras: «UUID, total».
+// Campos que conviene revisar, en palabras: "UUID, total".
 export const ETIQUETA_CAMPO: Record<CampoLectura, string> = {
   uuid_fiscal: "UUID", rfc_emisor: "RFC del emisor", rfc_receptor: "RFC del receptor",
   nombre_emisor: "nombre del emisor", nombre_receptor: "nombre del receptor",

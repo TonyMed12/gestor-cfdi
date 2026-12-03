@@ -1,3 +1,4 @@
+import { esCancelada, estadoVisibleDeArchivo } from "@/lib/cancelada";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -46,7 +47,7 @@ const TIPO_RELACION: Record<string, string> = {
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-// Los datos que no se pudieron leer de un PDF o una imagen llegan como «PENDIENTE: motivo».
+// Los datos que no se pudieron leer de un PDF o una imagen llegan como "PENDIENTE: motivo".
 const esPendiente = (valor: unknown): valor is string => typeof valor === "string" && valor.startsWith("PENDIENTE");
 
 function dinero(valor: string | null, moneda: string | null) {
@@ -60,8 +61,8 @@ function dinero(valor: string | null, moneda: string | null) {
   }
 }
 
-// Fecha como viene en el CFDI («2026-10-15T12:00:00», hora local) → «15 oct 2026, 12:00». Sin Date, para que la
-// zona horaria no la mueva. Lo que no sea una fecha (por ejemplo, «PENDIENTE: …») se devuelve igual.
+// Fecha como viene en el CFDI ("2026-10-15T12:00:00", hora local) → "15 oct 2026, 12:00". Sin Date, para que la
+// zona horaria no la mueva. Lo que no sea una fecha (por ejemplo, "PENDIENTE: …") se devuelve igual.
 function fechaCfdi(valor: string | null) {
   if (!valor) return "—";
   const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(valor);
@@ -84,7 +85,7 @@ function Dato({
 }: {
   etiqueta: string;
   valor: ReactNode;
-  ayuda?: ReactNode; // «¿Qué es esto?» junto a la etiqueta
+  ayuda?: ReactNode; // "¿Qué es esto?" junto a la etiqueta
   mono?: boolean;
   fuerte?: boolean;
 }) {
@@ -141,7 +142,7 @@ export default async function DetalleArchivoPage({
   const [historial, relaciones, factura, correcciones, lectura] = await Promise.all([
     getHistorialArchivo(archivoId),
     getRelacionesArchivo(archivoId),
-    // La factura de este archivo tal como está guardada: su estado decide el «Siguiente paso» (solo lectura).
+    // La factura de este archivo tal como está guardada: su estado decide el "Siguiente paso" (solo lectura).
     getFacturaParaCorregir(archivoId),
     esPdf ? getCorreccionesArchivo(archivoId) : [],
     // La misma lectura que usó el resumen de arriba (una sola vez por solicitud).
@@ -187,11 +188,11 @@ export default async function DetalleArchivoPage({
       contenido: (
         <>
           <span className="text-sm font-semibold">
-            Corrección de «{CAMPOS_CORREGIBLES[c.campo as CampoCorregible]?.etiqueta ?? c.campo}»
+            Corrección de &quot;{CAMPOS_CORREGIBLES[c.campo as CampoCorregible]?.etiqueta ?? c.campo}&quot;
           </span>
           <span className="text-sm break-all">
-            De <span className="text-text-muted">«{c.anterior === null ? "sin dato" : valorParaEditar(c.campo, c.anterior)}»</span> a{" "}
-            <span className="font-semibold">«{c.nuevo === null ? "sin dato" : valorParaEditar(c.campo, c.nuevo)}»</span>
+            De <span className="text-text-muted">&quot;{c.anterior === null ? "sin dato" : valorParaEditar(c.campo, c.anterior)}&quot;</span> a{" "}
+            <span className="font-semibold">&quot;{c.nuevo === null ? "sin dato" : valorParaEditar(c.campo, c.nuevo)}&quot;</span>
           </span>
           <span className="text-small text-text-muted">Por {c.por}</span>
         </>
@@ -223,9 +224,9 @@ export default async function DetalleArchivoPage({
     paso = esPdf && archivo.estado === "recibido"
       ? {
           texto: "Lee el documento",
-          detalle: "Este documento todavía no se ha leído como factura. Usa «Leer el documento» en esta página.",
+          detalle: "Este documento todavía no se ha leído como factura. Usa \"Leer el documento\" en esta página.",
           href: "#datos-leidos",
-          etiqueta: "Ir a «Leer el documento»",
+          etiqueta: "Ir a \"Leer el documento\"",
         }
       : {
           texto: esPdf ? "Sube el XML de esta factura o un documento más claro" : "Sube de nuevo el XML de esta factura",
@@ -237,13 +238,13 @@ export default async function DetalleArchivoPage({
     paso = puedeDecidir && conLectura
       ? {
           texto: "Compara los datos con el original y confirma la lectura",
-          detalle: "Mientras esté «Por confirmar», la factura no entra a ningún resumen.",
+          detalle: "Mientras esté \"Por confirmar\", la factura no entra a ningún resumen.",
           href: "#lectura",
           etiqueta: "Ir a la lectura",
         }
       : {
           texto: "Pide al administrador o al contador que confirme la lectura",
-          detalle: "Mientras esté «Por confirmar», la factura no entra a ningún resumen.",
+          detalle: "Mientras esté \"Por confirmar\", la factura no entra a ningún resumen.",
           href: fichaCliente,
           etiqueta: "Volver al cliente",
         };
@@ -297,7 +298,7 @@ export default async function DetalleArchivoPage({
       >
         <span className="inline-flex items-center gap-1.5">
           Archivo
-          <InsigniaEstado tipo="archivo" estado={archivo.estado} />
+          <InsigniaEstado tipo="archivo" estado={estadoVisibleDeArchivo(archivo.estado, archivo.motivo_error)} />
         </span>
         {factura && (
           <span className="inline-flex items-center gap-1.5">
@@ -320,7 +321,12 @@ export default async function DetalleArchivoPage({
 
       {/* Lo que pide atención, de lo que más pesa a lo que menos. Si no hay nada, el bloque no ocupa lugar. */}
       <div className="flex flex-col gap-2.5 empty:hidden">
-        {archivo.estado === "error" && archivo.motivo_error && (
+        {esCancelada(archivo.estado, archivo.motivo_error) && (
+          <Aviso tono="aviso" titulo="Factura cancelada ante el SAT">
+            El archivo se leyó correctamente. La factura no entra a los resúmenes y no requiere reintentar ni solicitarla de nuevo.
+          </Aviso>
+        )}
+        {archivo.estado === "error" && !esCancelada(archivo.estado, archivo.motivo_error) && archivo.motivo_error && (
           <Aviso
             tono="error"
             titulo="Este archivo quedó con error"
@@ -365,7 +371,7 @@ export default async function DetalleArchivoPage({
         {d && esPdf && (
           <Aviso tono="aviso" titulo={esImagen ? "Los datos se leyeron de una imagen" : "Los datos se leyeron de un PDF"}>
             <p className="m-0">
-              Lo marcado «Sin leer» no se pudo leer o no es claro. Compara los datos con el documento original y
+              Lo marcado &quot;Sin leer&quot; no se pudo leer o no es claro. Compara los datos con el documento original y
               confírmalos contra el XML cuando llegue.
             </p>
             {d.notas && d.notas.length > 0 && (
@@ -386,7 +392,7 @@ export default async function DetalleArchivoPage({
             titulo="El documento"
             descripcion={
               leida
-                ? "«Archivo original» es el archivo tal como llegó; «Factura leída» muestra los datos que se extrajeron de él."
+                ? "\"Archivo original\" es el archivo tal como llegó; \"Factura leída\" muestra los datos que se extrajeron de él."
                 : "El archivo tal como llegó."
             }
           >
@@ -453,7 +459,7 @@ export default async function DetalleArchivoPage({
                 titulo="Datos de la factura"
                 descripcion={
                   esPdf
-                    ? "Todo lo que se leyó del documento. Lo que no se pudo leer aparece como «Sin leer»."
+                    ? "Todo lo que se leyó del documento. Lo que no se pudo leer aparece como \"Sin leer\"."
                     : "Todo lo que trae el XML, con las claves del SAT en palabras."
                 }
               >
@@ -575,7 +581,7 @@ export default async function DetalleArchivoPage({
                 relleno={false}
               >
                 {d.conceptos.length === 0 ? (
-                  <EstadoVacio compacto titulo="No se leyeron conceptos" descripcion="Compara con el archivo original para ver qué se facturó." />
+                  <EstadoVacio compacto titulo="No se leyeron conceptos" descripcion="El archivo original muestra lo facturado." />
                 ) : (
                   <ul className="m-0 flex list-none flex-col p-0">
                     {d.conceptos.map((k, i) => (
@@ -617,7 +623,7 @@ export default async function DetalleArchivoPage({
           {sat && (
             <Tarjeta
               titulo="Estado ante el SAT"
-              descripcion="Lo que respondió el SAT la última vez que se le preguntó por esta factura."
+              descripcion="Última respuesta del SAT sobre esta factura."
               acciones={<AyudaTermino termino="estadoSat" etiqueta="¿Qué significa?" alinear="derecha" />}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -637,7 +643,7 @@ export default async function DetalleArchivoPage({
           {relaciones.length > 0 && (
             <Tarjeta
               titulo="CFDI relacionados"
-              descripcion="Los comprobantes que esta factura menciona: por ejemplo, la factura que corrige una nota de crédito."
+              descripcion="Comprobantes mencionados por esta factura, como la que corrige una nota de crédito."
               acciones={<AyudaTermino termino="notaCredito" etiqueta="¿Qué es una nota de crédito?" alinear="derecha" />}
               relleno={false}
             >
@@ -678,7 +684,7 @@ export default async function DetalleArchivoPage({
           {vinculos && vinculos.relacionadaPor.length > 0 && (
             <Tarjeta
               titulo="Facturas que relacionan a esta"
-              descripcion="Otros comprobantes del repositorio que mencionan a esta factura: sus notas de crédito, sustituciones o pagos."
+              descripcion="Comprobantes del repositorio que mencionan esta factura: notas de crédito, sustituciones o pagos."
               relleno={false}
             >
               <Tabla etiqueta="Facturas que relacionan a esta" minAncho={520}>

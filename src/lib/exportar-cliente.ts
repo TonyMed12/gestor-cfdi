@@ -145,7 +145,7 @@ const hoja = (nombre: string, encabezado: string[], cifras: string[], filas: Val
   ],
 });
 
-// Libro de un año: hoja «Facturas» y hoja «Conceptos», con filtros.
+// Libro de un año: hoja "Facturas" y hoja "Conceptos", con filtros.
 export function libroFacturas(facturas: FacturaExportada[]): Uint8Array {
   return libroXlsx([
     hoja("Facturas", ENCABEZADO_FACTURAS, CIFRAS_FACTURA, facturas.map(filaFactura),
@@ -226,7 +226,7 @@ export function leeme(r: ResumenExportacion): string {
     "",
     "Notas",
     "- Los importes están en la moneda de cada factura. Las fechas, en hora del centro de México.",
-    "- «Conservar hasta» es el último día de la retención de cinco años de cada factura.",
+    "- \"Conservar hasta\" es el último día de la retención de cinco años de cada factura.",
     "- Los CSV usan UTF-8 con BOM: Excel los abre con acentos.",
   ];
   if (r.archivosFaltantes.length) {

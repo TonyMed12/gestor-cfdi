@@ -1,4 +1,4 @@
-// Reglas para asignar un archivo «sin cliente» (T4, RN-03). Sin dependencias de Next, para probarlas solas
+// Reglas para asignar un archivo "sin cliente" (T4, RN-03). Sin dependencias de Next, para probarlas solas
 // (pruebas/entrada.test.mjs).
 
 // Devuelve por qué el documento no puede ir a ese cliente, o null si puede.

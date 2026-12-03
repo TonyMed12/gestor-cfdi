@@ -10,7 +10,12 @@ const COLUMNAS = "accion, detalle, ocurrido_en, usuario(nombre), factura(uuid_fi
 function consulta(db: SupabaseClient, f: FiltrosBitacora, opciones?: { count: "exact" }) {
   let c = db.from("bitacora").select(COLUMNAS, opciones);
   if (f.persona) c = c.eq("usuario_id", f.persona);
-  if (f.accion) c = c.eq("accion", f.accion);
+  // C-16: "corrigio" agrupa varias cosas en la base; cada opción del filtro devuelve solo lo que dice su nombre.
+  if (f.accion === "rechazo") c = c.eq("accion", "corrigio").eq("detalle->>decision", "rechazada");
+  else if (f.accion === "lectura") c = c.eq("accion", "corrigio").not("detalle->>lectura", "is", null);
+  else if (f.accion === "deducibilidad") c = c.eq("accion", "corrigio").is("detalle->>decision", null).is("detalle->>lectura", null).not("detalle->>deducible", "is", null);
+  else if (f.accion === "corrigio") c = c.eq("accion", "corrigio").is("detalle->>decision", null).is("detalle->>lectura", null).is("detalle->>deducible", null);
+  else if (f.accion) c = c.eq("accion", f.accion);
   if (f.desde) c = c.gte("ocurrido_en", inicioDelDia(f.desde));
   if (f.hasta) c = c.lte("ocurrido_en", finDelDia(f.hasta));
   return c.order("ocurrido_en", { ascending: false }).order("id", { ascending: false });

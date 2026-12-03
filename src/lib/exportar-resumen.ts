@@ -117,8 +117,8 @@ export function sumaIncluidas(filas: FilaDetalle[]): Aporte {
 }
 
 // Columnas del detalle, en el mismo orden en el CSV y en la hoja Detalle.
-// L7: «Total de la factura» va en su moneda; «Tipo de cambio» y «Total en pesos» dicen cómo se convirtió.
-// Las cifras del resumen (de «Importe» en adelante) están siempre en pesos.
+// L7: "Total de la factura" va en su moneda; "Tipo de cambio" y "Total en pesos" dicen cómo se convirtió.
+// Las cifras del resumen (de "Importe" en adelante) están siempre en pesos.
 export const ENCABEZADO_DETALLE = [
   "En el resumen", "Motivo", "Ingreso o gasto", "Tipo de comprobante", "Fecha de emisión", "Folio fiscal",
   "RFC emisor", "Emisor", "RFC receptor", "Receptor", "Moneda", "Tipo de cambio", "Total de la factura",
@@ -171,7 +171,7 @@ export function filasCsv(d: DatosExportacion): CeldaCsv[][] {
 const texto = (v: string, estilo?: CeldaXlsx["estilo"]): CeldaXlsx => ({ v, estilo });
 const pesos = (v: number, estilo: CeldaXlsx["estilo"] = "moneda"): CeldaXlsx => ({ v, estilo });
 
-// Hoja «Resumen»: encabezado del cliente y periodo, totales, resumen por categoría y facturas fuera por motivo.
+// Hoja "Resumen": encabezado del cliente y periodo, totales, resumen por categoría y facturas fuera por motivo.
 function hojaResumen(d: DatosExportacion): Hoja {
   const { resumen } = d;
   const t = resumen.totales;
@@ -200,7 +200,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
   ];
   if (resumen.convertidas > 0) {
     filas.push([texto(
-      `Incluye ${resumen.convertidas} factura(s) en otra moneda, convertidas a pesos con el tipo de cambio de su fecha. La moneda original y el tipo de cambio de cada una están en la hoja «Detalle».`,
+      `Incluye ${resumen.convertidas} factura(s) en otra moneda, convertidas a pesos con el tipo de cambio de su fecha. La moneda original y el tipo de cambio de cada una están en la hoja "Detalle".`,
       "tenue",
     )]);
   }
@@ -237,7 +237,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
   } else {
     filas.push([texto("Motivo", "encabezado"), texto("Facturas", "encabezadoDerecha")]);
     for (const g of grupos) filas.push([texto(g.motivo), { v: g.facturas.length, estilo: "entero" }]);
-    filas.push([texto("El detalle de cada factura está en la hoja «Detalle».", "tenue")]);
+    filas.push([texto("El detalle de cada factura está en la hoja \"Detalle\".", "tenue")]);
   }
 
   return {
@@ -249,7 +249,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
   };
 }
 
-// Hoja «Detalle»: una tabla con filtros, una fila por factura y el total de las incluidas con una fórmula SUMA.
+// Hoja "Detalle": una tabla con filtros, una fila por factura y el total de las incluidas con una fórmula SUMA.
 function hojaDetalle(d: DatosExportacion): Hoja {
   const detalle = filasDetalle(d.facturas);
   const suma = sumaIncluidas(detalle);

@@ -1,5 +1,6 @@
 "use client";
 
+import { etiquetaDeSubida } from "@/lib/estado-de-subida";
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconoCerrar, IconoFlechaDerecha, IconoGirando, IconoMas, IconoSubir } from "@/components/Iconos";
@@ -15,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 import { procesarDocumentoArchivo, procesarXml } from "./acciones";
 import { guardarArchivoDeCliente } from "./subida";
 
-type Resultado = { nombre: string; texto: string; bien: boolean };
+type Resultado = { nombre: string; texto: string; bien: boolean; tipo?: string };
 
 const PASOS = [
   { id: "elegir", titulo: "Elegir archivos" },
@@ -55,11 +56,11 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
     const nota = guardado.nota ?? "";
     if (clase.tipo === "xml") {
       const lectura = await procesarXml(id);
-      return { nombre, texto: lectura.texto + nota, bien: lectura.ok };
+      return { nombre, texto: lectura.texto + nota, bien: lectura.ok, tipo: clase.tipo };
     }
     if (clase.tipo === "pdf" || clase.tipo === "imagen") {
       const lectura = await procesarDocumentoArchivo(id);
-      return { nombre, texto: lectura.texto + nota, bien: lectura.ok };
+      return { nombre, texto: lectura.texto + nota, bien: lectura.ok, tipo: clase.tipo };
     }
     return { nombre, texto: "Guardado" + nota, bien: true };
   }
@@ -326,7 +327,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                     nombre={r.nombre}
                     detalle={r.bien ? r.texto : undefined}
                     aviso={r.bien ? undefined : r.texto}
-                    acciones={<Insignia tono={r.bien ? "exito" : "error"}>{r.bien ? "Recibido" : "No se recibió"}</Insignia>}
+                    acciones={<Insignia tono={etiquetaDeSubida(r.bien, r.texto, r.tipo).tono}>{etiquetaDeSubida(r.bien, r.texto, r.tipo).texto}</Insignia>}
                   />
                 </li>
               ))}

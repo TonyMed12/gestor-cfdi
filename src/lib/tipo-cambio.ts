@@ -40,7 +40,7 @@ export function aPesos(importe: number, moneda: string, tipoCambio: number | nul
   return factor === null ? null : Math.round(Math.round(importe * 100) * factor) / 100;
 }
 
-// ¿La factura necesita tipo de cambio y no lo tiene? XXX es «sin moneda» (complementos de pago): no se convierte.
+// ¿La factura necesita tipo de cambio y no lo tiene? XXX es "sin moneda" (complementos de pago): no se convierte.
 export const faltaTipoCambio = (moneda: string, tipoCambio: number | null | undefined): boolean =>
   moneda !== MONEDA_NACIONAL && moneda !== "XXX" && factorAPesos(moneda, tipoCambio) === null;
 

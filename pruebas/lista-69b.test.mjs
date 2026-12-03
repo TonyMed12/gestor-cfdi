@@ -82,7 +82,7 @@ test("el aviso es una revisión, no una acusación, y dice la situación y la fe
   const base = { rfc: "AAA010101AA1", nombre: "UNO SA DE CV", fechaLista: "2025-12-31" };
   for (const situacion of ["Presunto", "Definitivo", "Desvirtuado", "Sentencia Favorable"]) {
     const aviso = avisoLista69b({ ...base, situacion });
-    assert.ok(aviso.texto.includes(`«${situacion}»`), aviso.texto);
+    assert.ok(aviso.texto.includes(`"${situacion}"`), aviso.texto);
     assert.ok(aviso.texto.includes("31 de diciembre de 2025"), aviso.texto);
     assert.ok(aviso.texto.includes("AAA010101AA1"));
     // Nada de afirmar que el emisor o la factura son falsos.

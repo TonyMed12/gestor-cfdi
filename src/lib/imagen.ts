@@ -337,7 +337,7 @@ export function prepararImagen(original: Gris): Preparada {
 // Ruido (medirRuido) a partir del cual se suaviza la imagen.
 export const RUIDO_ALTO = 5;
 
-// «La imagen no alcanza para leerse: imagen borrosa y resolución baja.»
+// "La imagen no alcanza para leerse: imagen borrosa y resolución baja."
 export function avisoCalidad(calidad: Calidad): string | null {
   if (calidad.suficiente) return null;
   const m = calidad.motivos;

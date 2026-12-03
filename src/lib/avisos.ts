@@ -2,6 +2,7 @@
 // Sin dependencias, para probarlo solo (pruebas/avisos.test.mjs).
 // RN-08: el cliente no ve notas internas. El aviso solo usa Faltante.paraCliente y los textos de este archivo;
 // nunca el motivo interno del error ni la clasificación.
+import { esCancelada } from "./cancelada.ts";
 import type { Faltante } from "./faltantes";
 
 // Archivo del cliente, como está en public.archivo.
@@ -32,6 +33,8 @@ const dia = (fecha: string) => {
 export function ilegibleParaCliente(a: FilaArchivoAviso): Ilegible | null {
   if (a.tieneFactura) return null;
   let problema: string | null = null;
+  // Una factura cancelada ante el SAT se leyó bien: no se le pide al cliente que la reenvíe (O-07).
+  if (esCancelada(a.estado, a.motivo_error)) return null;
   if (a.estado === "error") {
     const motivo = a.motivo_error ?? "";
     if (MOTIVOS_INTERNOS.some((m) => m.test(motivo))) return null;
@@ -48,7 +51,7 @@ export function ilegibleParaCliente(a: FilaArchivoAviso): Ilegible | null {
     archivoId: a.id,
     nombre,
     recibidoEn: a.recibido_en,
-    paraCliente: `Archivo «${nombre}»${recibido ? ` (recibido el ${recibido})` : ""}: ${problema}.`,
+    paraCliente: `Archivo "${nombre}"${recibido ? ` (recibido el ${recibido})` : ""}: ${problema}.`,
   };
 }
 
