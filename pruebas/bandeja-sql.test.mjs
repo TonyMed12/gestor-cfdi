@@ -35,6 +35,10 @@ const claveBase = Object.keys(REGLAS_BASE)[0];
 const CLAVES = [claveBase, "43211500", "11111111", "84111506", "95111500", "80141699", "84131799"];
 const MANUAL = { "84111506": CATEGORIAS[0], "95111500": CATEGORIAS[2] };
 
+// Descripciones que activan (o no) las reglas por texto.
+const DESCRIPCIONES = ["Concepto", "Renta de oficina", "Renta de licencia de software", "Papelera metálica", "Papeles tamaño carta",
+  "ASESORÍA contable 2026", "Mantenimiento general", "Suministro eléctrico (kWh)", "Gasolina Magna", "Cuota del seguro social"];
+
 // Datos repetibles: el mismo generador siempre.
 let semilla = 7;
 const azar = (n) => {
@@ -65,7 +69,7 @@ function generar() {
       contraparte, total, moneda: "MXN",
       fecha: `2026-${String(1 + azar(10)).padStart(2, "0")}-${String(1 + azar(27)).padStart(2, "0")}T12:00:00+00:00`,
       formaPago: azar(10) === 0 ? "01" : "03", estado, sat: azar(5) === 0 ? null : "vigente",
-      clave: CLAVES[azar(CLAVES.length)],
+      clave: CLAVES[azar(CLAVES.length)], descripcion: DESCRIPCIONES[i % DESCRIPCIONES.length],
     });
   }
   return facturas;
@@ -83,7 +87,7 @@ async function preparar() {
   }
   // Se pueden repetir: la bandeja y las alertas quedan como en el último.
   for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas",
-    "60-prefijos-de-clave"]) {
+    "60-prefijos-de-clave", "61-palabras-de-la-descripcion"]) {
     await db.exec(readFileSync(join(dir, `${f}.sql`), "utf8"));
   }
   FACTURAS = generar();
@@ -122,7 +126,7 @@ async function preparar() {
         uso_cfdi, forma_pago, subtotal, total, moneda, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, emitido_en, timbrado_en) values
         ${tanda.map((f) => `('${f.id}', '${f.archivo}', '${f.clienteId}', '${f.uuid}', '${f.tipoComprobante}', '${f.relacion}', '${f.rfcEmisor}', '${f.rfcReceptor}', 'G03', '${f.formaPago}', ${f.total}, ${f.total}, 'MXN', ${q(f.sat)}, ${f.sat ? "'2026-11-01'" : "null"}, '${f.estado}', ${f.estado === "excluido" ? "'Prueba'" : "null"}, '${f.fecha}', '${f.fecha}')`).join(",")};
       insert into public.concepto (id, factura_id, clave_prod_serv, descripcion, cantidad, importe) values
-        ${tanda.map((f) => `('${f.concepto}', '${f.id}', '${f.clave}', 'Concepto', 1, ${f.total})`).join(",")};
+        ${tanda.map((f) => `('${f.concepto}', '${f.id}', '${f.clave}', '${f.descripcion}', 1, ${f.total})`).join(",")};
     `);
   }
   await db.exec("analyze");
@@ -170,7 +174,7 @@ function enTypeScript(pasa, orden) {
   for (const f of noExcluidas) conteo.set(clave(f), (conteo.get(clave(f)) ?? 0) + 1);
   const filas = FACTURAS.filter((f) => f.estado === "por_revisar" && pasa(f)).map((f) => {
     const e = elegirCategoria({
-      clave: f.clave, relacion: f.relacion, manual: MANUAL[f.clave]?.nombre,
+      clave: f.clave, descripcion: f.descripcion, relacion: f.relacion, manual: MANUAL[f.clave]?.nombre,
       deEmisor: REGLA_EMISOR[f.contraparte]?.nombre, base: REGLAS_BASE[f.clave],
     });
     const sinCategoria = !e.categoria;

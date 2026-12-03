@@ -1,11 +1,13 @@
 // Motor de clasificación por capas, sin dependencias de Next ni de la base (CL-01 y CL-04).
 // Decide la primera capa que aplica, de la más específica a la más general, y compara con las demás.
-// Capas que faltan por construir: 3 (clave y palabra), 5 (uso del CFDI) y 7 (palabra sola).
+// Capas que faltan por construir: 5 (uso del CFDI).
 import { naturaleza, type Lado } from "./naturaleza.ts";
+import { palabrasSolas, reglasDeConcepto } from "./palabras.ts";
 import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
 import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
 
 const CONFIANZA_DECENTE = 65; // desde aquí, una categoría distinta vuelve dudoso el resultado
+const CLAVE_GENERICA = "01010101"; // «No existe en el catálogo»: solo la descripción dice qué es
 
 type Candidata = { categoria: string; capa: Capa; origen: OrigenMotor; confianza: number; motivo: string; nivel?: string };
 
@@ -17,12 +19,19 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
   };
   probar(e.manual, 1, "mano", 100, `Clave ${e.clave}: asignada a mano`);
   probar(e.deEmisor, 2, "emisor", 95, "Regla por emisor");
-  probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`);
+  for (const h of reglasDeConcepto(e.clave, e.descripcion)) {
+    probar(h.categoria, 3, "concepto", 90, `Clave ${e.clave} y «${h.palabra}» en la descripción`, "la descripción");
+  }
+  probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`, "la regla base");
   if (lado === "ingreso") {
     probar(categoriaDeIngresoDeClave(e.clave), 6, "prefijo", 50, `Segmento ${e.clave.slice(0, 2)} de la clave ${e.clave}`, "el segmento");
   } else {
     const p = prefijoDeClave(e.clave);
     if (p) probar(p.categoria, 6, "prefijo", p.confianza, `${p.nombre} ${p.prefijo} de la clave ${e.clave}`, p.articulo);
+  }
+  const confianzaDePalabra = e.clave === CLAVE_GENERICA ? 60 : 55;
+  for (const h of palabrasSolas(e.descripcion)) {
+    probar(h.categoria, 7, "palabra", confianzaDePalabra, `Palabra «${h.palabra}» en la descripción`, "la descripción");
   }
   return lista;
 }

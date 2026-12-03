@@ -24,6 +24,7 @@ export type Herencia = { categoria: string; uuid: string; otras: string[] };
 
 export type EntradaConcepto = {
   clave: string;
+  descripcion?: string; // la del concepto (capas 3 y 7)
   relacion: Relacion;
   tipoComprobante?: string; // I por omisión
   manual?: string; // categoría asignada a mano a la clave

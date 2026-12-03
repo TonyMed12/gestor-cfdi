@@ -443,7 +443,7 @@ export async function getFacturasPorRevisar(
   let consulta = supabase
     .from("factura")
     .select(
-      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, estado_sat, concepto(clave_prod_serv)${
+      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, estado_sat, concepto(clave_prod_serv, descripcion)${
         filtros.periodo ? ", periodo!inner(mes_anio)" : ""
       }`,
     )
@@ -470,7 +470,7 @@ export async function getFacturasPorRevisar(
   const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
     tipo_comprobante: string; emitido_en: string; total: string; estado_sat: string | null;
-    concepto: { clave_prod_serv: string }[];
+    concepto: { clave_prod_serv: string; descripcion: string }[];
   }[]).filter((f) => !soloIds || soloIds.has(f.id));
   const contraparteDe = (f: { relacion: string; rfc_emisor: string; rfc_receptor: string }) =>
     f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor;
@@ -495,7 +495,7 @@ export async function getFacturasPorRevisar(
     const deEmisor = porEmisor.get(contraparteDe(f));
     const elegidas = f.concepto.map((c) =>
       elegirCategoria({
-        clave: c.clave_prod_serv, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
+        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
         manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id),
       }),
     );
@@ -964,6 +964,7 @@ function conCategoria(
     }
     const r = clasificarConcepto({
       clave: c.claveProdServ,
+      descripcion: c.descripcion,
       relacion: factura.relacion,
       tipoComprobante: factura.tipoComprobante,
       manual: porClave.get(c.claveProdServ),

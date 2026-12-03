@@ -3,6 +3,7 @@
 import { CRITERIO_ANOMALIAS } from "./anomalias.ts";
 import { CATEGORIAS_DE_INGRESO, PREFIJOS } from "./categorias-por-defecto.ts";
 import type { FiltrosBandeja } from "./filtros.ts";
+import { palabrasParaLaBase } from "./clasificacion/palabras.ts";
 import { REGLAS_BASE } from "./reglas-base-claves.ts";
 
 export const reglasParaLaBase = () => ({
@@ -11,6 +12,7 @@ export const reglasParaLaBase = () => ({
   prefijos: PREFIJOS,
   divisiones: Object.keys(PREFIJOS).filter((p) => p.length === 2 && PREFIJOS[p]),
   base: REGLAS_BASE,
+  palabras: palabrasParaLaBase(), // supabase/61
 });
 
 export const filtrosParaLaBase = (f: FiltrosBandeja, ids?: string[]) => ({
