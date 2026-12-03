@@ -179,6 +179,7 @@ const ACCIONES = {
   "src/app/usuarios/acciones.ts": {
     crearUsuario: "administrador", cambiarEstadoUsuario: "administrador",
     exigirDosPasos: "administrador", restablecerDosPasos: "administrador", guardarClientesDeUsuario: "administrador", // G2 y H1
+    restablecerContrasena: "administrador", cambiarRolUsuario: "administrador", // T3
   },
   "src/app/clientes/[clienteId]/faltantes/acciones.ts": { registrarAviso: "decisor" }, // I2
   "src/app/configuracion/acciones.ts": { // I3 y F3

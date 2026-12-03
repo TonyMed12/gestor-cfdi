@@ -1,8 +1,11 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { registrarAccion } from "@/lib/bitacora";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
+import { contrasenaTemporal, motivoNoCambiarRol } from "@/lib/usuarios";
 
 // "cliente" (G8): cuenta del portal, ligada a un solo cliente del despacho.
 const ROLES = ["administrador", "contador", "auxiliar", "cliente"];
@@ -190,5 +193,74 @@ export async function guardarClientesDeUsuario(usuarioId: string, clienteIds: st
 
   revalidatePath("/usuarios");
   revalidatePath(`/usuarios/${usuarioId}/clientes`);
+  return {};
+}
+
+// T3 (RF-45): contraseña temporal nueva. Se devuelve una sola vez para mostrarla en pantalla; no se guarda ni se
+// registra. La propia no se restablece aquí: es para personas que no pueden entrar.
+export async function restablecerContrasena(id: string): Promise<{ error?: string; contrasena?: string; aviso?: string }> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { error: sesion.error };
+  if (!UUID.test(id)) return { error: "No se encontró el usuario." };
+  if (id === sesion.user.id) return { error: "Esta opción es para otras personas del despacho." };
+  // Con la sesión (RLS): la persona debe ser de este despacho antes de tocar su cuenta con la clave de servicio.
+  const { data: persona } = await sesion.supabase
+    .from("usuario").select("nombre").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
+  if (!persona) return { error: "No se encontró el usuario." };
+
+  // La acción se anota antes: si la bitácora no la acepta, no se cambia nada.
+  try {
+    await registrarAccion(sesion.supabase, "restablecio_contrasena", { usuario_id: id, nombre: persona.nombre });
+  } catch {
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió la contraseña. Avisa a quien administra el sistema." };
+  }
+  const contrasena = contrasenaTemporal(randomInt);
+  const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password: contrasena });
+  if (error) return { error: "No se pudo cambiar la contraseña. En la bitácora quedó el intento." };
+  return { contrasena };
+}
+
+// T3 (RF-46): cambia el rol de una persona del despacho.
+export async function cambiarRolUsuario(id: string, rol: string, clienteId = ""): Promise<{ error?: string }> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { error: sesion.error };
+  if (!UUID.test(id) || (rol === "cliente" && clienteId !== "" && !UUID.test(clienteId))) {
+    return { error: "Los datos no son válidos." };
+  }
+  const { data: persona } = await sesion.supabase
+    .from("usuario").select("nombre, rol, activo").eq("id", id).eq("despacho_id", sesion.despachoId).maybeSingle();
+  if (!persona) return { error: "No se encontró el usuario." };
+  const { count } = await sesion.supabase
+    .from("usuario").select("id", { count: "exact", head: true })
+    .eq("despacho_id", sesion.despachoId).eq("rol", "administrador").eq("activo", true).neq("id", id);
+  const motivo = motivoNoCambiarRol({
+    esYo: id === sesion.user.id, rolActual: persona.rol, activo: persona.activo, rolNuevo: rol, clienteId,
+    otrosAdministradoresActivos: count ?? 0,
+  });
+  if (motivo) return { error: motivo };
+  if (rol === "cliente") {
+    const { data: cliente } = await sesion.supabase.from("clientes").select("id").eq("id", clienteId).maybeSingle();
+    if (!cliente) return { error: "No se encontró el cliente." };
+  }
+
+  try {
+    await registrarAccion(sesion.supabase, "cambio_rol", {
+      usuario_id: id, nombre: persona.nombre, rol_anterior: persona.rol, rol_nuevo: rol,
+      ...(rol === "cliente" ? { cliente_id: clienteId } : {}),
+    });
+  } catch {
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió el rol. Avisa a quien administra el sistema." };
+  }
+  const { data, error } = await sesion.supabase
+    .from("usuario").update({ rol, cliente_id: rol === "cliente" ? clienteId : null }).eq("id", id).select("id");
+  if (error || data.length === 0) return { error: "No se pudo cambiar el rol. En la bitácora quedó el intento." };
+  // Solo contadores y auxiliares tienen clientes asignados (script 33).
+  if (rol !== "contador" && rol !== "auxiliar") {
+    const { error: errorQuitar } = await sesion.supabase.from("usuario_cliente").delete().eq("usuario_id", id);
+    if (errorQuitar) return { error: "El rol cambió, pero no se pudieron quitar sus clientes asignados." };
+  }
+
+  revalidatePath("/usuarios");
+  revalidatePath(`/usuarios/${id}/clientes`);
   return {};
 }

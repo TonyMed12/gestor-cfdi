@@ -12,15 +12,13 @@ import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getPerfil } from "@/lib/datos";
 import { getClientesParaAsignar, getUsuariosAcceso } from "@/lib/datos-usuarios";
+import { NOMBRE_ROL } from "@/lib/usuarios";
 import { AccesoUsuario } from "./AccesoUsuario";
 import { BotonEstadoUsuario } from "./BotonEstadoUsuario";
+import { MenuUsuario } from "./MenuUsuario";
 import { NuevoUsuarioForm } from "./NuevoUsuarioForm";
 
 export const metadata = { title: `Usuarios · ${NOMBRE_APP}` };
-
-const NOMBRE_ROL: Record<string, string> = {
-  administrador: "Administrador", contador: "Contador", auxiliar: "Auxiliar", cliente: "Cliente (portal)",
-};
 
 export default async function UsuariosPage() {
   const perfil = await getPerfil();
@@ -85,7 +83,7 @@ export default async function UsuariosPage() {
               <Th>Clientes</Th>
               <Th>Dos pasos</Th>
               <Th>Estado</Th>
-              <ThAcciones texto="Activar o desactivar" />
+              <ThAcciones />
             </tr>
           </thead>
           <tbody>
@@ -137,7 +135,15 @@ export default async function UsuariosPage() {
                   {u.id === perfil.id ? (
                     <span className="text-sm text-text-muted">Tu cuenta</span>
                   ) : (
-                    <BotonEstadoUsuario id={u.id} activo={u.activo} nombre={u.nombre} />
+                    <div className="flex flex-col items-end gap-1">
+                      <BotonEstadoUsuario id={u.id} activo={u.activo} nombre={u.nombre} />
+                      <MenuUsuario
+                        id={u.id}
+                        nombre={u.nombre}
+                        rol={u.rol}
+                        clientes={clientes.filter((c) => c.activo)}
+                      />
+                    </div>
                   )}
                 </Td>
               </Fila>

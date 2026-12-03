@@ -68,6 +68,8 @@ Además se reforzó `getEnlaceEnvio` (`src/lib/datos.ts`). Lee el token del enla
 | `aprobarFactura`, `aprobarFacturasEnLote`, `rechazarFactura` | `revision/[facturaId]/acciones.ts` | Sí, al fijar categorías y marcar el archivo | Primero leen la factura con la sesión (RLS); las categorías se validan contra las del despacho |
 | `guardarDeducible` | igual | No | RLS con la sesión |
 | `crearUsuario` | `usuarios/acciones.ts` | Sí, al crear la cuenta | Solo el administrador; la fila del usuario se inserta con la sesión, en su despacho (RLS) |
+| `restablecerContrasena` (T3) | `usuarios/acciones.ts` | Sí, al poner la contraseña temporal | Solo el administrador; antes lee a la persona con la sesión y su despacho (RLS) |
+| `cambiarRolUsuario` (T3) | `usuarios/acciones.ts` | No | Solo el administrador; RLS con la sesión |
 | `cambiarEstadoUsuario` | igual | Sí, al bloquear la cuenta | Primero actualiza la fila con la sesión (RLS); si no es de su despacho, no sigue |
 | `guardarCategoria`, `guardarClaveCategoria`, `guardarClavesCategoria`, `guardarReglaEmisor`, `eliminarReglaEmisor` | `categorias`, `claves`, `reglas` | No | El despacho sale de la sesión, más RLS |
 | `cerrarPeriodo` | `resumen/acciones.ts` | No | RLS con la sesión |

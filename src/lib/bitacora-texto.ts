@@ -1,6 +1,7 @@
 // Detalle de la bitácora en palabras (D6). Para exportaciones y cierres de periodo, y para los cambios en un periodo
 // cerrado (D4); lo demás se muestra como antes. Sin dependencias de Next, para probarlo solo (pruebas/bitacora-texto.test.mjs).
 import { CAMPOS_CORREGIBLES, esCorregible, valorParaEditar } from "./correccion-lectura.ts";
+import { NOMBRE_ROL } from "./usuarios.ts";
 
 // Nombre de cada acción, para la pantalla y la exportación (D7).
 export const ACCIONES: Record<string, string> = {
@@ -12,6 +13,8 @@ export const ACCIONES: Record<string, string> = {
   aviso_cliente: "Generó un aviso al cliente", // I2
   configuro: "Cambió la configuración", // I3, F3
   elimino_cliente: "Eliminó los datos de un cliente", // D5
+  restablecio_contrasena: "Restableció una contraseña", // T3
+  cambio_rol: "Cambió el rol de una persona", // T3
 };
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
@@ -48,6 +51,12 @@ export function describirDetalle(
     const cuenta = [n(detalle.faltantes, "faltante", "faltantes"), n(detalle.ilegibles, "ilegible", "ilegibles")].filter(Boolean).join(" y ");
     const medio = typeof detalle.medio === "string" ? (medios[detalle.medio] ?? detalle.medio) : null;
     return `Aviso${cliente ? ` para ${cliente}` : ""}${cuenta ? `: ${cuenta}` : ""}${medio ? ` (${medio})` : ""}`;
+  }
+  // T3: administración de usuarios. El detalle nunca lleva la contraseña.
+  if (accion === "restablecio_contrasena") return `Contraseña temporal nueva para ${String(detalle.nombre ?? "una persona")}`;
+  if (accion === "cambio_rol") {
+    const rol = (r: unknown) => NOMBRE_ROL[String(r)] ?? "sin dato";
+    return `${String(detalle.nombre ?? "Una persona")}: de ${rol(detalle.rol_anterior)} a ${rol(detalle.rol_nuevo)}`;
   }
   // I3 y F3: cambios en /configuracion.
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {
