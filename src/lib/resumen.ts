@@ -12,6 +12,7 @@ export type ConceptoResumen = {
   categoria: string | null;
   // Ya resuelta con esDeducible (src/lib/deducibilidad.ts, A7): la marca de la factura gana sobre la de la categoría.
   deducible: boolean;
+  porcentaje?: number; // CL-09: parte deducible (0 a 100); sin él, todo o nada según `deducible`
   impuestos: ImpuestoResumen[];
 };
 export type FacturaResumen = {
@@ -136,7 +137,8 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
       };
       fila.ids.add(f.id);
       fila.importe += signo * enPesos(c.importe);
-      if (tipo === "Gasto" && c.deducible) fila.gastoDeducible += signo * enPesos(c.importe);
+      const parte = (c.porcentaje ?? (c.deducible ? 100 : 0)) / 100;
+      if (tipo === "Gasto") fila.gastoDeducible += signo * Math.round(enPesos(c.importe) * parte);
       desglosado += centavos(c.importe);
 
       for (const i of c.impuestos) {
@@ -146,8 +148,8 @@ export function calcularResumen(facturas: FacturaResumen[]): ResumenPeriodo {
           if (i.impuesto === "IVA") {
             fila.ivaTrasladado += signo * monto;
             // Regla única del IVA acreditable (C4): recibida, deducible y a tasa válida.
-            const acreditable = ivaAcreditable({ relacion: f.relacion, deducible: c.deducible, impuesto: i });
-            fila.ivaAcreditable += signo * enPesos(acreditable.importe);
+            const acreditable = ivaAcreditable({ relacion: f.relacion, deducible: parte > 0, impuesto: i });
+            fila.ivaAcreditable += signo * Math.round(enPesos(acreditable.importe) * parte);
           } else if (i.impuesto === "IEPS") {
             fila.iepsTrasladado += signo * monto;
           }

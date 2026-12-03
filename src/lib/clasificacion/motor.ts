@@ -1,8 +1,9 @@
 // Motor de clasificación por capas, sin dependencias de Next ni de la base (CL-01 y CL-04).
 // Decide la primera capa que aplica, de la más específica a la más general, y compara con las demás.
+import { porcentajeDeducible } from "./deducible.ts";
 import { naturaleza, type Lado } from "./naturaleza.ts";
 import { palabrasSolas, reglasDeConcepto } from "./palabras.ts";
-import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
+import { categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
 import { alertasDeCabecera, CATEGORIA_POR_USO } from "./uso-cfdi.ts";
 import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
 
@@ -52,11 +53,10 @@ function contradiccion(primera: Candidata, resto: Candidata[]): Candidata | unde
   return palabras.some((c) => c.categoria === primera.categoria) ? undefined : palabras[0];
 }
 
-function deducibilidad(categoria: string | undefined, lado: Lado): ResultadoClasificacion["deducible"] {
+function deducibilidad(categoria: string | undefined, lado: Lado, e: EntradaConcepto): ResultadoClasificacion["deducible"] {
   if (lado === "ingreso") return { porcentaje: 0, motivo: "No aplica a un ingreso" };
   if (!categoria) return { porcentaje: 0, motivo: "Sin categoría" };
-  if (categoria === CATEGORIA_NO_DEDUCIBLE) return { porcentaje: 0, motivo: "Categoría no deducible" };
-  return { porcentaje: 100, motivo: "Valor inicial de la categoría" };
+  return porcentajeDeducible({ ...e, categoria });
 }
 
 export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
@@ -68,7 +68,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
     return { ...base, capa: 0, origen: "base", confianza: 0, motivo: n.motivo, deducible: { porcentaje: 0, motivo: "No se clasifica" } };
   }
   if (n.categoriaFija) {
-    return { ...base, categoria: n.categoriaFija, capa: 0, origen: "base", confianza: 100, motivo: n.motivo ?? "", deducible: deducibilidad(n.categoriaFija, n.lado) };
+    return { ...base, categoria: n.categoriaFija, capa: 0, origen: "base", confianza: 100, motivo: n.motivo ?? "", deducible: deducibilidad(n.categoriaFija, n.lado, e) };
   }
   const h = tipo === "E" ? e.heredada : undefined;
   if (h && esCategoriaDeIngreso(h.categoria) === (n.lado === "ingreso")) {
@@ -77,7 +77,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
       ...base, categoria: h.categoria, capa: 0, origen: "base", confianza: 90, motivo,
       dudoso: h.otras.length > 0,
       alternativas: h.otras.map((categoria) => ({ categoria, capa: 0 as const, motivo: "Otra categoría de la factura corregida" })),
-      deducible: deducibilidad(h.categoria, n.lado),
+      deducible: deducibilidad(h.categoria, n.lado, e),
     };
   }
   const alertas = tipo === "E"
@@ -87,7 +87,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
   const [primera, ...resto] = candidatas(e, n.lado);
   if (n.lado === "gasto") alertas.push(...alertasDeCabecera(e, primera?.categoria));
   if (!primera) {
-    return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado) };
+    return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado, e) };
   }
   const distintas = resto.filter((c, i) => c.categoria !== primera.categoria && resto.findIndex((x) => x.categoria === c.categoria) === i);
   const duda = contradiccion(primera, resto);
@@ -108,7 +108,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
     motivo: igual ? `${primera.motivo}; ${igual.nivel ?? "otra regla"} coincide` : primera.motivo,
     dudoso: Boolean(duda),
     alternativas: distintas.map(({ categoria, capa, motivo }) => ({ categoria, capa, motivo })),
-    deducible: deducibilidad(primera.categoria, n.lado),
+    deducible: deducibilidad(primera.categoria, n.lado, e),
     alertas,
   };
 }

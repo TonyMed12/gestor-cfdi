@@ -31,6 +31,7 @@ import { dinero } from "./formato";
 import { sinConsultaReciente } from "./cierre";
 import { estadoSatVisible, estadoVisibleDeArchivo, MOTIVO_CANCELADA } from "./cancelada";
 import { esDeducible } from "./deducibilidad";
+import { conReglasDeDeducibilidad, porcentajeDeducible } from "./clasificacion/deducible";
 
 type FilaCliente = {
   id: string;
@@ -714,6 +715,7 @@ export async function getPeriodosCliente(clienteId: string): Promise<PeriodoClie
 }
 
 type FilaFacturaResumen = {
+  forma_pago: string | null; uso_cfdi: string;
   id: string;
   tipo_comprobante: string;
   relacion: "emitida" | "recibida";
@@ -733,7 +735,7 @@ type FilaFacturaResumen = {
   concepto: {
     descripcion: string;
     importe: string;
-    categoria: { nombre: string; deducible_default: boolean } | null;
+    categoria: { nombre: string; deducible_default: boolean; porcentaje_deducible?: string | number | null } | null;
     impuesto: { tipo: string; impuesto: string; tasa: string; importe: string }[];
   }[];
 };
@@ -778,14 +780,21 @@ export async function getResumenPeriodo(
   if (error) throw new Error(`No se pudo leer el periodo: ${error.message}`);
   if (!periodo) return undefined;
 
-  const { data, error: errorFacturas } = await supabase
+  const leerFacturas = (categoria: string) => supabase
     .from("factura")
     .select(
-      "id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(nombre, deducible_default), impuesto(tipo, impuesto, tasa, importe))",
+      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
     )
     .eq("periodo_id", periodo.id)
     .order("emitido_en");
+  let respuesta = await leerFacturas("nombre, deducible_default, porcentaje_deducible");
+  // Sin el script 63 la columna del porcentaje no existe todavía.
+  if (respuesta.error?.code === "42703") respuesta = await leerFacturas("nombre, deducible_default");
+  const { data, error: errorFacturas } = respuesta;
   if (errorFacturas) throw new Error(`No se pudo calcular el resumen: ${errorFacturas.message}`);
+  // CL-09: reglas de deducibilidad (efectivo, combustible, restaurantes, uso del CFDI).
+  const porReglas = conReglasDeDeducibilidad({ cerrado: periodo.estado === "cerrado", cerradoEn: periodo.cerrado_en });
+  const limiteEfectivo = await getLimiteEfectivo();
   const filas = data as unknown as FilaFacturaResumen[];
 
   const facturas: FacturaExportable[] = filas.map((f) => ({
@@ -804,14 +813,25 @@ export async function getResumenPeriodo(
     estadoSat: f.estado_sat,
     motivoExclusion: f.motivo_exclusion,
     total: Number(f.total),
-    conceptos: f.concepto.map((c) => ({
+    conceptos: f.concepto.map((c) => {
+      // A7: la marca de la factura gana sobre la de la categoría.
+      const porcentaje = porReglas
+        ? porcentajeDeducible({
+            marca: f.deducible, categoria: c.categoria?.nombre, deducibleCategoria: c.categoria?.deducible_default,
+            porcentajeCategoria: c.categoria?.porcentaje_deducible == null ? null : Number(c.categoria.porcentaje_deducible),
+            formaPago: f.forma_pago, usoCfdi: f.uso_cfdi, limiteEfectivo,
+            totalEnPesos: f.moneda === "MXN" ? Number(f.total) : Number(f.total) * Number(f.tipo_cambio ?? 0),
+          }).porcentaje
+        : esDeducible(f.deducible, c.categoria?.deducible_default) ? 100 : 0;
+      return {
       descripcion: c.descripcion,
       importe: Number(c.importe),
       categoria: c.categoria?.nombre ?? null,
-      // A7: la marca de la factura gana sobre la de la categoría.
-      deducible: esDeducible(f.deducible, c.categoria?.deducible_default),
+      deducible: porcentaje > 0,
+      porcentaje,
       impuestos: c.impuesto.map((i) => ({ tipo: i.tipo, impuesto: i.impuesto, tasa: Number(i.tasa), importe: Number(i.importe) })),
-    })),
+    };
+    }),
   }));
   const resumen = calcularResumen(facturas);
 
