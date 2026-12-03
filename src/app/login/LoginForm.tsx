@@ -61,9 +61,6 @@ export function LoginForm() {
       <Boton type="submit" tamano="lg" completo cargando={cargando} textoCargando="Entrando…">
         Entrar
       </Boton>
-      <p className="m-0 text-small text-text-muted">
-        Si tu cuenta usa verificación en dos pasos, en la siguiente pantalla se te pedirá el código de tu app.
-      </p>
     </form>
   );
 }
