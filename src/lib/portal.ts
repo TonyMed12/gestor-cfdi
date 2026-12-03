@@ -15,15 +15,15 @@ export function estadoPortal(estado: string): EstadoPortal {
 // Motivos de error del sistema, en palabras del cliente y con qué hacer. Lo que no se reconoce se resume: el texto
 // interno no se muestra.
 const MOTIVOS: [RegExp, string][] = [
-  [/Rechazado por seguridad/i, "El archivo no pasó la revisión de seguridad. Envía el archivo original de la factura."],
-  [/no es el emisor .* ni el receptor|RFC del cliente/i, "La factura es de otra empresa: tu RFC no aparece como emisor ni como receptor."],
+  [/Rechazado por seguridad/i, "El archivo no pasó la revisión de seguridad. Debe enviarse el archivo original de la factura."],
+  [/no es el emisor .* ni el receptor|RFC del cliente/i, "La factura es de otra empresa: el RFC del cliente no aparece como emisor ni como receptor."],
   [/Cancelada ante el SAT/i, "La factura aparece cancelada ante el SAT."],
   [/ya (existe|está|se registró)|duplicad|repetid/i, "Esta factura ya la habíamos recibido."],
-  [/no es (un|una) (CFDI|factura)|XML|estructura|esquema|sello|timbre|versi[oó]n/i, "El archivo no es una factura (CFDI) válida o está incompleto. Descárgala de nuevo y vuelve a enviarla."],
-  [/no se pudo (abrir|subir|leer)|ilegible/i, "No pudimos leer el archivo. Vuelve a enviarlo; si es una foto, que se vea completa y nítida."],
-  [/periodo cerrado/i, "La factura corresponde a un mes que tu contador ya cerró. Avísale para que la revise."],
+  [/no es (un|una) (CFDI|factura)|XML|estructura|esquema|sello|timbre|versi[oó]n/i, "El archivo no es una factura (CFDI) válida o está incompleto. Debe descargarse de nuevo y volver a enviarse."],
+  [/no se pudo (abrir|subir|leer)|ilegible/i, "No fue posible leer el archivo. Debe enviarse de nuevo; si es una foto, debe verse completa y nítida."],
+  [/periodo cerrado/i, "La factura corresponde a un mes que el contador ya cerró. Conviene avisarle para que la revise."],
 ];
-const MOTIVO_GENERAL = "No pudimos procesar este archivo. Vuelve a enviarlo o avisa a tu contador.";
+const MOTIVO_GENERAL = "No fue posible procesar este archivo. Debe enviarse de nuevo o avisarse al contador.";
 
 export function motivoParaCliente(motivo: string | null): string {
   if (!motivo) return MOTIVO_GENERAL;
@@ -37,7 +37,7 @@ export function vistaDeArchivo(estado: string, motivo: string | null): VistaArch
     case "recibido": return { etiqueta: "Recibido", variante: "neutral", detalle: "Lo recibimos; en un momento lo leemos." };
     case "leyendo": return { etiqueta: "Leyendo", variante: "neutral", detalle: "Estamos leyendo el archivo." };
     case "error": return { etiqueta: esCanceladaParaCliente(motivo) ? "Cancelada" : "Con error", variante: "warn", detalle: motivoParaCliente(motivo) };
-    default: return { etiqueta: "Listo", variante: "success", detalle: "Recibido y leído. Tu contador ya lo tiene." };
+    default: return { etiqueta: "Listo", variante: "success", detalle: "Recibido y leído. El contador ya lo tiene." };
   }
 }
 

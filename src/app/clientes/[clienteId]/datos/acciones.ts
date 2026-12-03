@@ -12,7 +12,7 @@ const LOTE_ARCHIVOS = 100; // rutas por llamada al almacenamiento
 async function administradorActual() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("rol, activo").eq("id", user.id).maybeSingle();
   if (!yo?.activo || yo.rol !== "administrador") {
     return { error: "Solo el administrador puede eliminar los datos de un cliente." } as const;
@@ -104,7 +104,7 @@ export async function reintentarBorradoArchivos(eliminacionId: string): Promise<
 
   const archivos = await borrarDelAlmacenamiento(registro.cliente_id, (registro.rutas_pendientes as string[] | null) ?? []);
   if (archivos.pendientes > 0) {
-    return { error: "Aún no se pudieron borrar todos los archivos. Intenta de nuevo más tarde.", archivosPendientes: archivos.pendientes };
+    return { error: "Aún no se pudieron borrar todos los archivos. Es necesario intentarlo de nuevo más tarde.", archivosPendientes: archivos.pendientes };
   }
   const { error } = await r.supabase.rpc("confirmar_archivos_eliminados", { p_eliminacion: eliminacionId, p_borrados: archivos.borrados });
   if (error) return { error: mensajeErrorEliminacion(error) };

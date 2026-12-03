@@ -11,7 +11,7 @@ const archivo = (extra = {}) => ({
 });
 const faltante = (n) => ({
   tipo: "pdf_sin_xml", clienteId: "c1", facturaId: `f${n}`, archivoId: `a${n}`, uuid: `UUID-${n}`,
-  motivo: "NOTA INTERNA: se leyó del PDF", paraCliente: `Factura de Proveedor ${n} por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-${n}): tenemos el PDF, falta el archivo XML.`,
+  motivo: "NOTA INTERNA: se leyó del PDF", paraCliente: `Factura de Proveedor ${n} por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-${n}): se recibió el PDF, falta el archivo XML.`,
   fecha: "2026-11-01",
 });
 
@@ -23,10 +23,10 @@ test("un archivo con error de lectura va en el aviso, sin el motivo interno", ()
 
 test("cada tipo de problema se explica en palabras del cliente", () => {
   const texto = (extra) => ilegibleParaCliente(archivo(extra))?.paraCliente ?? null;
-  assert.match(texto({ motivo_error: "El RFC del cliente (AAA) no es el emisor (BBB) ni el receptor (CCC) de la factura" }), /el RFC de la factura no coincide con el tuyo/);
+  assert.match(texto({ motivo_error: "El RFC del cliente (AAA) no es el emisor (BBB) ni el receptor (CCC) de la factura" }), /el RFC de la factura no coincide con el del cliente/);
   assert.doesNotMatch(texto({ motivo_error: "El RFC del cliente (AAA) no es el emisor (BBB) ni el receptor (CCC) de la factura" }), /BBB|CCC/);
   assert.match(texto({ motivo_error: "No se pudo abrir el archivo para leerlo" }), /dañado o incompleto/);
-  assert.match(texto({ tipo: "pdf", estado: "por_revisar", motivo_error: null }), /no pudimos leer los datos de la factura en el PDF/);
+  assert.match(texto({ tipo: "pdf", estado: "por_revisar", motivo_error: null }), /no fue posible leer los datos de la factura en el PDF/);
   assert.match(texto({ tipo: "imagen", estado: "por_revisar", motivo_error: null }), /en la foto/);
   assert.match(texto({ tipo: "pdf", motivo_error: "No se pudo guardar la factura leída del PDF" }), /no se pudo leer\.$/);
 });
@@ -45,21 +45,21 @@ test("el aviso lista faltantes e ilegibles en lenguaje claro y sin notas interna
     despacho: "Despacho Ruiz", cliente: "Ferretería La Paz SA",
     faltantes: [faltante(1), faltante(2)], ilegibles: [ilegibleParaCliente(archivo())],
   });
-  assert.equal(aviso.asunto, "Despacho Ruiz: necesitamos 3 documentos de Ferretería La Paz SA");
+  assert.equal(aviso.asunto, "Despacho Ruiz: se requieren 3 documentos de Ferretería La Paz SA");
   assert.deepEqual({ f: aviso.faltantes, i: aviso.ilegibles }, { f: 2, i: 1 });
   assert.equal(aviso.texto, [
     "Hola, Ferretería La Paz SA:",
     "",
-    "Te escribimos de Despacho Ruiz. Al revisar tus facturas encontramos documentos que necesitamos para completar tu contabilidad.",
+    "Mensaje de Despacho Ruiz. Al revisar las facturas se encontraron documentos necesarios para completar la contabilidad.",
     "",
-    "Nos faltan 2 facturas:",
-    "1. Factura de Proveedor 1 por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-1): tenemos el PDF, falta el archivo XML.",
-    "2. Factura de Proveedor 2 por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-2): tenemos el PDF, falta el archivo XML.",
+    "Faltan 2 facturas:",
+    "1. Factura de Proveedor 1 por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-1): se recibió el PDF, falta el archivo XML.",
+    "2. Factura de Proveedor 2 por $100.00 del 1 de noviembre de 2026 (folio fiscal UUID-2): se recibió el PDF, falta el archivo XML.",
     "",
-    "No pudimos leer 1 archivo que nos enviaste:",
+    "No fue posible leer 1 archivo enviado:",
     "1. Archivo \"factura enero.xml\" (recibido el 20/11/2026): no se pudo leer como factura (CFDI).",
     "",
-    "¿Qué necesitamos? El archivo XML de cada factura (es el que te envía quien la emite, junto con el PDF). Puedes mandarlo por el medio de siempre.",
+    "¿Qué se necesita? El archivo XML de cada factura (lo envía quien la emite, junto con el PDF). Puede enviarse por el medio habitual.",
     "",
     "Gracias.",
     "Despacho Ruiz",
@@ -69,9 +69,9 @@ test("el aviso lista faltantes e ilegibles en lenguaje claro y sin notas interna
 
 test("singular, solo faltantes, y sin nada que pedir no hay aviso", () => {
   const aviso = redactarAviso({ despacho: "", cliente: "Ana", faltantes: [faltante(1)], ilegibles: [] });
-  assert.match(aviso.asunto, /^tu despacho contable: necesitamos 1 documento de Ana$/);
-  assert.match(aviso.texto, /Nos falta 1 factura:/);
-  assert.doesNotMatch(aviso.texto, /No pudimos leer/);
+  assert.match(aviso.asunto, /^el despacho contable: se requiere 1 documento de Ana$/);
+  assert.match(aviso.texto, /Falta 1 factura:/);
+  assert.doesNotMatch(aviso.texto, /No fue posible leer/);
   assert.equal(redactarAviso({ despacho: "D", cliente: "Ana", faltantes: [], ilegibles: [] }), null);
 });
 

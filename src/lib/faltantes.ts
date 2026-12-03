@@ -102,7 +102,7 @@ export function faltantesDePdf(facturas: FilaFacturaFaltante[]): Faltante[] {
     archivoId: f.archivo_id,
     uuid: f.uuid_fiscal,
     motivo: `Se leyó del PDF y su XML no ha llegado: factura ${describir(f)}.`,
-    paraCliente: `Factura ${describir(f)} (folio fiscal ${f.uuid_fiscal}): tenemos el PDF, falta el archivo XML.`,
+    paraCliente: `Factura ${describir(f)} (folio fiscal ${f.uuid_fiscal}): se recibió el PDF, falta el archivo XML.`,
     fecha: f.emitido_en,
   }));
 }
@@ -128,7 +128,7 @@ export function faltantesDeRelacion(relaciones: FilaRelacionFaltante[]): Faltant
       archivoId: r.factura.archivo_id,
       uuid,
       motivo: `El CFDI ${describir(r.factura)} lo relaciona (${tipo}) y el original no está en el repositorio.`,
-      paraCliente: `Factura con folio fiscal ${uuid}: la menciona el comprobante ${describir(r.factura)} (${tipo}) y no la tenemos. Falta su archivo XML.`,
+      paraCliente: `Factura con folio fiscal ${uuid}: la menciona el comprobante ${describir(r.factura)} (${tipo}) y no se ha recibido. Falta su archivo XML.`,
       fecha: r.factura.emitido_en,
     });
   }
@@ -152,7 +152,7 @@ export function faltantesDePpd(facturas: FilaPpdFaltante[]): Faltante[] {
       archivoId: null,
       uuid: f.uuid,
       motivo: `Factura PPD ${cual} sin complemento de pago en el repositorio.`,
-      paraCliente: `Factura ${cual} (folio fiscal ${f.uuid}): se paga en parcialidades o después, y nos falta el XML del comprobante de pago (complemento de pago).`,
+      paraCliente: `Factura ${cual} (folio fiscal ${f.uuid}): se paga en parcialidades o después, y falta el XML del comprobante de pago (complemento de pago).`,
       fecha: f.fecha,
     };
   });

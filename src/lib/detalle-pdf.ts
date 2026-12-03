@@ -26,7 +26,7 @@ function armarDetallePdf(f: Factura, ad: DatosAdicionalesPdf, campos: CamposLect
   const ivaTotal = iva.reduce((s, i) => s + i.importe, 0);
   const ivaEsperado = Math.round(f.subtotal * 0.16 * 100) / 100;
   if (iva.length > 0 && Math.abs(ivaTotal - ivaEsperado) > 0.01 && iva.every((i) => i.tasa === 0.16)) {
-    notas.push(`El IVA (${ivaTotal.toFixed(2)}) no es el 16 % del subtotal (${ivaEsperado.toFixed(2)}). Revisa ${fuente} o el XML.`);
+    notas.push(`El IVA (${ivaTotal.toFixed(2)}) no es el 16 % del subtotal (${ivaEsperado.toFixed(2)}). Conviene revisar ${fuente} o el XML.`);
   }
   if (f.motivoExclusion) notas.push(`Excluida del resumen: ${sinPuntoFinal(f.motivoExclusion)}.`);
   const unico = f.conceptos.length === 1;

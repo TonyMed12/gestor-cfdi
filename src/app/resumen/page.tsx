@@ -92,7 +92,7 @@ export default async function ResumenPage({
         )}
         {noEncontrado && (
           <Aviso tono="aviso" titulo="No se encontró ese cliente o ese periodo">
-            <p className="m-0">Elige uno con el selector o desde la lista de clientes de abajo.</p>
+            <p className="m-0">Puede elegirse con el selector o en la lista inferior de clientes.</p>
           </Aviso>
         )}
 
@@ -233,7 +233,7 @@ export default async function ResumenPage({
           }
         >
           <p className="m-0">
-            Su resumen quedó fijo. Cambiar una de sus facturas pide un motivo, que queda en la bitácora. El resumen puede seguir exportándose.
+            Su resumen quedó fijo. Cambiar una de sus facturas requiere un motivo, que queda en la bitácora. El resumen puede seguir exportándose.
           </p>
         </Aviso>
       )}
@@ -273,8 +273,7 @@ export default async function ResumenPage({
       {!cuadra && (
         <Aviso tono="error" titulo="Las cuentas de facturas no cuadran">
           <p className="m-0">
-            El periodo tiene {periodo.facturas} facturas, pero hay {resumen.incluidas} incluidas y {excluidas.length} fuera
-            del resumen. Vuelve a cargar la página; si sigue igual, avisa al administrador.
+            El periodo tiene {periodo.facturas} facturas, pero hay {resumen.incluidas} incluidas y {excluidas.length} fuera del resumen. Conviene volver a cargar la página; si persiste, debe avisarse al administrador.
           </p>
         </Aviso>
       )}
@@ -628,22 +627,22 @@ export default async function ResumenPage({
         />
       ) : pendientes > 0 ? (
         <SiguientePaso
-          texto={pendientes === 1 ? `Revisa la factura pendiente de ${mes}` : `Revisa las ${pendientes} facturas pendientes de ${mes}`}
-          detalle="Cuando todas estén aprobadas o rechazadas podrás cerrar el periodo."
+          texto={pendientes === 1 ? `Revisar la factura pendiente de ${mes}` : `Revisar las ${pendientes} facturas pendientes de ${mes}`}
+          detalle="Cuando todas estén aprobadas o rechazadas podrá cerrarse el periodo."
           href={urlBandeja}
           etiqueta="Ir a la bandeja de revisión"
         />
       ) : puedeEditar ? (
         <SiguientePaso
-          texto={`Cierra el periodo de ${mes}`}
-          detalle="Ya no hay facturas pendientes: consulta al SAT, exporta el resumen y ciérralo en el asistente de arriba."
+          texto={`Cerrar el periodo de ${mes}`}
+          detalle="Ya no hay facturas pendientes: restan la consulta al SAT, la exportación y el cierre en el asistente superior."
           href="#cerrar-periodo"
           etiqueta="Ir a cerrar el periodo"
         />
       ) : (
         <SiguientePaso
           texto="El periodo está listo para cerrarse"
-          detalle="Avisa al administrador o al contador: son quienes pueden cerrarlo."
+          detalle="Debe avisarse al administrador o al contador, quienes pueden cerrarlo."
         />
       )}
     </AppShell>

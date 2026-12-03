@@ -17,7 +17,7 @@ export function BotonSat({ archivoId }: { archivoId: string }) {
     try {
       setResultado(await reconsultarSat(archivoId));
     } catch {
-      setResultado({ ok: false, texto: "No se pudo consultar al SAT. Vuelve a intentarlo en unos minutos." });
+      setResultado({ ok: false, texto: "No se pudo consultar al SAT. Es necesario volver a intentarlo en unos minutos." });
     } finally {
       setConsultando(false);
     }

@@ -85,17 +85,17 @@ test("J1: recorrido completo: abre el enlace, pone la contraseña y ya puede sub
   const m = mundo();
   const { token, contrasena } = m.generar();
   // Sin contraseña todavía no puede subir.
-  assert.equal(m.puedeSubir(token), "Escribe la contraseña para continuar.");
+  assert.equal(m.puedeSubir(token), "La contraseña es necesaria para continuar.");
   // La escribe como la dictaron: en minúsculas y con espacios alrededor.
   assert.deepEqual(await m.intentar(token, `  ${contrasena.toLowerCase()} `), {});
   assert.equal(m.puedeSubir(token), null);
   // Otra persona (otra conexión, sin la cookie) no puede subir con solo conocer el enlace.
-  assert.equal(m.puedeSubir(token, "9.9.9.9"), "Escribe la contraseña para continuar.");
+  assert.equal(m.puedeSubir(token, "9.9.9.9"), "La contraseña es necesaria para continuar.");
   // La sesión dura dos horas.
   m.reloj += HORAS_SESION * 60 * MIN - 1000;
   assert.equal(m.puedeSubir(token), null);
   m.reloj += 2000;
-  assert.equal(m.puedeSubir(token), "Escribe la contraseña para continuar.");
+  assert.equal(m.puedeSubir(token), "La contraseña es necesaria para continuar.");
 });
 
 test("J1: la contraseña incorrecta cinco veces bloquea el enlace quince minutos", async () => {
@@ -106,23 +106,23 @@ test("J1: la contraseña incorrecta cinco veces bloquea el enlace quince minutos
   for (let i = 1; i <= 4; i++) {
     const r = await m.intentar(token, "INCORRECTA");
     const quedan = 5 - i;
-    assert.equal(r.error, `La contraseña no es correcta. ${quedan === 1 ? "Te queda 1 intento" : `Te quedan ${quedan} intentos`}.`);
+    assert.equal(r.error, `La contraseña no es correcta. ${quedan === 1 ? "Queda 1 intento" : `Quedan ${quedan} intentos`}.`);
     assert.equal(m.enlaces.get(token).bloqueado_hasta, null, `intento ${i}`);
   }
   // El quinto fallo bloquea.
-  assert.equal((await m.intentar(token, "INCORRECTA")).error, "Demasiados intentos. Espera 15 minutos y vuelve a intentar.");
+  assert.equal((await m.intentar(token, "INCORRECTA")).error, "Demasiados intentos. Es necesario esperar 15 minutos y volver a intentar.");
   assert.equal(new Date(m.enlaces.get(token).bloqueado_hasta).getTime(), m.reloj + 15 * MIN);
   // Bloqueado, ni la contraseña correcta entra, ni desde otra conexión; y no se comprueba contra el hash.
   const antes = m.comprobaciones;
-  assert.equal((await m.intentar(token, contrasena)).error, "Demasiados intentos. Espera 15 minutos y vuelve a intentar.");
-  assert.equal((await m.intentar(token, contrasena, "2.2.2.2")).error, "Demasiados intentos. Espera 15 minutos y vuelve a intentar.");
+  assert.equal((await m.intentar(token, contrasena)).error, "Demasiados intentos. Es necesario esperar 15 minutos y volver a intentar.");
+  assert.equal((await m.intentar(token, contrasena, "2.2.2.2")).error, "Demasiados intentos. Es necesario esperar 15 minutos y volver a intentar.");
   assert.equal(m.comprobaciones, antes);
-  assert.equal(m.puedeSubir(token), "Escribe la contraseña para continuar.");
+  assert.equal(m.puedeSubir(token), "La contraseña es necesaria para continuar.");
   // A los 10 minutos sigue bloqueado, y el mensaje dice cuánto falta.
   m.reloj += 10 * MIN;
-  assert.equal((await m.intentar(token, contrasena, "3.3.3.3")).error, "Demasiados intentos. Espera 5 minutos y vuelve a intentar.");
+  assert.equal((await m.intentar(token, contrasena, "3.3.3.3")).error, "Demasiados intentos. Es necesario esperar 5 minutos y volver a intentar.");
   m.reloj += 5 * MIN - 1000;
-  assert.equal((await m.intentar(token, contrasena, "3.3.3.3")).error, "Demasiados intentos. Espera 1 minuto y vuelve a intentar.");
+  assert.equal((await m.intentar(token, contrasena, "3.3.3.3")).error, "Demasiados intentos. Es necesario esperar 1 minuto y volver a intentar.");
   // Pasados los quince minutos, la contraseña correcta entra.
   m.reloj += 2000;
   assert.deepEqual(await m.intentar(token, contrasena, "3.3.3.3"), {});
@@ -162,7 +162,7 @@ test("J1: muchos intentos a la vez no permiten probar más de cinco contraseñas
   // Solo se comprobó una contraseña; los demás se rechazaron sin compararla.
   assert.equal(m.comprobaciones, 1);
   assert.equal(respuestas.filter((r) => /no es correcta/.test(r.error)).length, 1);
-  assert.equal(respuestas.filter((r) => r.error === "Hay otro intento en curso con este enlace. Vuelve a intentar.").length, 39);
+  assert.equal(respuestas.filter((r) => r.error === "Hay otro intento en curso con este enlace. Es necesario volver a intentar.").length, 39);
   // Por tandas, en total nunca se comprueban más de cinco antes del bloqueo.
   for (let tanda = 0; tanda < 10; tanda++) {
     await Promise.all(Array.from({ length: 20 }, (_, i) => desbloquear(m.deps(`172.17.${tanda}.${i}`, { lento: true }), token, "MAL")));
@@ -184,8 +184,8 @@ test("J1: enlace que no existe, con formato raro, vencido, de cliente desactivad
   const nuevo = m.generar();
   m.enlaces.delete(token);
   assert.equal(m.puedeSubir(token, "5.5.5.3"), "Este enlace no es válido o ya fue reemplazado.");
-  assert.equal(m.puedeSubir(nuevo.token, "5.5.5.3"), "Escribe la contraseña para continuar."); // la cookie era del anterior
-  assert.equal((await m.intentar(nuevo.token, contrasena, "5.5.5.3")).error, "La contraseña no es correcta. Te quedan 4 intentos.");
+  assert.equal(m.puedeSubir(nuevo.token, "5.5.5.3"), "La contraseña es necesaria para continuar."); // la cookie era del anterior
+  assert.equal((await m.intentar(nuevo.token, contrasena, "5.5.5.3")).error, "La contraseña no es correcta. Quedan 4 intentos.");
   // Cliente desactivado (H2): ni con la contraseña correcta, y no cuenta como intento.
   const inactivo = m.generar(false);
   assert.equal((await m.intentar(inactivo.token, inactivo.contrasena, "5.5.5.4")).error, MENSAJE_CLIENTE_INACTIVO);
@@ -250,7 +250,7 @@ test("J1: un hash guardado con formato raro nunca coincide (y no lanza error)", 
     assert.equal(contrasenaCoincide("ABC", raro), false, raro);
   }
   assert.equal(normalizarContrasena("  abcd2345xy \n"), "ABCD2345XY");
-  assert.equal(mensajeBloqueo(1), "Demasiados intentos. Espera 1 minuto y vuelve a intentar.");
+  assert.equal(mensajeBloqueo(1), "Demasiados intentos. Es necesario esperar 1 minuto y volver a intentar.");
 });
 
 test("J1: la aplicación usa estas mismas reglas (no una copia)", () => {

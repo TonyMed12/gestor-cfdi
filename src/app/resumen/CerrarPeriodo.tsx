@@ -133,7 +133,7 @@ export function CerrarPeriodo({
     try {
       r = await cerrarPeriodo(clienteId, mesAnio, conExcepcion ? motivoSinSat : undefined);
     } catch {
-      r = { error: "No se pudo cerrar el periodo. Vuelve a intentarlo." };
+      r = { error: "No se pudo cerrar el periodo. Es necesario volver a intentarlo." };
     }
     setCerrando(false);
     if (r.error) return setErrorCierre(r.error);
@@ -212,7 +212,7 @@ export function CerrarPeriodo({
               </p>
             </Aviso>
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-semibold">Puedes seguir exportando el resumen cerrado:</span>
+              <span className="text-sm font-semibold">El resumen cerrado puede seguir exportándose:</span>
               {botonesExportar}
             </div>
           </>
@@ -240,7 +240,7 @@ export function CerrarPeriodo({
                 </div>
                 {consultando && (
                   <p role="status" className="m-0 text-sm text-text-muted">
-                    Se consulta cada factura del periodo; con muchas facturas puede tardar unos minutos. No cierres la página.
+                    Se consulta cada factura del periodo; con muchas facturas puede tardar unos minutos. La página debe permanecer abierta.
                   </p>
                 )}
                 <div aria-live="polite" className="empty:hidden">
@@ -285,7 +285,7 @@ export function CerrarPeriodo({
               </div>
             ),
             puedeSeguir: satHecho || conExcepcion,
-            motivoBloqueo: servicioCaido ? "Escribe el motivo para continuar con la consulta pendiente." : "Consulta al SAT para continuar.",
+            motivoBloqueo: servicioCaido ? "Se requiere el motivo para continuar con la consulta pendiente." : "Se requiere la consulta al SAT para continuar.",
           },
           {
             id: "pendientes",
@@ -353,7 +353,7 @@ export function CerrarPeriodo({
           {
             id: "exportar",
             titulo: "Exportar",
-            encabezado: "Guarda una copia del resumen",
+            encabezado: "Copia del resumen antes del cierre",
             descripcion:
               "Copia opcional del resumen antes del cierre; también podrá exportarse después. Cada exportación queda en la bitácora.",
             contenido: botonesExportar,
@@ -361,7 +361,7 @@ export function CerrarPeriodo({
           {
             id: "cerrar",
             titulo: "Cerrar",
-            encabezado: `Revisa y cierra ${nombreMes}`,
+            encabezado: `Revisión y cierre de ${nombreMes}`,
             descripcion: "Esto es lo que va a quedar fijo. Después de cerrar no se puede reabrir.",
             contenido: (
               <div className="flex flex-col gap-4">
@@ -408,7 +408,7 @@ export function CerrarPeriodo({
                     detalle={
                       descargados.length > 0
                         ? `Descargaste: ${descargados.map((f) => (f === "xlsx" ? "Excel" : f.toUpperCase())).join(", ")}.`
-                        : "No descargaste ninguna copia en esta visita. Es opcional: podrás exportarlo después."
+                        : "No se descargó ninguna copia en esta visita. Es opcional: podrá exportarse después."
                     }
                   />
                 </ul>

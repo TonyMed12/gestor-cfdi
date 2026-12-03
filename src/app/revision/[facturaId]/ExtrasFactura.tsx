@@ -138,7 +138,7 @@ export function TipoCambioFactura({ factura, puedeDecidir }: { factura: Factura;
               Cancelar
             </Boton>
           </div>
-          <p className="m-0 text-small text-text-muted">El cambio queda en la bitácora con tu nombre.</p>
+          <p className="m-0 text-small text-text-muted">El cambio queda registrado en la bitácora.</p>
         </form>
       )}
     </Tarjeta>
@@ -161,8 +161,7 @@ export function AvisoPagos({ factura }: { factura: Factura }) {
         }
       >
         <p className="m-0">
-          Esta factura se paga después o en parcialidades y en el repositorio de este cliente no hay ningún complemento
-          de pago que la relacione. Pídeselo al cliente y súbelo: el aviso se quita solo cuando llegue.
+          Esta factura se paga después o en parcialidades y en el repositorio de este cliente no hay un complemento de pago que la relacione. Debe solicitarse al cliente y cargarse: el aviso desaparece cuando llegue.
         </p>
         <p className="m-0 flex flex-wrap items-center gap-x-1 text-text-muted">
           No impide aprobarla.

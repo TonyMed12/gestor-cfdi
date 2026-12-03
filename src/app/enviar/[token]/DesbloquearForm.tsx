@@ -29,20 +29,20 @@ export function DesbloquearForm({ token }: { token: string }) {
   return (
     <section aria-label="Escribir la contraseña" className="flex flex-col rounded-card border border-border bg-surface shadow-card">
       <div className="border-b border-border px-5 py-4">
-        <IndicadorPasos pasos={PASOS_ENVIO} actual={0} etiqueta="Pasos para enviar tus facturas" />
+        <IndicadorPasos pasos={PASOS_ENVIO} actual={0} etiqueta="Pasos para enviar las facturas" />
       </div>
       <form onSubmit={enviar} className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-subtitle font-semibold">Paso 1 de {PASOS_ENVIO.length}: escribe la contraseña</h2>
+          <h2 className="m-0 text-subtitle font-semibold">Paso 1 de {PASOS_ENVIO.length}: escribir la contraseña</h2>
           <p className="m-0 text-sm text-text-muted">
-            Es la contraseña que te dio tu contador junto con este enlace. Después podrás elegir tus archivos.
+            Es la contraseña entregada por el contador junto con este enlace. Después podrán elegirse los archivos.
           </p>
         </div>
         <CampoContrasena
           id="contrasena"
           name="contrasena"
           etiqueta="Contraseña"
-          ayuda="Escríbela tal como te la dieron. No importa si usas mayúsculas o minúsculas."
+          ayuda="Se escribe tal como se entregó, sin importar mayúsculas o minúsculas."
           required
           maxLength={20}
           autoComplete="off"
@@ -59,7 +59,7 @@ export function DesbloquearForm({ token }: { token: string }) {
           Continuar
         </Boton>
         <p className="m-0 text-small text-text-muted">
-          ¿No tienes la contraseña o no funciona? Pídesela de nuevo a tu contador.
+          Si no se tiene la contraseña o no funciona, debe solicitarse de nuevo al contador.
         </p>
       </form>
     </section>

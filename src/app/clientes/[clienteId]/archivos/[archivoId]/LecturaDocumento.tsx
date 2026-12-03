@@ -39,7 +39,7 @@ export function LecturaDocumento({
     : [];
   const calidad = lectura?.calidad;
   const porConfirmar = factura?.estadoRevision === "por_confirmar"
-    ? lectura?.porConfirmar ?? "Revisa los datos contra el documento antes de aprobarla"
+    ? lectura?.porConfirmar ?? "Los datos deben revisarse contra el documento antes de aprobar"
     : null;
   const porOcr = lectura?.origen === "ocr";
   const minima = lectura ? confianzaMinima(lectura.campos) : null;
@@ -109,7 +109,7 @@ export function LecturaDocumento({
         <EstadoVacio
           compacto
           titulo="Este documento no tiene una factura leída"
-          descripcion="No hay campos que corregir. Vuelve a subirlo con mejor luz, enfoque y resolución, o sube el XML de la factura."
+          descripcion="No hay campos que corregir. Se recomienda volver a cargarlo con mejor luz, enfoque y resolución, o cargar el XML de la factura."
         />
       )}
     </Tarjeta>

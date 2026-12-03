@@ -33,6 +33,6 @@ export function motivoPorConfirmar(medida: Record<CampoClave, number | null> = P
   if (bajos.length === 0) return null;
   const sinMedir = bajos.every((c) => medida[c] === null);
   return sinMedir
-    ? `Leída por OCR: la precisión de ${bajos.map((c) => NOMBRE[c]).join(", ")} aún no se mide con escaneos reales; confirma los datos contra la imagen`
-    : `Leída por OCR: ${bajos.map((c) => NOMBRE[c]).join(", ")} bajo el ${Math.round(UMBRAL_PRECISION * 100)} % de precisión; confirma los datos contra la imagen`;
+    ? `Leída por OCR: la precisión de ${bajos.map((c) => NOMBRE[c]).join(", ")} aún no se mide con escaneos reales; los datos deben confirmarse contra la imagen`
+    : `Leída por OCR: ${bajos.map((c) => NOMBRE[c]).join(", ")} bajo el ${Math.round(UMBRAL_PRECISION * 100)} % de precisión; los datos deben confirmarse contra la imagen`;
 }

@@ -32,7 +32,7 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
   const enUso = uso ? uso.pendientes + uso.claves + uso.reglas > 0 : false;
 
   async function borrar() {
-    if (enUso && !destino) return setError("Elige a qué categoría pasa lo que la usa.");
+    if (enUso && !destino) return setError("Debe elegirse a qué categoría pasa lo que la utiliza.");
     setEnviando(true);
     const r = await eliminarCategoria(id, destino || undefined);
     setEnviando(false);
@@ -64,12 +64,12 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
               La usan {uso.pendientes} factura(s) sin aprobar, {uso.claves} clave(s) del SAT y {uso.reglas} regla(s).
             </p>
             <CampoSeleccion id={`destino-${id}`} etiqueta="Pasarlo todo a" value={destino} onChange={(e) => setDestino(e.target.value)}>
-              <option value="">Elige una categoría</option>
+              <option value="">Elegir una categoría</option>
               {destinos.filter((d) => d.id !== id).map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
             </CampoSeleccion>
           </>
         ) : (
-          <p className="m-0">No la usa nada. No se puede deshacer.</p>
+          <p className="m-0">Ningún registro la utiliza. No se puede deshacer.</p>
         )}
       </DialogoConfirmacion>
     </div>

@@ -32,7 +32,7 @@ const PASOS_ALTA = [
 // Al entrar con el segundo paso ya activo: la contraseña ya se escribió, falta el código.
 const PASOS_ENTRAR = [
   { id: "contrasena", titulo: "Contraseña" },
-  { id: "codigo", titulo: "Código de tu app" },
+  { id: "codigo", titulo: "Código de la app" },
 ];
 
 const APPS = "Google Authenticator, Microsoft Authenticator o Authy";
@@ -63,7 +63,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
     if (errorAlta || !data) {
       setPaso({
         tipo: "falla",
-        mensaje: "No se pudo iniciar el alta. Pide al administrador que revise que la verificación en dos pasos esté activada.",
+        mensaje: "No se pudo iniciar el alta. El administrador debe revisar que la verificación en dos pasos esté activada.",
       });
       return;
     }
@@ -77,7 +77,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
       supabase.auth.mfa.listFactors(),
     ]);
     if (errorFactores || !factores) {
-      setPaso({ tipo: "falla", mensaje: "No se pudo consultar tu verificación en dos pasos. Vuelve a iniciar sesión." });
+      setPaso({ tipo: "falla", mensaje: "No se pudo consultar la verificación en dos pasos. Es necesario volver a iniciar sesión." });
       return;
     }
     const verificado = factores.totp[0]; // solo trae los ya confirmados
@@ -107,7 +107,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
     e.preventDefault();
     if (paso.tipo !== "alta" && paso.tipo !== "codigo") return;
     const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\D/g, "");
-    if (codigo.length !== 6) return setError("Escribe los 6 dígitos que muestra tu app.");
+    if (codigo.length !== 6) return setError("Se requieren los 6 dígitos que muestra la app.");
     setError("");
     setEnviando(true);
     // Reto + verificación: si el código es correcto, Supabase renueva la sesión con el segundo paso cumplido.
@@ -116,8 +116,8 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
     if (errorCodigo) {
       setError(
         errorCodigo.status === 429
-          ? "Demasiados intentos. Espera un momento y vuelve a intentar."
-          : "El código no es correcto o ya venció. Escribe el que muestra tu app en este momento.",
+          ? "Demasiados intentos. Es necesario esperar un momento y volver a intentar."
+          : "El código no es correcto o ya venció. Debe capturarse el que muestra la app en este momento.",
       );
       return;
     }
@@ -133,7 +133,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
     const { error: errorQuitar } = await supabase.auth.mfa.unenroll({ factorId });
     if (errorQuitar) {
       setEnviando(false);
-      return setError("No se pudo quitar. Vuelve a intentar.");
+      return setError("No se pudo quitar. Es necesario volver a intentar.");
     }
     await supabase.auth.refreshSession();
     setEnviando(false);
@@ -153,7 +153,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
       id="codigo"
       name="codigo"
       etiqueta="Código de 6 dígitos"
-      ayuda="Cambia cada 30 segundos: escribe el que ves en este momento."
+      ayuda="Cambia cada 30 segundos: debe capturarse el que se ve en este momento."
       error={error || undefined}
       inputMode="numeric"
       autoComplete="one-time-code"
@@ -176,10 +176,10 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
       ) : (
         <>
           {paso.tipo === "cargando" && (
-            <Tarjeta etiqueta="Revisando tu cuenta">
+            <Tarjeta etiqueta="Revisando la cuenta">
               <p role="status" className="m-0 flex items-center gap-2 text-body text-text-muted">
                 <IconoGirando size={18} />
-                Revisando tu cuenta…
+                Revisando la cuenta…
               </p>
             </Tarjeta>
           )}
@@ -191,10 +191,9 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
           )}
 
           {paso.tipo === "invitacion" && (
-            <Tarjeta titulo="Protege tu cuenta con un segundo paso" nivelTitulo={2}>
+            <Tarjeta titulo="Protección de la cuenta con un segundo paso" nivelTitulo={2}>
               <p className="m-0 text-body">
-                Además de tu contraseña, se te pedirá un código que cambia cada 30 segundos en una app de tu teléfono
-                ({APPS}). Así nadie entra a tu cuenta solo con tu contraseña.
+                Además de la contraseña, se solicitará un código que cambia cada 30 segundos en una app del teléfono ({APPS}). Así la contraseña sola no basta para entrar a la cuenta.
               </p>
               <p className="m-0 text-sm text-text-muted">Se configura una sola vez y toma unos dos minutos.</p>
               <div className="flex flex-wrap gap-2">
@@ -211,8 +210,8 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
           {paso.tipo === "alta" && (
             <>
               {obligatorio && (
-                <Aviso tono="info" titulo="Tu despacho pide este segundo paso para tu cuenta">
-                  Solo se configura una vez. Después, al entrar, se te pedirá el código de tu app.
+                <Aviso tono="info" titulo="El despacho exige este segundo paso para esta cuenta">
+                  Solo se configura una vez. Después, al entrar, se solicitará el código de la app.
                 </Aviso>
               )}
               <section aria-label="Activar la verificación en dos pasos" className="flex flex-col rounded-card border border-border bg-surface shadow-card">
@@ -223,11 +222,10 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                 {subpaso === 0 && (
                   <div className="flex flex-col gap-4 p-5">
                     <h2 ref={titulo} tabIndex={-1} className="m-0 text-subtitle font-semibold outline-none">
-                      Paso 1 de 3: instala una app de códigos en tu teléfono
+                      Paso 1 de 3: instalar una app de códigos en el teléfono
                     </h2>
                     <p className="m-0 text-body">
-                      Busca en la tienda de tu teléfono una de estas apps gratuitas e instálala: {APPS}. Si ya tienes
-                      una, usa esa misma.
+                      En la tienda del teléfono debe buscarse e instalarse una de estas apps gratuitas: {APPS}. Si ya hay una instalada, puede usarse esa misma.
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {!obligatorio ? (
@@ -248,7 +246,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                       Paso 2 de 3: escanea este código con la app
                     </h2>
                     <p className="m-0 text-body">
-                      Abre la app, elige &quot;Agregar cuenta&quot; (o el signo +) y apunta la cámara a este código.
+                      En la app se elige &quot;Agregar cuenta&quot; (o el signo +) y se apunta la cámara a este código.
                     </p>
                     <div className="flex flex-wrap items-start gap-4">
                       {/* El QR llega de Supabase como imagen SVG en una dirección data:, no es un archivo del sitio. */}
@@ -261,9 +259,9 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                         className="block rounded-control border border-border bg-white p-2"
                       />
                       <div className="flex min-w-[200px] flex-1 flex-col gap-1.5 rounded-control bg-surface-muted p-3.5 text-sm">
-                        <span className="font-semibold">¿No puedes escanearlo?</span>
+                        <span className="font-semibold">¿No es posible escanearlo?</span>
                         <span className="text-text-muted">
-                          En la app elige &quot;Escribir una clave&quot; y copia esta:
+                          En la app se elige &quot;Escribir una clave&quot; y se copia esta:
                         </span>
                         <code className="font-mono text-sm break-all text-text">{paso.secreto}</code>
                       </div>
@@ -282,11 +280,10 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                 {subpaso === 2 && (
                   <form onSubmit={confirmar} className="flex flex-col gap-4 p-5">
                     <h2 className="m-0 text-subtitle font-semibold">
-                      Paso 3 de 3: escribe el código que te muestra la app
+                      Paso 3 de 3: escribir el código que muestra la app
                     </h2>
                     <p className="m-0 text-body">
-                      La app ya muestra un código de 6 dígitos para esta cuenta. Escríbelo para comprobar que quedó
-                      bien configurada.
+                      La app ya muestra un código de 6 dígitos para esta cuenta. Se captura para comprobar que quedó bien configurada.
                     </p>
                     {campoCodigo}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -309,17 +306,16 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                 <IndicadorPasos pasos={PASOS_ENTRAR} actual={1} etiqueta="Pasos para entrar" />
               </div>
               <form onSubmit={confirmar} className="flex flex-col gap-4 p-5">
-                <h2 className="m-0 text-subtitle font-semibold">Paso 2 de 2: escribe el código de tu app</h2>
+                <h2 className="m-0 text-subtitle font-semibold">Paso 2 de 2: escribir el código de la app</h2>
                 <p className="m-0 text-body">
-                  Abre la app de códigos de tu teléfono y escribe el código de esta cuenta.
+                  En la app de códigos del teléfono aparece el código de esta cuenta, que debe capturarse.
                 </p>
                 {campoCodigo}
                 <Boton type="submit" tamano="lg" completo cargando={enviando} textoCargando="Verificando…">
                   Entrar
                 </Boton>
                 <p className="m-0 text-small text-text-muted">
-                  ¿Perdiste o cambiaste tu teléfono? Pide al administrador de tu despacho que restablezca tu
-                  verificación desde &quot;Usuarios&quot;.
+                  Si el teléfono se perdió o se cambió, el administrador del despacho puede restablecer la verificación desde &quot;Usuarios&quot;.
                 </p>
               </form>
             </section>
@@ -328,18 +324,18 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
           {paso.tipo === "activo" && (
             <>
               <Aviso tono="exito" resultado titulo="La verificación en dos pasos está activa">
-                Tu cuenta la tiene activada y esta sesión ya la pasó. No tienes que hacer nada más.
+                La cuenta la tiene activada y esta sesión ya la pasó. No se requiere nada más.
               </Aviso>
-              <Tarjeta etiqueta="Qué puedes hacer">
+              <Tarjeta etiqueta="Opciones disponibles">
                 <Boton onClick={() => router.push("/dashboard")} iconoFinal={<IconoFlechaDerecha size={16} />}>
                   Ir a la aplicación
                 </Boton>
                 {obligatorio ? (
-                  <p className="m-0 text-sm text-text-muted">Tu despacho la exige para tu cuenta: no se puede quitar.</p>
+                  <p className="m-0 text-sm text-text-muted">El despacho la exige para esta cuenta: no se puede quitar.</p>
                 ) : (
                   <div className="flex flex-col gap-1.5 border-t border-border-row pt-4">
                     <p className="m-0 text-sm text-text-muted">
-                      Si ya no quieres usarla, puedes quitarla. Entrarás solo con tu contraseña.
+                      Si ya no se desea usar, puede quitarse. El acceso será solo con la contraseña.
                     </p>
                     <Boton variante="peligro-sutil" tamano="sm" disabled={enviando} onClick={() => { setError(""); setConfirmandoQuitar(true); }}>
                       Quitar la verificación en dos pasos
@@ -349,7 +345,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
               </Tarjeta>
               <DialogoConfirmacion
                 abierto={confirmandoQuitar}
-                titulo="¿Quitar la verificación en dos pasos de tu cuenta?"
+                titulo="¿Quitar la verificación en dos pasos de esta cuenta?"
                 textoConfirmar="Sí, quitar la verificación"
                 peligro
                 cargando={enviando}
@@ -357,7 +353,7 @@ export function VerificacionForm({ obligatorio }: { obligatorio: boolean }) {
                 alConfirmar={() => void quitar(paso.factorId)}
                 alCancelar={() => { setConfirmandoQuitar(false); setError(""); }}
               >
-                <p className="m-0">Entrarás solo con tu contraseña. Puedes volver a activarla cuando quieras desde esta pantalla.</p>
+                <p className="m-0">El acceso será solo con la contraseña. Puede volver a activarse en cualquier momento desde esta pantalla.</p>
               </DialogoConfirmacion>
             </>
           )}

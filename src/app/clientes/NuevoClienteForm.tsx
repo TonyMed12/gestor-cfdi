@@ -31,8 +31,8 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
 
   function revisarDatos() {
     const nuevos: { razon?: string; rfc?: string; contacto?: string } = {};
-    if (!razon.trim()) nuevos.razon = "Escribe la razón social o el nombre del cliente.";
-    if (!rfc.trim()) nuevos.rfc = "Escribe el RFC del cliente.";
+    if (!razon.trim()) nuevos.razon = "La razón social o el nombre del cliente es obligatorio.";
+    if (!rfc.trim()) nuevos.rfc = "El RFC del cliente es obligatorio.";
     else if (!FORMATO_RFC.test(rfc.trim())) nuevos.rfc = "El RFC debe tener 12 o 13 caracteres, sin espacios ni guiones.";
     const contacto = leerContacto(correo, telefono);
     if ("error" in contacto) nuevos.contacto = contacto.error;
@@ -52,10 +52,10 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
     });
     if (error) {
       return error.code === "23505"
-        ? "Ya tienes un cliente con ese RFC. Búscalo en la lista de abajo."
+        ? "Ya existe un cliente con ese RFC. Aparece en la lista inferior."
         : error.code === "42501"
           ? "Solo el administrador o el contador pueden dar de alta clientes."
-          : "No se pudo guardar el cliente. Vuelve a intentarlo.";
+          : "No se pudo guardar el cliente. Es necesario volver a intentarlo.";
     }
     // Solo para ofrecer el enlace a su ficha: si esta lectura falla, el cliente ya quedó dado de alta y está en la lista.
     const { data } = await supabase.from("clientes").select("id").eq("rfc", rfcCliente).maybeSingle();
@@ -105,9 +105,9 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
             <div className="flex flex-col gap-1.5 text-sm">
               <p className="m-0 font-semibold">Qué sigue</p>
               <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-text-muted">
-                <li>Sube sus facturas (XML, PDF, fotos o un ZIP) desde su ficha.</li>
-                <li>O dale un enlace de envío o una dirección de correo para que él las mande: están en &quot;Recibir facturas&quot;.</li>
-                <li>También puedes subirlas sin elegir cliente en la bandeja de entrada: llegan solas a su repositorio por el RFC.</li>
+                <li>Sus facturas (XML, PDF, fotos o un ZIP) se cargan desde su ficha.</li>
+                <li>También puede enviarlas mediante un enlace o una dirección de correo, disponibles en &quot;Recibir facturas&quot;.</li>
+                <li>Pueden cargarse además sin elegir cliente en la bandeja de entrada: llegan a su repositorio según el RFC.</li>
               </ol>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -116,7 +116,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
                   Subir sus facturas
                 </BotonEnlace>
               ) : (
-                <span className="text-sm text-text-muted">Ábrelo desde la lista de abajo para subir sus facturas.</span>
+                <span className="text-sm text-text-muted">Las facturas se cargan al abrirlo desde la lista inferior.</span>
               )}
               <Boton variante="secundario" icono={<IconoMas size={16} />} onClick={empezarOtro}>
                 Agregar otro cliente
@@ -129,7 +129,7 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
         {
           id: "datos",
           titulo: "Datos",
-          encabezado: "Escribe los datos del cliente",
+          encabezado: "Datos del cliente",
           descripcion: "El RFC permite reconocer a quién pertenece cada factura recibida.",
           alSiguiente: revisarDatos,
           contenido: (

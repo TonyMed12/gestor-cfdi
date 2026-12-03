@@ -57,14 +57,14 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
           >
             Descargar del SAT e importar
           </Boton>
-          <p className="m-0 text-small text-text-muted">Si el SAT no responde, usa la opción 2.</p>
+          <p className="m-0 text-small text-text-muted">Si el SAT no responde, se usa la opción 2.</p>
         </section>
 
         <form onSubmit={subir} aria-labelledby="lista-opcion-2" className="flex flex-col gap-3 rounded-card border border-border bg-surface-muted p-4">
           <div className="flex flex-col gap-1">
             <h3 id="lista-opcion-2" className="m-0 text-body font-semibold">Opción 2: subir el archivo</h3>
             <p className="m-0 text-sm text-text-muted">
-              Descarga a mano el archivo &quot;Listado_Completo_69-B.csv&quot; del portal del SAT y súbelo aquí.
+              Descargar a mano el archivo &quot;Listado_Completo_69-B.csv&quot; del portal del SAT y subirlo aquí.
               {urlOficial && (
                 <>
                   {" "}Dirección oficial: <span className="font-mono text-small break-all">{urlOficial}</span>
@@ -88,7 +88,7 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
             type="date"
             etiqueta="Fecha de la lista"
             opcional
-            ayuda="Llénala solo si el archivo no trae su fecha (la aplicación te lo dirá)."
+            ayuda="Solo se llena si el archivo no trae su fecha (la aplicación lo indica)."
             claseCampo="w-full sm:w-[220px]"
           />
           <Boton

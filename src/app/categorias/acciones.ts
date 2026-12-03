@@ -14,12 +14,12 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   const nombre = String(datos.get("nombre") ?? "").trim();
   const deducible = datos.get("deducible") === "on";
 
-  if (!nombre) return { error: "Escribe un nombre." };
+  if (!nombre) return { error: "El nombre es obligatorio." };
   if (nombre.length > 60) return { error: "El nombre no puede pasar de 60 caracteres." };
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
 
   const { data: yo } = await supabase
     .from("usuario")
@@ -42,7 +42,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   if (repetidas && repetidas.length > 0) {
     return {
       error: repetidas[0].cliente_id
-        ? "Un cliente ya tiene una categoría propia con ese nombre. Usa otro nombre."
+        ? "Un cliente ya tiene una categoría propia con ese nombre. Debe usarse otro nombre."
         : "Ya existe una categoría con ese nombre.",
     };
   }
@@ -73,7 +73,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
 async function sesionDeDecisor() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden cambiar categorías." } as const;
@@ -85,11 +85,11 @@ const MENSAJES_BORRADO: Record<string, string> = {
   CA001: "Solo el administrador o el contador pueden cambiar categorías.",
   CA002: "No se encontró la categoría.",
   CA003: "No se puede borrar: la usan facturas aprobadas o de meses cerrados, y esas no se cambian.",
-  CA004: "La categoría está en uso: elige a cuál pasa lo que la usa.",
+  CA004: "La categoría está en uso: debe elegirse a cuál pasa lo que la utiliza.",
   CA005: "Esa categoría no sirve como destino.",
 };
 const mensajeBorrado = (codigo?: string) =>
-  MENSAJES_BORRADO[codigo ?? ""] ?? "No se pudo completar. Si es la primera vez que se usa, avisa a quien administra la instalación.";
+  MENSAJES_BORRADO[codigo ?? ""] ?? "No se pudo completar. Si es la primera vez que se usa, debe avisarse a quien administra la instalación.";
 
 export async function editarCategoria(id: string, datos: FormData): Promise<{ error?: string }> {
   const sesion = await sesionDeDecisor();

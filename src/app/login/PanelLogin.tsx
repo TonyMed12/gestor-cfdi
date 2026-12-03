@@ -19,7 +19,7 @@ export function PanelLogin() {
       <header className="flex items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-display leading-tight font-bold">Iniciar sesión</h1>
-          <p className="m-0 text-body text-text-muted">Entra con el correo y la contraseña que te dio tu despacho.</p>
+          <p className="m-0 text-body text-text-muted">Acceso con el correo y la contraseña que entregó el despacho.</p>
         </div>
         <div className="-mb-1 shrink-0">
           <MascotaFactura tapandoOjos={verContrasena} />
@@ -32,7 +32,7 @@ export function PanelLogin() {
         <LoginForm alVerContrasena={setVerContrasena} />
       </Tarjeta>
       <p className="m-0 text-small text-text-muted">
-        ¿No puedes entrar? Pide al administrador de tu despacho que revise tu cuenta o te dé una contraseña nueva.
+        Si no es posible entrar, el administrador del despacho puede revisar la cuenta o entregar una contraseña nueva.
       </p>
     </div>
   );

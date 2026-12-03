@@ -55,7 +55,7 @@ export function FormRegla({ opciones }: { opciones: Opcion[] }) {
           claseCampo="min-w-[240px] flex-1"
         >
           <option value="" disabled>
-            Elige una categoría
+            Elegir una categoría
           </option>
           {opciones.map((o) => (
             <option key={o.id} value={o.id}>

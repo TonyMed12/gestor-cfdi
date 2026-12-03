@@ -81,7 +81,7 @@ export default async function PeriodoClientePage({
 
       {!abierto && (
         <Aviso tono="info" titulo={describirCierre(periodo.cerradoEn, periodo.cerradoPor)}>
-          Cualquier cambio a sus facturas pide un motivo, que queda en la bitácora. Puedes consultarlas y descargar su resumen.
+          Cualquier cambio a sus facturas requiere un motivo, que queda en la bitácora. Pueden consultarse y descargarse su resumen.
         </Aviso>
       )}
 
@@ -144,17 +144,17 @@ export default async function PeriodoClientePage({
       </Tarjeta>
 
       {!abierto ? (
-        <SiguientePaso listo texto={`${conMayuscula(mes)} ya está cerrado`} detalle="Puedes consultar o descargar su resumen." href={hrefResumen} etiqueta="Ver el resumen" />
+        <SiguientePaso listo texto={`${conMayuscula(mes)} ya está cerrado`} detalle="Su resumen puede consultarse o descargarse." href={hrefResumen} etiqueta="Ver el resumen" />
       ) : porRevisar > 0 ? (
         <SiguientePaso
-          texto={`Revisa ${porRevisar === 1 ? "la factura pendiente" : `las ${porRevisar} facturas pendientes`} de ${mes}`}
+          texto={`Revisar ${porRevisar === 1 ? "la factura pendiente" : `las ${porRevisar} facturas pendientes`} de ${mes}`}
           detalle="Un periodo no se puede cerrar con facturas por revisar."
           href={hrefBandeja}
           etiqueta="Ir a la bandeja de revisión"
         />
       ) : (
         <SiguientePaso
-          texto={`Mira el resumen de ${mes}`}
+          texto={`Consultar el resumen de ${mes}`}
           detalle="Ahí ves los totales por categoría, exportas y cierras el periodo."
           href={hrefResumen}
           etiqueta="Ir al resumen del periodo"

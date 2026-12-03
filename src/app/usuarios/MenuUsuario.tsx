@@ -100,7 +100,7 @@ export function MenuUsuario({
       await navigator.clipboard.writeText(temporal);
       avisar("Contraseña copiada.");
     } catch {
-      avisar("No se pudo copiar. Selecciónala y cópiala a mano.");
+      avisar("No se pudo copiar. Puede seleccionarse y copiarse a mano.");
     }
   }
 
@@ -167,7 +167,7 @@ export function MenuUsuario({
         alCancelar={cerrar}
       >
         <p className="m-0">
-          Su contraseña actual dejará de servir. Verás una contraseña temporal una sola vez para que se la entregues.
+          Su contraseña actual dejará de servir. Se mostrará una sola vez una contraseña temporal para entregarla.
         </p>
       </DialogoConfirmacion>
 
@@ -179,7 +179,7 @@ export function MenuUsuario({
         alConfirmar={() => void copiar()}
         alCancelar={() => { setTemporal(""); cerrar(); }}
       >
-        <p className="m-0">Entrégasela a la persona. No se volverá a mostrar.</p>
+        <p className="m-0">Debe entregarse a la persona. No se volverá a mostrar.</p>
         <code className="select-all rounded-control border border-border bg-surface-muted px-4 py-3 text-center font-mono text-subtitle font-semibold tracking-wide break-all text-text">
           {temporal}
         </code>
@@ -202,7 +202,7 @@ export function MenuUsuario({
           </CampoSeleccion>
           {nuevoRol === "cliente" && rol !== "cliente" && (
             <CampoSeleccion id={`cliente-${id}`} etiqueta="Cliente del portal" value={cliente} onChange={(e) => setCliente(e.target.value)}>
-              <option value="">Elige un cliente</option>
+              <option value="">Elegir un cliente</option>
               {clientes.map((c) => (
                 <option key={c.id} value={c.id}>{c.razonSocial}</option>
               ))}
@@ -226,7 +226,7 @@ export function MenuUsuario({
         alConfirmar={() => void hacer(() => cambiarEstadoUsuario(id, false), `Se desactivó a ${nombre}: ya no puede iniciar sesión.`)}
         alCancelar={cerrar}
       >
-        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y puedes reactivarla cuando quieras.</p>
+        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y la cuenta puede reactivarse en cualquier momento.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion
@@ -247,14 +247,14 @@ export function MenuUsuario({
 
       <DialogoConfirmacion
         abierto={dialogo === "exigirme"}
-        titulo="¿Exigir la verificación en dos pasos a tu propia cuenta?"
-        textoConfirmar="Sí, exigírmela"
+        titulo="¿Exigir la verificación en dos pasos a la cuenta propia?"
+        textoConfirmar="Sí, exigirla"
         cargando={enviando}
         error={dialogo === "exigirme" ? error || undefined : undefined}
-        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Se te exigirán los dos pasos.")}
+        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Se exigirán los dos pasos.")}
         alCancelar={cerrar}
       >
-        <p className="m-0">En la siguiente pantalla se te pedirá activarla con una app de códigos en tu teléfono.</p>
+        <p className="m-0">En la siguiente pantalla se solicitará activarla con una app de códigos en el teléfono.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion
@@ -268,7 +268,7 @@ export function MenuUsuario({
         alCancelar={cerrar}
       >
         <p className="m-0">
-          Úsalo si perdió o cambió su teléfono. Tendrá que dar de alta una app nueva al entrar. Su contraseña no cambia.
+          Se usa cuando la persona perdió o cambió su teléfono. Deberá dar de alta una app nueva al entrar. Su contraseña no cambia.
         </p>
       </DialogoConfirmacion>
     </div>

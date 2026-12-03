@@ -40,8 +40,7 @@ export async function AvisosResumen({
           }
         >
           <p className="m-0">
-            Son facturas de este periodo que se pagan después o en parcialidades y aún no tienen complemento de pago en
-            el repositorio del cliente. Pídeselos y súbelos: el aviso se quita solo. No cambia las cifras.
+            Son facturas de este periodo que se pagan después o en parcialidades y aún no tienen complemento de pago en el repositorio del cliente. Deben solicitarse y cargarse: el aviso desaparece solo. No cambia las cifras.
           </p>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {ppd.map((f) => (

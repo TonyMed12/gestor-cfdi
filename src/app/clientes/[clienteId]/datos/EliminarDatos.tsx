@@ -44,7 +44,7 @@ export function EliminarDatos({
 
   // Último paso del asistente: revisa lo escrito y, si está bien, abre el diálogo. No elimina nada todavía.
   function pedirConfirmacion(): string | false {
-    if (!puedeEliminar) return "Primero descarga la exportación completa (paso 2) y comprueba de nuevo.";
+    if (!puedeEliminar) return "Primero debe descargarse la exportación completa (paso 2) y comprobarse de nuevo.";
     const revision = revisar();
     if (!revision.ok) return revision.error;
     setError("");
@@ -56,7 +56,7 @@ export function EliminarDatos({
     setError("");
     const revision = revisar();
     if (!revision.ok || !puedeEliminar) {
-      setError(revision.ok ? "Primero descarga la exportación completa y comprueba de nuevo." : revision.error);
+      setError(revision.ok ? "Primero debe descargarse la exportación completa y comprobarse de nuevo." : revision.error);
       return;
     }
     setEnviando(true);
@@ -101,8 +101,7 @@ export function EliminarDatos({
                 </Aviso>
                 {facturasEnRetencion > 0 && (
                   <Aviso tono="aviso" titulo={`Hay ${enRetencion} en retención de cinco años`}>
-                    Solo se pueden borrar si el cliente lo pidió al terminar la relación con el despacho. En el último paso
-                    tendrás que declararlo y escribir el motivo.
+                    Solo pueden borrarse si el cliente lo pidió al terminar la relación con el despacho. En el último paso se requiere declararlo y escribir el motivo.
                   </Aviso>
                 )}
               </>
@@ -111,15 +110,15 @@ export function EliminarDatos({
           {
             id: "exportar",
             titulo: "Exportar antes",
-            encabezado: "Descarga primero la exportación completa",
+            encabezado: "Primero se descarga la exportación completa",
             descripcion: `Para eliminar hace falta una exportación completa ${vigencia}, sin archivos ni cambios posteriores. Es la copia que le queda al despacho o que se le entrega al cliente.`,
             puedeSeguir: puedeEliminar,
-            motivoBloqueo: "Descarga la exportación completa y pulsa \"Ya la descargué\".",
+            motivoBloqueo: "Se requiere descargar la exportación completa y pulsar \"Ya la descargué\".",
             contenido: (
               <>
                 {puedeEliminar ? (
                   <Aviso tono="exito" titulo="Hay una exportación completa vigente">
-                    {ultimaExportacion ?? "Puedes continuar."}
+                    {ultimaExportacion ?? "Es posible continuar."}
                   </Aviso>
                 ) : (
                   <Aviso tono="aviso" titulo="Falta una exportación completa vigente">
@@ -140,7 +139,7 @@ export function EliminarDatos({
                   </Boton>
                 </div>
                 <p className="m-0 text-small text-text-muted">
-                  La descarga puede tardar varios minutos si hay muchos archivos. Espera a que termine antes de comprobar.
+                  La descarga puede tardar varios minutos si hay muchos archivos. Debe terminar antes de comprobar.
                 </p>
               </>
             ),
@@ -148,10 +147,10 @@ export function EliminarDatos({
           {
             id: "confirmar",
             titulo: "Confirmar",
-            encabezado: "Confirma que quieres eliminar los datos",
-            descripcion: "Al pulsar el botón rojo se te pedirá confirmarlo una vez más.",
+            encabezado: "Confirmación de la eliminación de los datos",
+            descripcion: "Al pulsar el botón rojo se solicitará una confirmación adicional.",
             puedeSeguir: puedeEliminar && rfcEscrito.trim() !== "",
-            motivoBloqueo: puedeEliminar ? "Escribe el RFC del cliente para confirmar." : "Falta la exportación completa (paso 2).",
+            motivoBloqueo: puedeEliminar ? "Para confirmar se requiere el RFC del cliente." : "Falta la exportación completa (paso 2).",
             contenido: (
               <>
                 <CampoTexto
@@ -162,7 +161,7 @@ export function EliminarDatos({
                   required
                   etiqueta={
                     <>
-                      Para confirmar, escribe el RFC del cliente (<span className="font-mono">{rfc}</span>)
+                      Para confirmar, se escribe el RFC del cliente (<span className="font-mono">{rfc}</span>)
                     </>
                   }
                   className="font-mono uppercase"
@@ -183,7 +182,7 @@ export function EliminarDatos({
                   etiqueta={facturasEnRetencion > 0 ? `Motivo (mínimo ${MOTIVO_MINIMO} caracteres)` : "Motivo"}
                   opcional={facturasEnRetencion === 0}
                   placeholder="Por ejemplo: el cliente terminó el contrato y pidió por escrito el borrado el 3 de diciembre."
-                  ayuda="Queda en la bitácora junto con tu nombre y la fecha."
+                  ayuda="Queda registrado en la bitácora con el nombre de la persona y la fecha."
                   claseCampo="w-full max-w-[640px]"
                 />
               </>

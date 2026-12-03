@@ -23,13 +23,13 @@ export function motivoNoCambiarRol(c: {
   clienteId: string; // solo cuenta si el rol nuevo es "cliente"
   otrosAdministradoresActivos: number; // sin contar a la persona que se cambia
 }): string | null {
-  if (!(ROLES_USUARIO as readonly string[]).includes(c.rolNuevo)) return "Elige un rol.";
+  if (!(ROLES_USUARIO as readonly string[]).includes(c.rolNuevo)) return "Debe elegirse un rol.";
   if (c.rolNuevo === c.rolActual) return "La persona ya tiene ese rol.";
-  if (c.esYo) return "No puedes cambiar tu propio rol. Pídeselo a otro administrador.";
+  if (c.esYo) return "No es posible cambiar el rol propio. Debe solicitarse a otro administrador.";
   if (c.rolActual === "administrador" && c.activo && c.otrosAdministradoresActivos === 0) {
     return "El despacho se quedaría sin administrador.";
   }
-  if (c.rolNuevo === "cliente" && !c.clienteId) return "Elige a qué cliente pertenece esta cuenta del portal.";
+  if (c.rolNuevo === "cliente" && !c.clienteId) return "Debe elegirse a qué cliente pertenece esta cuenta del portal.";
   return null;
 }
 
@@ -48,7 +48,7 @@ export function consecuenciasDeCambiarRol(rolActual: string, rolNuevo: string): 
     if (conAsignados(rolActual)) textos.push("Su lista de clientes asignados se borra: el administrador ve a todos.");
   }
   if (conAsignados(rolNuevo) && !conAsignados(rolActual)) {
-    textos.push("Empieza sin clientes asignados: asígnaselos en la columna \"Clientes\".");
+    textos.push("Empieza sin clientes asignados: se asignan en la columna \"Clientes\".");
   }
   if (rolNuevo === "auxiliar") textos.push("Ya no podrá aprobar, rechazar, cerrar periodos ni cambiar clientes.");
   if (rolActual === "administrador" && rolNuevo !== "administrador") {

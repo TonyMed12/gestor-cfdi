@@ -50,8 +50,7 @@ export default async function FaltantesClientePage({ params }: { params: Promise
 
       {fallos.length > 0 && (
         <Aviso tono="aviso" titulo="La lista puede estar incompleta">
-          No se pudo consultar una parte ({fallos.join(", ")}). Vuelve a cargar la página en unos minutos antes de avisar
-          al cliente.
+          No se pudo consultar una parte ({fallos.join(", ")}). Conviene volver a cargar la página en unos minutos antes de avisar al cliente.
         </Aviso>
       )}
 
@@ -152,7 +151,7 @@ export default async function FaltantesClientePage({ params }: { params: Promise
       )}
       {aviso && !puedeAvisar && (
         <Aviso tono="info" titulo="Solo consulta">
-          El aviso al cliente lo generan el administrador o el contador. Tú puedes consultar la lista.
+          El aviso al cliente lo generan el administrador o el contador. Este rol consulta la lista.
         </Aviso>
       )}
 
@@ -160,7 +159,7 @@ export default async function FaltantesClientePage({ params }: { params: Promise
         <SiguientePaso
           listo
           texto="No hay nada que pedirle a este cliente"
-          detalle="Sigue con la revisión de sus facturas o mira el resumen de su periodo."
+          detalle="Sigue la revisión de sus facturas o el resumen de su periodo."
           href={`/resumen?cliente=${cliente.id}`}
           etiqueta="Ver el resumen del periodo"
         />

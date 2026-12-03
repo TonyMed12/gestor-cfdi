@@ -15,10 +15,10 @@ export type ArchivoGuardado = { id?: string; tipo?: TipoArchivo; error?: string;
 export async function guardarArchivoDeCliente(clienteId: string, datos: FormData): Promise<ArchivoGuardado> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol, activo, despacho_id").eq("id", user.id).maybeSingle();
   if (!yo?.activo || !["administrador", "contador", "auxiliar"].includes(yo.rol)) {
-    return { error: "No tienes permiso para subir facturas." };
+    return { error: "No hay permiso para subir facturas." };
   }
   const archivo = datos.get("archivo");
   if (!(archivo instanceof File)) return { error: "No llegó ningún archivo." };
@@ -70,7 +70,7 @@ export async function guardarArchivoDeCliente(clienteId: string, datos: FormData
   );
   if (errorSubida) {
     await supabase.from("archivo").update({ estado: "error", motivo_error: "No se pudo subir el archivo" }).eq("id", id);
-    return { error: "No se pudo subir; vuelve a intentarlo" };
+    return { error: "No se pudo subir; es necesario volver a intentarlo" };
   }
 
   let nota = "";

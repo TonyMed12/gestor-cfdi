@@ -98,8 +98,7 @@ export default async function ConfiguracionPage() {
           </Aviso>
         ) : (
           <Aviso tono="aviso" titulo="Aún no hay ninguna lista cargada">
-            Mientras no importes la lista, las facturas no muestran este aviso. Impórtala con una de las dos opciones de
-            abajo.
+            Mientras no se importe la lista, las facturas no muestran este aviso. Puede importarse con una de las dos opciones inferiores.
           </Aviso>
         )}
         <p className="m-0 text-sm text-text-muted">

@@ -47,7 +47,7 @@ export function SelectorResumen({
           if (elegido) ir(elegido.id, elegido.periodos[0]?.mesAnio ?? "");
         }}
       >
-        {!actual && <option value="">Elige un cliente</option>}
+        {!actual && <option value="">Elegir un cliente</option>}
         {clientes.map((c) => (
           <option key={c.id} value={c.id}>
             {c.razonSocial}
@@ -62,7 +62,7 @@ export function SelectorResumen({
         disabled={cargando || !actual || actual.periodos.length === 0}
         onChange={(e) => actual && ir(actual.id, e.target.value)}
       >
-        {!actual && <option value="">Primero elige un cliente</option>}
+        {!actual && <option value="">Primero debe elegirse un cliente</option>}
         {actual && actual.periodos.length === 0 && <option value="">Sin periodos</option>}
         {actual?.periodos.map((p) => (
           <option key={p.mesAnio} value={p.mesAnio}>

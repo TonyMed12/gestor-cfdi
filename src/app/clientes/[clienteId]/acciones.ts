@@ -114,8 +114,8 @@ async function guardarFacturaDePdf(
   const estadoSat = sat ? ESTADO_SAT[sat].texto : "sin consultar";
   if (exclusion) return { texto: `${origen}, pero excluida: ${exclusion}`, bien: false };
   return doc?.porConfirmar
-    ? { texto: `${origen} · SAT: ${estadoSat} · por confirmar: revisa los datos contra el documento`, bien: true }
-    : { texto: `${origen}${marca} · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
+    ? { texto: `${origen} · SAT: ${estadoSat} · por confirmar: los datos deben compararse con el documento`, bien: true }
+    : { texto: `${origen}${marca} · SAT: ${estadoSat} · los datos se confirman cuando llegue el XML`, bien: true };
 }
 
 // T5 (RF-47): la confirmación automática queda aparte de la de una persona. La escribe el servidor, sin usuario.
@@ -257,7 +257,7 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
 export async function reconsultarSat(archivoId: string): Promise<{ ok: boolean; texto: string }> {
   // G7: guardar el estado ante el SAT cambia la factura: solo administrador y contador (RLS también lo impide).
   const r = await rolDecisor();
-  if ("error" in r) return { ok: false, texto: r.error ?? "No tienes permiso para esto." };
+  if ("error" in r) return { ok: false, texto: r.error ?? "No hay permiso para esta acción." };
   const { ok, texto } = await consultarDeNuevo(archivoId);
   if (ok) await anotarAccion(await supabaseServidor(), "reconsulto_sat", { resultado: texto });
   return { ok, texto };
@@ -297,7 +297,7 @@ async function consultarDeNuevo(archivoId: string): Promise<Reconsulta> {
     uuid: factura.uuid_fiscal, rfcEmisor: factura.rfc_emisor, rfcReceptor: factura.rfc_receptor,
     total: String(factura.total), sello,
   });
-  if (!sat) return { ok: false, sinRespuesta: true, texto: "El SAT no respondió. Inténtalo de nuevo en un momento." };
+  if (!sat) return { ok: false, sinRespuesta: true, texto: "El SAT no respondió. Es necesario intentarlo de nuevo en un momento." };
 
   const cambios: Record<string, string> = { estado_sat: sat, fecha_consulta_sat: new Date().toISOString() };
   if (sat === "cancelada") {
@@ -314,7 +314,7 @@ async function consultarDeNuevo(archivoId: string): Promise<Reconsulta> {
       texto: `El SAT la reporta ${ESTADO_SAT[sat].texto.toLowerCase()}, pero su periodo está cerrado: no se cambió.`,
     };
   }
-  if (!actualizada?.length) return { ok: false, texto: "No tienes permiso para actualizar la factura" };
+  if (!actualizada?.length) return { ok: false, texto: "No hay permiso para actualizar la factura" };
   if (sat === "cancelada") {
     // El paso por_revisar → error no se permite desde la sesión del usuario (script de endurecimiento):
     // el permiso ya se comprobó al actualizar la factura con RLS, así que el archivo lo marca el servidor.
@@ -363,7 +363,7 @@ export async function reintentarLectura(archivoId: string): Promise<Lectura> {
         texto: error.code === "23505" ? "Ya hay otra copia de este archivo en el repositorio" : "No se pudo reintentar la lectura",
       };
     }
-    if (!data?.length) return { ok: false, texto: "El archivo cambió mientras tanto; recarga la página" };
+    if (!data?.length) return { ok: false, texto: "El archivo cambió mientras tanto; es necesario recargar la página" };
   }
   await anotarAccion(supabase, "reintento_lectura", { archivo_id: archivoId });
   return procesarXml(archivoId);
@@ -379,7 +379,7 @@ export async function generarEnlaceEnvio(clienteId: string): Promise<{
 }> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden generar enlaces." };
@@ -404,7 +404,7 @@ export async function generarEnlaceEnvio(clienteId: string): Promise<{
   );
   if (error) {
     console.error("generarEnlaceEnvio:", error.message);
-    return { error: "No se pudo generar el enlace. Intenta de nuevo." };
+    return { error: "No se pudo generar el enlace. Es necesario intentarlo de nuevo." };
   }
 
   await anotarAccion(supabase, "genero_enlace", { cliente_id: clienteId });
@@ -423,16 +423,16 @@ export async function subirXmlPorEnlace(
   if (!/^[a-f0-9]{48}$/.test(token)) return { resultados: [], error: "Este enlace no es válido." };
   const acceso = await buscarAcceso(token);
   if (!acceso) return { resultados: [], error: "Este enlace no es válido o ya fue reemplazado." };
-  if (venció(acceso)) return { resultados: [], error: "Este enlace venció. Pide uno nuevo a tu contador." };
+  if (venció(acceso)) return { resultados: [], error: "Este enlace venció. Debe solicitarse uno nuevo al contador." };
   // H2: un cliente desactivado no recibe facturas nuevas, tampoco por su enlace (como en la bandeja de entrada).
   if (!acceso.cliente_activo) return { resultados: [], error: MENSAJE_CLIENTE_INACTIVO };
   // La contraseña se comprobó al abrir la página; la sesión firmada demuestra que se hizo.
-  if (!(await sesionValida(token))) return { resultados: [], error: "Escribe la contraseña para continuar." };
+  if (!(await sesionValida(token))) return { resultados: [], error: "La contraseña es necesaria para continuar." };
   const admin = supabaseAdmin();
   const cliente = { id: acceso.cliente_id };
 
   const archivos = formData.getAll("archivos").filter((x): x is File => x instanceof File).slice(0, 20);
-  if (archivos.length === 0) return { resultados: [], error: "Elige al menos un archivo XML." };
+  if (archivos.length === 0) return { resultados: [], error: "Debe elegirse al menos un archivo XML." };
 
   const resultados: ResultadoEnvio[] = [];
   for (const f of archivos) {
@@ -455,14 +455,14 @@ export async function subirXmlPorEnlace(
 export async function subirPorPortal(formData: FormData): Promise<{ resultados: ResultadoEnvio[]; error?: string }> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { resultados: [], error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { resultados: [], error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: propios } = await supabase.rpc("portal_cliente");
   const cliente = (propios as { id: string; activo: boolean }[] | null)?.[0];
-  if (!cliente) return { resultados: [], error: "Tu cuenta no tiene acceso al portal." };
+  if (!cliente) return { resultados: [], error: "Esta cuenta no tiene acceso al portal." };
   if (!cliente.activo) return { resultados: [], error: MENSAJE_CLIENTE_INACTIVO };
 
   const archivos = formData.getAll("archivos").filter((x): x is File => x instanceof File).slice(0, 20);
-  if (archivos.length === 0) return { resultados: [], error: "Elige al menos un archivo." };
+  if (archivos.length === 0) return { resultados: [], error: "Debe elegirse al menos un archivo." };
 
   const admin = supabaseAdmin();
   const resultados: ResultadoEnvio[] = [];
@@ -544,7 +544,7 @@ async function guardarEnRepositorio(
   );
   if (errorSubida) {
     await admin.from("archivo").update({ estado: "error", motivo_error: "No se pudo subir el archivo" }).eq("id", id);
-    return { error: "No se pudo subir; vuelve a intentarlo" };
+    return { error: "No se pudo subir; es necesario volver a intentarlo" };
   }
   await registrarHistorial(id, "recibido");
   return { id };
@@ -618,7 +618,7 @@ async function guardarSinCliente(
   );
   if (errorSubida) {
     await admin.from("archivo").delete().eq("id", id);
-    return { texto: "No se pudo guardar; vuelve a intentarlo", bien: false };
+    return { texto: "No se pudo guardar; es necesario volver a intentarlo", bien: false };
   }
   await registrarHistorial(id, "error", motivo);
   // C-17: no es un error: el archivo se recibió y espera que se le asigne cliente.
@@ -640,14 +640,14 @@ export async function subirAEntrada(
 ): Promise<{ resultados: ResultadoEnvio[]; error?: string }> {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { resultados: [], error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { resultados: [], error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("despacho_id, rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador", "auxiliar"].includes(yo.rol)) {
-    return { resultados: [], error: "No tienes permiso para subir facturas." };
+    return { resultados: [], error: "No hay permiso para subir facturas." };
   }
 
   const archivos = formData.getAll("archivos").filter((x): x is File => x instanceof File);
-  if (archivos.length === 0) return { resultados: [], error: "Elige al menos un archivo XML." };
+  if (archivos.length === 0) return { resultados: [], error: "Debe elegirse al menos un archivo XML." };
 
   const admin = supabaseAdmin();
   const resultados: ResultadoEnvio[] = [];
@@ -763,7 +763,7 @@ export async function urlArchivo(ruta: string): Promise<{ url?: string; error?: 
 async function rolDecisor() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("despacho_id, rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden hacer esto." } as const;
@@ -826,7 +826,7 @@ export async function guardarCategoriaCliente(clienteId: string, datos: FormData
     return {
       error: repetidas[0].cliente_id
         ? "Este cliente ya tiene una categoría con ese nombre."
-        : "Ya hay una categoría del despacho con ese nombre: úsala o elige otro nombre.",
+        : "Ya hay una categoría del despacho con ese nombre: puede usarse esa o elegirse otro nombre.",
     };
   }
   const { error } = await r.supabase.from("categoria").insert({
@@ -849,7 +849,7 @@ export async function reconsultarPeriodo(
   mesAnio: string,
 ): Promise<{ ok: boolean; texto: string; nuevasCanceladas?: number; sinRespuesta?: number }> {
   const r = await rolDecisor();
-  if ("error" in r) return { ok: false, texto: r.error ?? "No tienes permiso para esto." };
+  if ("error" in r) return { ok: false, texto: r.error ?? "No hay permiso para esta acción." };
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mesAnio)) return { ok: false, texto: "Periodo no válido." };
 
   const { data: periodo } = await r.supabase
@@ -887,7 +887,7 @@ export async function reconsultarPeriodo(
     `Vigentes: ${vigentes}.`,
     `Canceladas nuevas: ${nuevasCanceladas}${nuevasCanceladas > 0 ? " (ya salieron del resumen con su motivo)" : ""}.`,
     noEncontradas > 0 ? `No encontradas: ${noEncontradas}.` : "",
-    sinRespuesta > 0 ? `Sin respuesta del SAT: ${sinRespuesta}; vuelve a intentarlo.` : "",
+    sinRespuesta > 0 ? `Sin respuesta del SAT: ${sinRespuesta}; es necesario volver a intentarlo.` : "",
     otrosErrores > 0 ? `No se pudieron consultar: ${otrosErrores}.` : "",
   ];
   return { ok: sinRespuesta === 0 && otrosErrores === 0, texto: partes.filter(Boolean).join(" "), nuevasCanceladas, sinRespuesta };

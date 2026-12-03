@@ -21,7 +21,7 @@ export async function capturarTipoCambio(
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden capturar el tipo de cambio." };
@@ -58,7 +58,7 @@ export async function capturarTipoCambio(
       facturaId,
     );
   } catch {
-    return { error: "No se pudo registrar el cambio. Intenta de nuevo." };
+    return { error: "No se pudo registrar el cambio. Es necesario intentarlo de nuevo." };
   }
   const { data: actualizada, error } = await supabase
     .from("factura")
@@ -66,7 +66,7 @@ export async function capturarTipoCambio(
     .eq("id", facturaId)
     .select("id");
   if (error) return { error: mensajeErrorCierre(error) ?? "No se pudo guardar el tipo de cambio." };
-  if (!actualizada?.length) return { error: "No tienes permiso para cambiar esta factura." };
+  if (!actualizada?.length) return { error: "No hay permiso para cambiar esta factura." };
 
   revalidatePath(`/revision/${facturaId}`);
   revalidatePath("/resumen");

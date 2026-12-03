@@ -90,7 +90,7 @@ export function SelectorCategoria({
         ) : null}
       </span>
       {porConfirmar && !error && (
-        <span className="text-small text-text-muted">Sugerida automáticamente. Confírmala o cámbiala.</span>
+        <span className="text-small text-text-muted">Sugerida automáticamente. Puede confirmarse o cambiarse.</span>
       )}
       {aviso && !error && (
         <span className="flex max-w-[360px] items-start gap-1 text-small font-medium text-warn-text">

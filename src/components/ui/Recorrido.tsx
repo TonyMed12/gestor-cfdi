@@ -45,7 +45,7 @@ export function RecorridoProceso({
                 <span className="flex flex-col leading-tight">
                   <span className="text-sm font-semibold">
                     {e.titulo}
-                    {esActual && <span className="sr-only"> (estás aquí)</span>}
+                    {esActual && <span className="sr-only"> (paso actual)</span>}
                   </span>
                   <span className={`text-micro ${esActual ? "" : "text-text-muted"}`}>{e.detalle}</span>
                 </span>

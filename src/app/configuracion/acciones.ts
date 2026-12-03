@@ -16,7 +16,7 @@ const MAX_BYTES_LISTA = 30 * 1024 * 1024; // el archivo oficial pesa unos 5 MB
 async function administradorActual() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("rol, activo, despacho_id").eq("id", user.id).maybeSingle();
   if (!yo?.activo || yo.rol !== "administrador") {
     return { error: "Solo el administrador puede cambiar la configuración." } as const;
@@ -36,7 +36,7 @@ async function anotar(supabase: Awaited<ReturnType<typeof supabaseServidor>>, de
 // I3: límite de pagos en efectivo que dispara la alerta en la bandeja y en la revisión.
 export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
   const leido = leerLimiteEfectivo(String(datos.get("limite") ?? ""));
   if ("error" in leido) return { ok: false, texto: leido.error };
 
@@ -49,7 +49,7 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarLimiteEfectivo:", error?.message);
-    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos." };
+    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa, debe avisarse a quien administra la instalación: falta actualizar la base de datos." };
   }
   if (anterior !== leido.limite) await anotar(sesion.supabase, { tipo: "limite_efectivo", limite: leido.limite, anterior });
   revalidatePath("/configuracion");
@@ -60,7 +60,7 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
 // T5: interruptor de confirmación automática y umbral de confianza.
 export async function guardarConfianza(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
   const auto = datos.get("auto") === "on";
   const texto = String(datos.get("umbral") ?? "").trim();
   const umbral = Number(texto);
@@ -74,7 +74,7 @@ export async function guardarConfianza(datos: FormData): Promise<Resultado> {
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarConfianza:", error?.message);
-    return { ok: false, texto: "No se pudo guardar. Avisa a quien administra el sistema." };
+    return { ok: false, texto: "No se pudo guardar. Debe avisarse a quien administra el sistema." };
   }
   if (antes.auto !== auto || antes.umbral !== umbral) {
     await anotar(sesion.supabase, { tipo: "confianza", auto, umbral });
@@ -94,7 +94,7 @@ async function guardarLista(
   if ("error" in lista) return { ok: false, texto: lista.error };
   const fecha = lista.fecha ?? (/^\d{4}-\d{2}-\d{2}$/.test(fechaManual) ? fechaManual : null);
   if (!fecha) {
-    return { ok: false, texto: "El archivo no dice de qué fecha es la lista. Escribe la fecha de la lista y vuelve a subirlo." };
+    return { ok: false, texto: "El archivo no indica la fecha de la lista. Debe capturarse y volver a subirse." };
   }
   const { data, error } = await sesion.supabase.rpc("reemplazar_lista_69b", { p_fecha: fecha, p_filas: lista.filas });
   if (error) {
@@ -103,7 +103,7 @@ async function guardarLista(
       ok: false,
       texto: error.code === "LB001"
         ? "Solo el administrador puede importar la lista 69-B."
-        : "No se pudo guardar la lista. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos.",
+        : "No se pudo guardar la lista. Si es la primera vez que se usa, debe avisarse a quien administra la instalación: falta actualizar la base de datos.",
     };
   }
   await anotar(sesion.supabase, { tipo: "lista_69b", origen, fecha_lista: fecha, contribuyentes: Number(data ?? lista.filas.length) });
@@ -121,9 +121,9 @@ async function guardarLista(
 // F3: el administrador sube el CSV oficial de la lista 69-B.
 export async function importarLista69b(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
   const archivo = datos.get("archivo");
-  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, texto: "Elige el archivo CSV de la lista 69-B." };
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, texto: "Debe elegirse el archivo CSV de la lista 69-B." };
   if (archivo.size > MAX_BYTES_LISTA) return { ok: false, texto: "El archivo pasa de 30 MB: no parece la lista 69-B." };
   return guardarLista(sesion, new Uint8Array(await archivo.arrayBuffer()), String(datos.get("fecha") ?? ""), "archivo");
 }
@@ -132,7 +132,7 @@ export async function importarLista69b(datos: FormData): Promise<Resultado> {
 // La dirección no la escribe el usuario: sale del código o de la configuración del servidor.
 export async function descargarLista69b(): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
   const url = process.env.SAT_URL_LISTA_69B || URL_LISTA_69B;
   let bytes: Uint8Array;
   try {
@@ -141,7 +141,7 @@ export async function descargarLista69b(): Promise<Resultado> {
     bytes = new Uint8Array(await respuesta.arrayBuffer());
   } catch (e) {
     console.error("descargarLista69b:", e instanceof Error ? e.message : e);
-    return { ok: false, texto: "No se pudo descargar la lista del SAT. Descárgala a mano del portal del SAT y súbela aquí." };
+    return { ok: false, texto: "No se pudo descargar la lista del SAT. Puede descargarse a mano del portal del SAT y subirse aquí." };
   }
   if (bytes.length > MAX_BYTES_LISTA) return { ok: false, texto: "Lo que se descargó pasa de 30 MB: no parece la lista 69-B." };
   return guardarLista(sesion, bytes, "", "descarga");
@@ -150,7 +150,7 @@ export async function descargarLista69b(): Promise<Resultado> {
 // O-17: interruptor y tope de la aprobación automática.
 export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
   const leido = leerTope(String(datos.get("tope") ?? ""));
   if ("error" in leido) return { ok: false, texto: leido.error };
   const activa = datos.get("activa") === "on";

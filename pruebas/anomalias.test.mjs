@@ -98,7 +98,7 @@ test("efectivo: forma de pago 01 por encima del límite del despacho (por defect
   assert.deepEqual(en({ total: 3000 }, 5000), []);
   assert.deepEqual(en({ total: 1500 }, 1000), ["efectivo"]);
   const [a] = detectarAnomalias(factura({ formaPago: "01", total: 3500 }), [], 2000);
-  assert.equal(a.motivo, "La forma de pago es efectivo (01) y el total, $3,500.00, pasa del límite de $2,000.00 configurado por el despacho. Revisa si el gasto es deducible.");
+  assert.equal(a.motivo, "La forma de pago es efectivo (01) y el total, $3,500.00, pasa del límite de $2,000.00 configurado por el despacho. Conviene revisar si el gasto es deducible.");
 });
 
 test("una factura puede tener varias alertas a la vez", () => {

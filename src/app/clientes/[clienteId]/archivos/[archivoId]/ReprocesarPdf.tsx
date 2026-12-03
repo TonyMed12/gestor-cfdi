@@ -19,7 +19,7 @@ export function ReprocesarPdf({ archivoId }: { archivoId: string }) {
       setResultado(await procesarDocumentoArchivo(archivoId));
       router.refresh();
     } catch {
-      setResultado({ ok: false, texto: "No se pudo leer el documento. Vuelve a intentarlo." });
+      setResultado({ ok: false, texto: "No se pudo leer el documento. Es necesario volver a intentarlo." });
     } finally {
       setEnviando(false);
     }

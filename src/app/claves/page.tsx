@@ -28,7 +28,7 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
     <AppShell active="/claves">
       <EncabezadoPagina
         contexto={perfil?.despacho || "Sin despacho"}
-        titulo="Claves del SAT en tus facturas"
+        titulo="Claves del SAT en las facturas"
         descripcion="Cada concepto de una factura incluye una clave del SAT. Al asignarle una categoría, las facturas con esa clave se clasifican automáticamente."
         acciones={<AyudaTermino termino="claveSat" etiqueta="¿Qué es una clave del SAT?" alinear="derecha" />}
       />
@@ -40,16 +40,16 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
             etiqueta="Sin categoría"
             valor={sinCategoria}
             tono={sinCategoria > 0 ? "aviso" : "exito"}
-            nota={`${donde}. ${sinCategoria > 0 ? "Elige su categoría en la tabla." : "Nada pendiente."}`}
+            nota={`${donde}. ${sinCategoria > 0 ? "La categoría se elige en la tabla." : "Nada pendiente."}`}
           />
           <TarjetaCifra
             etiqueta="Sugeridas sin confirmar"
             valor={porConfirmar}
             tono={porConfirmar > 0 ? "aviso" : "exito"}
-            nota={`${donde}. ${porConfirmar > 0 ? "Confírmalas o cámbialas." : "Nada pendiente."}`}
+            nota={`${donde}. ${porConfirmar > 0 ? "Pueden confirmarse o cambiarse." : "Nada pendiente."}`}
           />
           {conAviso > 0 && (
-            <TarjetaCifra etiqueta="Con aviso" valor={conAviso} tono="aviso" nota={`${donde}. Lee el aviso junto a la categoría.`} />
+            <TarjetaCifra etiqueta="Con aviso" valor={conAviso} tono="aviso" nota={`${donde}. El aviso aparece junto a la categoría.`} />
           )}
         </RejillaCifras>
       )}
@@ -67,7 +67,7 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
 
       {!puedeEditar && (
         <Aviso tono="info" titulo="Solo consulta">
-          El administrador o el contador pueden asignar categorías a las claves. Tú puedes consultarlas.
+          El administrador o el contador pueden asignar categorías a las claves. Este rol solo las consulta.
         </Aviso>
       )}
 
@@ -82,8 +82,8 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
 
       {pagina.total > 0 && (
         <SiguientePaso
-          texto="Revisa las facturas ya clasificadas"
-          detalle="En la bandeja de revisión apruebas, corriges o rechazas cada factura."
+          texto="Revisar las facturas ya clasificadas"
+          detalle="En la bandeja de revisión cada factura se aprueba, se corrige o se rechaza."
           href="/bandeja"
           etiqueta="Ir a la bandeja de revisión"
         />

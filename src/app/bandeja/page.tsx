@@ -110,7 +110,7 @@ export default async function BandejaPage({
         {buscador}
         <ResultadosUuid resultados={resultados} busqueda={textoBusqueda.toUpperCase()} limite={LIMITE_RESULTADOS_UUID} />
         <SiguientePaso
-          texto="Vuelve a la lista de facturas por revisar"
+          texto="Regresar a la lista de facturas por revisar"
           href="/bandeja"
           etiqueta="Ver la bandeja completa"
         />
@@ -174,7 +174,7 @@ export default async function BandejaPage({
 
       {!puedeDecidir && (
         <Aviso tono="info" titulo="Solo consulta">
-          Puedes ver las facturas y sus alertas. Aprobar, corregir o rechazar lo hacen el administrador o el contador.
+          Las facturas y sus alertas pueden consultarse. Aprobar, corregir o rechazar corresponde al administrador o al contador.
         </Aviso>
       )}
 
@@ -223,13 +223,13 @@ export default async function BandejaPage({
 
       {primera && (
         <section
-          aria-label="Factura de mayor prioridad"
+          aria-label={primera.prioridad === "alta" ? "Factura de mayor prioridad" : "Primera factura de la lista"}
           className="flex flex-wrap items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-card"
         >
           <VistaFactura factura={datosDeFactura(primera)} tamano="miniatura" />
           <div className="flex min-w-[240px] flex-1 flex-col gap-2">
             <span className="text-micro font-semibold tracking-wide text-accent-soft-text uppercase">
-              {filtros.orden === "prioridad" ? "Prioridad urgente" : "Primera de la lista"}
+              {filtros.orden === "prioridad" && primera.prioridad === "alta" ? "Prioridad urgente" : "Primera de la lista"}
             </span>
             <h2 className="m-0 text-subtitle font-semibold break-words">{contraparte(primera).nombre}</h2>
             <p className="m-0 text-sm text-text-muted">
@@ -287,7 +287,7 @@ export default async function BandejaPage({
             />
           )
         ) : (
-          <Tabla etiqueta="Facturas por revisar" minAncho={conCasillas ? 1080 : 1020}>
+          <Tabla etiqueta="Facturas por revisar" minAncho={conCasillas ? 900 : 840}>
             <thead>
               <tr>
                 {conCasillas && (
@@ -382,7 +382,7 @@ export default async function BandejaPage({
                       </div>
                     </Td>
                     <Td alinear="derecha" className="align-top">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <div className="flex flex-col items-end gap-1.5">
                         <VistaRapida factura={datosDeFactura(f)} nombre={con.nombre} href={`/revision/${f.id}`} />
                         <BotonEnlace
                           href={`/revision/${f.id}`}
@@ -411,13 +411,13 @@ export default async function BandejaPage({
         <SiguientePaso
           listo
           texto="No queda nada por revisar"
-          detalle="Mira el resumen de cada cliente: si el mes ya está completo, puedes exportarlo y cerrarlo."
+          detalle="El resumen de cada cliente permite exportar y cerrar el mes cuando está completo."
           href="/resumen"
           etiqueta="Ir al resumen del periodo"
         />
       ) : (
         <SiguientePaso
-          texto={total === 0 ? "Revisa el resumen del periodo" : "Cuando termines de revisar, mira el resumen del periodo"}
+          texto={total === 0 ? "Revisar el resumen del periodo" : "Al terminar la revisión, sigue el resumen del periodo"}
           detalle="Las facturas aprobadas se suman por categoría en el resumen del mes de cada cliente."
           href={urlResumen}
           etiqueta="Ir al resumen del periodo"

@@ -94,7 +94,7 @@ export async function getClientePortal(): Promise<ClientePortal | null> {
 export async function getArchivosPortal(): Promise<ArchivoPortal[]> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.rpc("portal_archivos");
-  if (error) throw new Error(`No se pudieron leer tus archivos: ${error.message}`);
+  if (error) throw new Error(`No se pudieron leer los archivos: ${error.message}`);
   return (data as { id: string; nombre: string; tipo: string; estado: string; motivo: string | null; recibido_en: string }[]).map((a) => ({
     id: a.id, nombre: a.nombre, tipo: a.tipo, estado: estadoPortal(a.estado), motivo: a.motivo, recibido: a.recibido_en,
   }));

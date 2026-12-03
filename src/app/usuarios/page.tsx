@@ -54,7 +54,7 @@ export default async function UsuariosPage() {
               : `${sinClientes.length} personas todavía no tienen clientes asignados`
           }
         >
-          Pueden entrar, pero no verán ninguna factura hasta que les asignes clientes. Hazlo en la columna &quot;Clientes&quot;
+          Pueden entrar, pero no verán ninguna factura hasta que tengan clientes asignados. Se asignan en la columna &quot;Clientes&quot;
           de la lista, con &quot;Asignar clientes&quot;.
         </Aviso>
       )}
@@ -67,9 +67,7 @@ export default async function UsuariosPage() {
         relleno={false}
         acciones={
           <Ayuda titulo="Verificación en dos pasos" etiqueta="¿Qué son los dos pasos?" alinear="derecha">
-            Además de la contraseña, la persona escribe un código que le da una app de su teléfono. Si le pones
-            &quot;Obligatorios&quot;, no puede entrar sin configurarla. En &quot;Acciones&quot; puedes quitarle su app actual (por ejemplo,
-            si perdió el teléfono) para que dé de alta una nueva; eso no cambia su contraseña.
+            Además de la contraseña, la persona escribe un código que le da una app de su teléfono. Con &quot;Obligatorios&quot; no puede entrar sin configurarla. En &quot;Acciones&quot; puede quitarse su app actual (por ejemplo, si perdió el teléfono) para que dé de alta una nueva; eso no cambia su contraseña.
           </Ayuda>
         }
       >

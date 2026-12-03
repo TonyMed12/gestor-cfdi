@@ -121,7 +121,7 @@ test("G8: el motivo de un error se dice en palabras del cliente, sin texto inter
     "El RFC del cliente (AAA010101AAA) no es el emisor (X) ni el receptor (Y) de la factura": /otra empresa/,
     "Rechazado por seguridad: contiene la firma de prueba de virus (EICAR)": /revisión de seguridad/,
     "Cancelada ante el SAT": /cancelada ante el SAT/,
-    "No se pudo abrir el archivo para leerlo": /No pudimos leer/,
+    "No se pudo abrir el archivo para leerlo": /No fue posible leer/,
     "El XML no es un CFDI: falta el nodo Comprobante": /no es una factura \(CFDI\) válida/,
     "Ya existe una factura con ese folio fiscal": /ya la habíamos recibido/,
   };
@@ -130,9 +130,9 @@ test("G8: el motivo de un error se dice en palabras del cliente, sin texto inter
   const interno = "Nota del contador: revisar con Luis la categoría Viáticos (sugerencia IA 82%)";
   for (const texto of [motivoParaCliente(interno), vistaDeArchivo("error", interno).detalle, resultadoParaCliente(false, interno)]) {
     assert.ok(!/Luis|Viáticos|IA|82/.test(texto), texto);
-    assert.match(texto, /No pudimos procesar este archivo/);
+    assert.match(texto, /No fue posible procesar este archivo/);
   }
-  assert.match(motivoParaCliente(null), /No pudimos procesar/);
+  assert.match(motivoParaCliente(null), /No fue posible procesar/);
 });
 
 test("G8: al subir, el cliente recibe \"Recibido\" o el motivo; nunca importes, SAT ni categorías", () => {

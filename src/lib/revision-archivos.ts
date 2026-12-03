@@ -49,7 +49,7 @@ async function revisar(nombre: string, bytes: Uint8Array, clamav: ConfigClamAV |
     if (clamav.siFalla === "rechazar") {
       return {
         ok: false, regla: "clamav_sin_respuesta", motor: "clamav",
-        motivo: "No se pudo revisar el archivo con el antivirus. Intenta de nuevo en unos minutos.",
+        motivo: "No se pudo revisar el archivo con el antivirus. Es necesario intentarlo de nuevo en unos minutos.",
       };
     }
     return { ok: true, motor: "propio" };

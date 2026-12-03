@@ -21,7 +21,7 @@ export async function guardarClaveCategoria(
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
 
   const { data: yo } = await supabase
     .from("usuario")
@@ -65,16 +65,16 @@ export async function guardarClavesCategoria(
   categoriaId: string,
 ): Promise<{ error?: string; asignadas?: number }> {
   const unicas = [...new Set(claves)];
-  if (unicas.length === 0) return { error: "Selecciona al menos una clave." };
+  if (unicas.length === 0) return { error: "Debe seleccionarse al menos una clave." };
   if (unicas.length > MAXIMO_CLAVES_EN_LOTE) {
-    return { error: `Selecciona como máximo ${MAXIMO_CLAVES_EN_LOTE} claves a la vez.` };
+    return { error: `Pueden seleccionarse como máximo ${MAXIMO_CLAVES_EN_LOTE} claves a la vez.` };
   }
   if (!unicas.every((c) => /^\d{8}$/.test(c))) return { error: "Hay una clave del SAT no válida." };
-  if (!categoriaId) return { error: "Elige la categoría que quieres asignar." };
+  if (!categoriaId) return { error: "Debe elegirse la categoría que se va a asignar." };
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
 
   const { data: yo } = await supabase
     .from("usuario")

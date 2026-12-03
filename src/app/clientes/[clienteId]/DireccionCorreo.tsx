@@ -26,7 +26,7 @@ export function DireccionCorreo({ clienteId, direccionInicial, puedeGenerar }: {
     const resultado = await generarDireccionCorreo(clienteId);
     setEnviando(false);
     if (resultado.error || !resultado.direccion) {
-      return setError(resultado.error ?? "No se pudo generar la dirección. Intenta de nuevo.");
+      return setError(resultado.error ?? "No se pudo generar la dirección. Es necesario intentarlo de nuevo.");
     }
     setDireccion(resultado.direccion);
     setCopiado(false);
@@ -39,7 +39,7 @@ export function DireccionCorreo({ clienteId, direccionInicial, puedeGenerar }: {
       setError("");
       setCopiado(true);
     } catch {
-      setError("No se pudo copiar. Selecciona la dirección y cópiala a mano.");
+      setError("No se pudo copiar. La dirección puede seleccionarse y copiarse a mano.");
     }
   }
 
@@ -55,7 +55,7 @@ export function DireccionCorreo({ clienteId, direccionInicial, puedeGenerar }: {
             </Boton>
           </div>
           <span className="text-small text-text-muted">
-            Dásela al cliente o a sus proveedores: lo que manden adjunto a esta dirección llega aquí.
+            Debe entregarse al cliente o a sus proveedores: lo que envíen adjunto a esta dirección llega aquí.
           </span>
         </div>
       ) : (
@@ -86,8 +86,7 @@ export function DireccionCorreo({ clienteId, direccionInicial, puedeGenerar }: {
         alCancelar={() => setConfirmando(false)}
       >
         <p className="m-0">
-          La dirección actual dejará de recibir facturas: lo que se envíe a ella se descartará. Tendrás que dar la nueva a
-          quien mande facturas.
+          La dirección actual dejará de recibir facturas: lo que se envíe a ella se descartará. La nueva deberá comunicarse a quien envíe facturas.
         </p>
       </DialogoConfirmacion>
     </div>

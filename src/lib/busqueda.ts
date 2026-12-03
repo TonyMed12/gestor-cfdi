@@ -41,7 +41,7 @@ export function interpretarBusquedaUuid(texto: string | null | undefined): Busqu
   // T13: el folio completo pegado sin guiones.
   if (/^[0-9A-F]{32}$/.test(limpio)) return { tipo: "completo", uuid: conGuiones(limpio, 0) };
   if (limpio.replace(/-/g, "").length < MINIMO_FRAGMENTO_UUID) {
-    return { tipo: "invalida", error: `Escribe al menos ${MINIMO_FRAGMENTO_UUID} caracteres del folio fiscal.` };
+    return { tipo: "invalida", error: `Se requieren al menos ${MINIMO_FRAGMENTO_UUID} caracteres del folio fiscal.` };
   }
   return { tipo: "fragmento", fragmento: limpio };
 }

@@ -114,7 +114,7 @@ export function detectarAnomalias(
     anomalias.push({
       tipo: "repetida",
       titulo: "Posible factura repetida",
-      motivo: `Hay otra factura del mismo emisor al mismo receptor por ${pesos(factura.total)}, ${dias === 0 ? "del mismo día" : dias === 1 ? "con un día de diferencia" : `con ${dias} días de diferencia`}, con otro folio fiscal (…${repetida.uuid.slice(-12)}). Revisa si es la misma operación facturada dos veces.`,
+      motivo: `Hay otra factura del mismo emisor al mismo receptor por ${pesos(factura.total)}, ${dias === 0 ? "del mismo día" : dias === 1 ? "con un día de diferencia" : `con ${dias} días de diferencia`}, con otro folio fiscal (…${repetida.uuid.slice(-12)}). Conviene revisar si es la misma operación facturada dos veces.`,
       facturaRelacionadaId: repetida.id,
     });
   }
@@ -128,7 +128,7 @@ export function detectarAnomalias(
     anomalias.push({
       tipo: "efectivo",
       titulo: "Pago en efectivo sobre el límite",
-      motivo: `La forma de pago es efectivo (01) y el total, ${pesos(factura.total)}, pasa del límite de ${pesos(limiteEfectivo)} configurado por el despacho. Revisa si el gasto es deducible.`,
+      motivo: `La forma de pago es efectivo (01) y el total, ${pesos(factura.total)}, pasa del límite de ${pesos(limiteEfectivo)} configurado por el despacho. Conviene revisar si el gasto es deducible.`,
     });
   }
   return anomalias;
@@ -137,7 +137,7 @@ export function detectarAnomalias(
 // Valida el límite que escribe el administrador en /configuracion: acepta "2000", "2,000.00" o "$2,000".
 export function leerLimiteEfectivo(texto: string, criterio = CRITERIO_ANOMALIAS): { limite: number } | { error: string } {
   const limpio = texto.replace(/[$\s,]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return { error: "Escribe el límite como una cantidad en pesos, por ejemplo 2000.00." };
+  if (!/^\d+(\.\d{1,2})?$/.test(limpio)) return { error: "El límite debe ser una cantidad en pesos, por ejemplo 2000.00." };
   const limite = Number(limpio);
   if (limite <= 0) return { error: "El límite debe ser mayor que cero." };
   if (limite > criterio.limiteEfectivoMaximo) return { error: `El límite no puede pasar de ${pesos(criterio.limiteEfectivoMaximo)}.` };

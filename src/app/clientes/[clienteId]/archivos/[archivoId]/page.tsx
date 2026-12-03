@@ -215,7 +215,7 @@ export default async function DetalleArchivoPage({
   let paso: { texto: string; detalle?: string; href: string; etiqueta: string; listo?: boolean };
   if (vinculos?.reemplazadoPor) {
     paso = {
-      texto: "Abre el XML de esta factura",
+      texto: "Abrir el XML de esta factura",
       detalle: "La lectura de este documento se reemplazó por la del XML: los datos que valen están ahí.",
       href: rutaArchivo(vinculos.reemplazadoPor.id),
       etiqueta: "Abrir el XML",
@@ -223,37 +223,37 @@ export default async function DetalleArchivoPage({
   } else if (!factura) {
     paso = esPdf && archivo.estado === "recibido"
       ? {
-          texto: "Lee el documento",
-          detalle: "Este documento todavía no se ha leído como factura. Usa \"Leer el documento\" en esta página.",
+          texto: "Leer el documento",
+          detalle: "Este documento todavía no se ha leído como factura. La lectura se inicia con \"Leer el documento\" en esta página.",
           href: "#datos-leidos",
           etiqueta: "Ir a \"Leer el documento\"",
         }
       : {
-          texto: esPdf ? "Sube el XML de esta factura o un documento más claro" : "Sube de nuevo el XML de esta factura",
-          detalle: "No hay una factura leída de este archivo. Puedes subir otro desde la ficha del cliente.",
+          texto: esPdf ? "Se requiere el XML de esta factura o un documento más claro" : "Se requiere cargar de nuevo el XML de esta factura",
+          detalle: "No hay una factura leída de este archivo. Puede cargarse otro desde la ficha del cliente.",
           href: fichaCliente,
           etiqueta: "Ir a la ficha del cliente",
         };
   } else if (factura.estadoRevision === "por_confirmar") {
     paso = puedeDecidir && conLectura
       ? {
-          texto: "Compara los datos con el original y confirma la lectura",
+          texto: "Comparación de los datos con el original y confirmación de la lectura",
           detalle: "Mientras esté \"Por confirmar\", la factura no entra a ningún resumen.",
           href: "#lectura",
           etiqueta: "Ir a la lectura",
         }
       : {
-          texto: "Pide al administrador o al contador que confirme la lectura",
+          texto: "El administrador o el contador deben confirmar la lectura",
           detalle: "Mientras esté \"Por confirmar\", la factura no entra a ningún resumen.",
           href: fichaCliente,
           etiqueta: "Volver al cliente",
         };
   } else if (factura.estadoRevision === "por_revisar") {
     paso = {
-      texto: puedeDecidir ? "Revisa y aprueba la factura" : "La factura espera revisión",
+      texto: puedeDecidir ? "Revisión y aprobación de la factura" : "La factura espera revisión",
       detalle: factura.fuente === "pdf"
-        ? "Si después llega el XML, súbelo: sus datos reemplazan a los leídos del documento."
-        : "Comprueba su categoría y apruébala para que entre al resumen del periodo.",
+        ? "Si después llega el XML, al cargarlo sus datos reemplazan a los leídos del documento."
+        : "Su categoría debe comprobarse y aprobarse para que entre al resumen del periodo.",
       href: `/revision/${factura.id}`,
       etiqueta: puedeDecidir ? "Revisar la factura" : "Ver la revisión",
     };
@@ -268,7 +268,7 @@ export default async function DetalleArchivoPage({
   } else {
     paso = {
       texto: "Esta factura está excluida: no entra al resumen",
-      detalle: "Se conserva con su motivo, que puedes ver en la revisión de la factura.",
+      detalle: "Se conserva con su motivo, visible en la revisión de la factura.",
       href: `/revision/${factura.id}`,
       etiqueta: "Ver la revisión",
     };
@@ -285,7 +285,7 @@ export default async function DetalleArchivoPage({
         titulo={<span className="break-all">{nombre || "Archivo"}</span>}
         descripcion={
           conLectura
-            ? `Compara ${documento} original con lo que se leyó de él y corrige lo que no coincida.`
+            ? `Comparación de ${documento} original con lo leído, para corregir lo que no coincida.`
             : `${documento.charAt(0).toUpperCase()}${documento.slice(1)} tal como llegó y los datos que se leyeron de él.`
         }
         acciones={
@@ -337,7 +337,7 @@ export default async function DetalleArchivoPage({
             }
           >
             <p className="m-0">{archivo.motivo_error}</p>
-            <p className="m-0">Desde la ficha del cliente puedes volver a intentar la lectura o subir el archivo de nuevo.</p>
+            <p className="m-0">Desde la ficha del cliente puede reintentarse la lectura o cargarse el archivo de nuevo.</p>
           </Aviso>
         )}
         {conLectura && lectura?.aviso && lectura.aviso !== archivo.motivo_error && (
@@ -345,7 +345,7 @@ export default async function DetalleArchivoPage({
             <p className="m-0">{lectura.aviso}</p>
             {lectura.calidad && !lectura.calidad.suficiente && (
               <p className="m-0">
-                Vuelve a escanear o fotografiar el documento con mejor luz, enfoque y resolución, o sube el XML.
+                Se recomienda volver a escanear o fotografiar el documento con mejor luz, enfoque y resolución, o cargar el XML.
               </p>
             )}
           </Aviso>
@@ -371,8 +371,7 @@ export default async function DetalleArchivoPage({
         {d && esPdf && (
           <Aviso tono="aviso" titulo={esImagen ? "Los datos se leyeron de una imagen" : "Los datos se leyeron de un PDF"}>
             <p className="m-0">
-              Lo marcado &quot;Sin leer&quot; no se pudo leer o no es claro. Compara los datos con el documento original y
-              confírmalos contra el XML cuando llegue.
+              Lo marcado &quot;Sin leer&quot; no se pudo leer o no es claro. Los datos deben compararse con el documento original y confirmarse contra el XML cuando llegue.
             </p>
             {d.notas && d.notas.length > 0 && (
               <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
@@ -434,10 +433,10 @@ export default async function DetalleArchivoPage({
                   <>
                     {"error" in detalle ? `${detalle.error}.` : ""}{" "}
                     {esPdf && archivo.estado === "recibido"
-                      ? "Puedes pedir que se lea ahora."
+                      ? "La lectura puede solicitarse ahora."
                       : esPdf
-                        ? "Sube el XML de la factura o un documento más claro desde la ficha del cliente."
-                        : "Sube de nuevo el XML desde la ficha del cliente."}
+                        ? "El XML de la factura o un documento más claro se cargan desde la ficha del cliente."
+                        : "El XML se carga de nuevo desde la ficha del cliente."}
                   </>
                 }
                 accion={

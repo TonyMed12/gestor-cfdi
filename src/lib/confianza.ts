@@ -175,7 +175,7 @@ export function decidirConfirmacion(
 ): { porConfirmar: string | null; automatica: boolean } {
   if (!politica.auto) {
     return {
-      porConfirmar: lectura.motivoPrevio ?? "La confirmación automática está apagada: compara los datos con el documento",
+      porConfirmar: lectura.motivoPrevio ?? "La confirmación automática está apagada: los datos deben compararse con el documento",
       automatica: false,
     };
   }

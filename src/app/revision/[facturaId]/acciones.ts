@@ -24,7 +24,7 @@ async function rolEnSesion(): Promise<string | null> {
 async function permisoDecidir(facturaId: string) {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." } as const;
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." } as const;
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { error: "Solo el administrador o el contador pueden clasificar facturas." } as const;
@@ -93,7 +93,7 @@ async function aprobar(
   if (!factura) return { error: "No se encontró la factura." };
   // RN-06: una lectura de PDF o foto sin confirmar no se aprueba; primero se confirma en el detalle del archivo.
   if (factura.estadoRevision === "por_confirmar") {
-    return { error: "Esta factura se leyó de un PDF o una foto y falta confirmar su lectura. Confírmala en el detalle del archivo y después apruébala." };
+    return { error: "Esta factura se leyó de un PDF o una foto y falta confirmar su lectura. Debe confirmarse en el detalle del archivo y después aprobarse." };
   }
   // Categorías del despacho y las propias del cliente (RLS de la sesión).
   const categorias = await getCategorias(factura.clienteId);
@@ -122,7 +122,7 @@ async function aprobar(
       facturaId,
     );
   } catch {
-    return { error: "No se pudo registrar la decisión. Intenta de nuevo." };
+    return { error: "No se pudo registrar la decisión. Es necesario intentarlo de nuevo." };
   }
 
   const admin = supabaseAdmin();
@@ -167,9 +167,9 @@ const MAXIMO_FACTURAS_EN_LOTE = 100;
 // Cada aprobación es igual que aprobar una por una: con las categorías propuestas y su registro en la bitácora.
 export async function aprobarFacturasEnLote(facturaIds: string[]): Promise<ResultadoLote> {
   const unicas = [...new Set(facturaIds)];
-  if (unicas.length === 0) return { error: "Selecciona al menos una factura.", aprobadas: [], noAprobadas: [] };
+  if (unicas.length === 0) return { error: "Debe seleccionarse al menos una factura.", aprobadas: [], noAprobadas: [] };
   if (unicas.length > MAXIMO_FACTURAS_EN_LOTE) {
-    return { error: `Selecciona como máximo ${MAXIMO_FACTURAS_EN_LOTE} facturas a la vez.`, aprobadas: [], noAprobadas: [] };
+    return { error: `Pueden seleccionarse como máximo ${MAXIMO_FACTURAS_EN_LOTE} facturas a la vez.`, aprobadas: [], noAprobadas: [] };
   }
   const esUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!unicas.every((id) => esUuid.test(id))) return { error: "Hay una factura no válida.", aprobadas: [], noAprobadas: [] };
@@ -196,7 +196,7 @@ export async function aprobarFacturasEnLote(facturaIds: string[]): Promise<Resul
       resultado.noAprobadas.push({
         id,
         descripcion,
-        motivo: "Su periodo está cerrado: apruébala desde su revisión, con el motivo del cambio.",
+        motivo: "Su periodo está cerrado: debe aprobarse desde su revisión, con el motivo del cambio.",
       });
       continue;
     }
@@ -240,7 +240,7 @@ export async function guardarDeducible(
   try {
     await registrarAccion(permiso.supabase, "corrigio", { deducible: valor, antes: factura.deducible }, facturaId);
   } catch {
-    return { error: "No se pudo registrar el cambio. Intenta de nuevo." };
+    return { error: "No se pudo registrar el cambio. Es necesario intentarlo de nuevo." };
   }
   const { error } = await permiso.supabase.from("factura").update({ deducible }).eq("id", facturaId);
   if (error) return { error: "No se pudo guardar la deducibilidad." };
@@ -257,7 +257,7 @@ export async function rechazarFactura(
   motivoCierre?: string,
 ): Promise<{ error?: string; requiereMotivo?: boolean }> {
   const texto = motivo.trim();
-  if (!texto) return { error: "Escribe el motivo del rechazo." };
+  if (!texto) return { error: "El motivo del rechazo es obligatorio." };
   if (texto.length > 200) return { error: "El motivo no puede pasar de 200 caracteres." };
 
   const permiso = await permisoDecidir(facturaId);
@@ -268,7 +268,7 @@ export async function rechazarFactura(
   try {
     await registrarAccion(permiso.supabase, "corrigio", { decision: "rechazada", motivo: texto, ...cierre.detalle }, facturaId);
   } catch {
-    return { error: "No se pudo registrar la decisión. Intenta de nuevo." };
+    return { error: "No se pudo registrar la decisión. Es necesario intentarlo de nuevo." };
   }
   const { error } = await permiso.supabase
     .from("factura")

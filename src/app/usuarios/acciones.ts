@@ -17,14 +17,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function administradorActual() {
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase
     .from("usuario")
     .select("rol, activo, despacho_id")
     .eq("id", user.id)
     .maybeSingle();
   if (!yo?.activo || yo.rol !== "administrador") {
-    return { error: "No tienes permiso para administrar usuarios." };
+    return { error: "No hay permiso para administrar usuarios." };
   }
   return { supabase, user, despachoId: yo.despacho_id as string };
 }
@@ -38,14 +38,14 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
   const exigirDosPasos = datos.get("dos_pasos") === "on"; // G2
 
   if (!nombre || !/^\S+@\S+\.\S+$/.test(correo)) {
-    return { error: "Escribe un nombre y un correo válido." };
+    return { error: "Se requieren un nombre y un correo válido." };
   }
-  if (!ROLES.includes(rol)) return { error: "Elige un rol." };
+  if (!ROLES.includes(rol)) return { error: "Debe elegirse un rol." };
   if (contrasena.length < 8) {
     return { error: "La contraseña temporal debe tener al menos 8 caracteres." };
   }
   if (rol === "cliente" && !UUID.test(clienteId)) {
-    return { error: "Elige a qué cliente pertenece esta cuenta del portal." };
+    return { error: "Debe elegirse a qué cliente pertenece esta cuenta del portal." };
   }
 
   const sesion = await administradorActual();
@@ -99,7 +99,7 @@ export async function cambiarEstadoUsuario(
   const sesion = await administradorActual();
   if ("error" in sesion) return { error: sesion.error };
   if (id === sesion.user.id) {
-    return { error: "No puedes desactivar tu propia cuenta." };
+    return { error: "No es posible desactivar la cuenta propia." };
   }
 
   // RLS limita el cambio a usuarios del mismo despacho: si no es de este despacho, no actualiza nada.
@@ -228,7 +228,7 @@ export async function restablecerContrasena(id: string): Promise<{ error?: strin
   try {
     await registrarAccion(sesion.supabase, "restablecio_contrasena", { usuario_id: id, nombre: persona.nombre });
   } catch {
-    return { error: "No se pudo anotar en la bitácora, así que no se cambió la contraseña. Avisa a quien administra el sistema." };
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió la contraseña. Debe avisarse a quien administra el sistema." };
   }
   const contrasena = contrasenaTemporal(randomInt);
   const { error } = await supabaseAdmin().auth.admin.updateUserById(id, { password: contrasena });
@@ -265,7 +265,7 @@ export async function cambiarRolUsuario(id: string, rol: string, clienteId = "")
       ...(rol === "cliente" ? { cliente_id: clienteId } : {}),
     });
   } catch {
-    return { error: "No se pudo anotar en la bitácora, así que no se cambió el rol. Avisa a quien administra el sistema." };
+    return { error: "No se pudo anotar en la bitácora, así que no se cambió el rol. Debe avisarse a quien administra el sistema." };
   }
   const { data, error } = await sesion.supabase
     .from("usuario").update({ rol, cliente_id: rol === "cliente" ? clienteId : null }).eq("id", id).select("id");

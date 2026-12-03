@@ -161,8 +161,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {fallos.length > 0 && (
         <Aviso tono="aviso" titulo="La cuenta de faltantes está incompleta">
-          No se pudo consultar una parte ({fallos.join(", ")}). Vuelve a cargar la página en unos minutos; si sigue igual,
-          avisa al administrador.
+          No se pudo consultar una parte ({fallos.join(", ")}). Conviene volver a cargar la página en unos minutos; si persiste, debe avisarse al administrador.
         </Aviso>
       )}
 

@@ -121,7 +121,7 @@ export async function getCorreoCliente(clienteId: string): Promise<CorreoDeClien
     .from("correo_cliente").select("alias").eq("cliente_id", clienteId).maybeSingle();
   if (error) {
     console.error("Correo del cliente:", error.message);
-    return { ...base, direccion: null, tieneAlias: false, correos: [], error: "No se pudo leer la dirección de correo. Avisa a quien administra la instalación: falta actualizar la base de datos." };
+    return { ...base, direccion: null, tieneAlias: false, correos: [], error: "No se pudo leer la dirección de correo. Debe avisarse a quien administra la instalación: falta actualizar la base de datos." };
   }
   // Los correos se leen con la sesión: RLS deja ver solo los de clientes del despacho, a administrador y contador.
   const { data: correos } = await supabase
@@ -142,7 +142,7 @@ export async function getCorreoCliente(clienteId: string): Promise<CorreoDeClien
 export async function generarAliasDeCliente(clienteId: string): Promise<{ direccion?: string; error?: string }> {
   if (!(await sesionDeDecisor(clienteId))) return { error: "Solo el administrador o el contador pueden generar la dirección." };
   const buzon = buzonCorreo();
-  if (!buzon) return { error: "Falta configurar el dominio del correo. Pídeselo a quien administra la instalación." };
+  if (!buzon) return { error: "Falta configurar el dominio del correo. Debe solicitarse a quien administra la instalación." };
   const alias = generarAlias();
   const { error } = await supabaseAdmin().from("correo_cliente").upsert(
     { cliente_id: clienteId, alias, creado_en: new Date().toISOString() },
@@ -150,7 +150,7 @@ export async function generarAliasDeCliente(clienteId: string): Promise<{ direcc
   );
   if (error) {
     console.error("generarAliasDeCliente:", error.message);
-    return { error: "No se pudo generar la dirección. Intenta de nuevo." };
+    return { error: "No se pudo generar la dirección. Es necesario intentarlo de nuevo." };
   }
   return { direccion: direccionDeAlias(alias, buzon) };
 }

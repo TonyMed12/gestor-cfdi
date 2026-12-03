@@ -64,7 +64,7 @@ export function EditarCliente({ clienteId, razonSocial, activo, correo, telefono
         maxLength={30}
         defaultValue={telefono ?? ""}
         etiqueta="Teléfono (opcional)"
-        ayuda="De 10 a 15 dígitos. Con él, el aviso abre su chat de WhatsApp."
+        ayuda="De 10 a 15 dígitos. Con él, el aviso abre el chat de WhatsApp del cliente."
         claseCampo="w-full max-w-[520px]"
       />
       <Casilla
@@ -110,8 +110,7 @@ export function CategoriasDelCliente({ clienteId, categorias, delDespacho }: {
     <div className="flex flex-col gap-4">
       {categorias.length === 0 ? (
         <p className="m-0 text-sm text-text-muted">
-          Este cliente todavía no tiene categorías propias: usa las del despacho. Agrega una si necesita un grupo que los
-          demás clientes no usan.
+          Este cliente aún no tiene categorías propias: usa las del despacho. Puede agregarse una si requiere un grupo que los demás no usan.
         </p>
       ) : (
         <ul aria-label="Categorías propias del cliente" className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0 text-body">

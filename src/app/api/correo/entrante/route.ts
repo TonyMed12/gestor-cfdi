@@ -63,6 +63,6 @@ export async function POST(request: Request) {
     return responder(200, { ok: true });
   } catch (error) {
     console.error("Correo entrante:", error);
-    return responder(500, { error: "No se pudo procesar el correo. Vuelve a intentarlo." });
+    return responder(500, { error: "No se pudo procesar el correo. Es necesario volver a intentarlo." });
   }
 }

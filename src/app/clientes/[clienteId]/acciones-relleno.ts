@@ -30,7 +30,7 @@ export async function completarDatosDesdeXml(clienteId: string): Promise<{ ok: b
   }
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, texto: "Tu sesión venció. Inicia sesión de nuevo." };
+  if (!user) return { ok: false, texto: "La sesión venció. Es necesario iniciar sesión de nuevo." };
   const { data: yo } = await supabase.from("usuario").select("rol").eq("id", user.id).maybeSingle();
   if (!yo || !["administrador", "contador"].includes(yo.rol)) {
     return { ok: false, texto: "Solo el administrador o el contador pueden hacer esto." };
@@ -90,11 +90,11 @@ export async function completarDatosDesdeXml(clienteId: string): Promise<{ ok: b
     `Se revisaron ${n(pendientes.length, "factura", "facturas")}.`,
     `Tipo de cambio completado en ${tiposDeCambio}.`,
     `Complementos de pago completados: ${complementos}.`,
-    sinDato > 0 ? `${n(sinDato, "XML no trae", "XML no traen")} el dato: captura el tipo de cambio en la revisión de la factura.` : "",
-    periodoCerrado > 0 ? `${n(periodoCerrado, "factura es", "facturas son")} de un periodo cerrado: captura su tipo de cambio en su revisión, con el motivo.` : "",
+    sinDato > 0 ? `${n(sinDato, "XML no trae", "XML no traen")} el dato: el tipo de cambio se captura en la revisión de la factura.` : "",
+    periodoCerrado > 0 ? `${n(periodoCerrado, "factura es", "facturas son")} de un periodo cerrado: el tipo de cambio se captura en su revisión, con el motivo.` : "",
     sinArchivo > 0 ? `No se pudo abrir el XML de ${sinArchivo}.` : "",
     conError > 0 ? `No se pudieron guardar ${conError}.` : "",
-    todas.length > pendientes.length ? `Quedan ${todas.length - pendientes.length} por revisar: vuelve a dar clic.` : "",
+    todas.length > pendientes.length ? `Quedan ${todas.length - pendientes.length} por revisar: es necesario repetir la acción.` : "",
   ];
   return { ok: sinArchivo === 0 && conError === 0, texto: partes.filter(Boolean).join(" ") };
 }

@@ -32,8 +32,7 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
     </Aviso>
   ) : venció(acceso) ? (
     <Aviso tono="aviso" titulo="Este enlace venció">
-      Por seguridad, los enlaces dejan de funcionar después de un tiempo. Pide uno nuevo a tu contador: te mandará
-      otro enlace y otra contraseña.
+      Por seguridad, los enlaces dejan de funcionar después de un tiempo. Debe solicitarse uno nuevo al contador, con otra contraseña.
     </Aviso>
   ) : (await sesionValida(token)) ? (
     <EnviarForm token={token} />
@@ -43,15 +42,15 @@ export default async function EnviarPage({ params }: { params: Promise<{ token: 
 
   return (
     <MarcoPublico
-      titulo="Envía tus facturas"
+      titulo="Envío de facturas"
       descripcion={
         <>
           Para <strong className="font-semibold text-text">{cliente.razon_social}</strong>.
-          {recibe && " Tu contador te dio este enlace para que le mandes tus facturas sin crear una cuenta."}
+          {recibe && " Este enlace fue entregado por el contador para enviar facturas sin crear una cuenta."}
         </>
       }
       ancho="amplio"
-      notaPie="Tus archivos se usan solo para llevar tu contabilidad."
+      notaPie="Los archivos se usan solo para llevar la contabilidad."
     >
       {cuerpo}
     </MarcoPublico>
