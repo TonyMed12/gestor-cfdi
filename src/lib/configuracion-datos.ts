@@ -4,6 +4,7 @@ import { TOPE_AUTO_POR_OMISION } from "./aprobacion-automatica";
 import { CRITERIO_ANOMALIAS } from "./anomalias";
 import { POLITICA_POR_OMISION, type PoliticaConfirmacion } from "./confianza";
 import type { Coincidencia69b } from "./lista-69b";
+import type { TopeDeAutomovil } from "./clasificacion/automoviles";
 import { supabaseServidor } from "./supabase-servidor";
 
 // Límite de efectivo del despacho de quien está en sesión (por defecto, $2,000.00).
@@ -12,6 +13,20 @@ export async function getLimiteEfectivo(): Promise<number> {
   const { data, error } = await supabase.from("configuracion_despacho").select("limite_efectivo").maybeSingle();
   const limite = Number(data?.limite_efectivo);
   return error || !data || !Number.isFinite(limite) || limite <= 0 ? CRITERIO_ANOMALIAS.limiteEfectivoPorDefecto : limite;
+}
+
+// Topes de automóviles capturados por el despacho (supabase/72); null si falta ese script.
+export async function getTopesDeAutomovil(): Promise<TopeDeAutomovil[] | null> {
+  const supabase = await supabaseServidor();
+  const { data, error } = await supabase
+    .from("tope_automovil").select("monto, desde, creado_en").order("creado_en", { ascending: false });
+  if (error?.code === "42P01" || error?.code === "PGRST205") return null;
+  if (error) throw new Error(`No se pudo leer el tope de automóviles: ${error.message}`);
+  return data.map((t) => ({
+    monto: t.monto === null ? null : Number(t.monto),
+    desde: t.desde as string | null,
+    creadoEn: t.creado_en as string,
+  }));
 }
 
 // T5: política de confirmación del despacho de quien está en sesión (apagada por omisión).

@@ -6,7 +6,9 @@ import { BotonEnlace } from "@/components/ui/Boton";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { getAprobacionAutomatica, getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
+import { getAprobacionAutomatica, getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b, getTopesDeAutomovil } from "@/lib/configuracion-datos";
+import { topeDelPeriodo } from "@/lib/clasificacion/automoviles";
+import { FormTopeAutomovil } from "./FormTopeAutomovil";
 import { getPerfil } from "@/lib/datos";
 import { fechaEnPalabras } from "@/lib/faltantes";
 import { URL_LISTA_69B } from "@/lib/lista-69b";
@@ -23,9 +25,11 @@ export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 export default async function ConfiguracionPage() {
   const perfil = await getPerfil();
   if (perfil?.rol !== "administrador") redirect("/dashboard");
-  const [limite, lista, politica, automatica, regimenes] = await Promise.all([
+  const [limite, lista, politica, automatica, regimenes, topes] = await Promise.all([
     getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getAprobacionAutomatica(), getRegimenesDeClientes(),
+    getTopesDeAutomovil(),
   ]);
+  const tope = topes ? topeDelPeriodo(topes) : undefined;
 
   return (
     <AppShell active="/configuracion">
@@ -84,6 +88,22 @@ export default async function ConfiguracionPage() {
           </Aviso>
         )}
         <BotonEnlace href="/bandeja/automaticas" variante="secundario">Ver las aprobadas automáticamente</BotonEnlace>
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="Tope de deducción de automóviles"
+        descripcion="Limita la parte deducible, y su IVA, de la compra de un automóvil. Sin valor capturado no se aplica. Por validar con el contador."
+      >
+        <p className="m-0 text-sm text-text-muted">
+          Aplica a los conceptos de «Equipo de transporte» con clave de vehículo de pasajeros (251015) cuyo precio por
+          unidad pase del tope. Los periodos cerrados conservan el tope que tenían al cerrarse. El tope diario de
+          arrendamiento no está incluido.
+        </p>
+        {topes ? (
+          <FormTopeAutomovil monto={tope?.monto ?? null} desde={tope?.desde ?? null} />
+        ) : (
+          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">Esta opción necesita el script 72.</Aviso>
+        )}
       </Tarjeta>
 
       <Tarjeta

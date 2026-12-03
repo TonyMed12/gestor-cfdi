@@ -173,6 +173,27 @@ export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resu
   return { ok: true, texto: activa ? "La aprobación automática quedó encendida." : "La aprobación automática quedó apagada." };
 }
 
+// Tope de deducción de automóviles; con el monto vacío queda sin tope. Cada captura se agrega, no se edita.
+export async function guardarTopeAutomovil(datos: FormData): Promise<Resultado> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
+  const texto = String(datos.get("monto") ?? "").replace(/[$,\s]/g, "");
+  const monto = texto ? Number(texto) : null;
+  if (monto !== null && !(Number.isFinite(monto) && monto > 0)) return { ok: false, texto: "El tope debe ser un número mayor que cero." };
+  const fecha = String(datos.get("desde") ?? "");
+  if (monto !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, texto: "Falta la fecha desde la que aplica el tope." };
+  const desde = monto === null ? null : fecha;
+  const { error } = await sesion.supabase.from("tope_automovil").insert({ despacho_id: sesion.despachoId, monto, desde });
+  if (error) {
+    console.error("guardarTopeAutomovil:", error.message);
+    return { ok: false, texto: "No se pudo guardar. Si es la primera vez que se usa, falta actualizar la base de datos (script 72)." };
+  }
+  await anotar(sesion.supabase, { tipo: "tope_automovil", monto, desde });
+  revalidatePath("/configuracion");
+  revalidatePath("/resumen");
+  return { ok: true, texto: monto === null ? "Quedó sin tope de automóviles." : "El tope de automóviles quedó guardado." };
+}
+
 // CL-14: régimen fiscal de un cliente; vacío lo quita.
 export async function guardarRegimenCliente(clienteId: string, regimen: string): Promise<Resultado> {
   const sesion = await administradorActual();

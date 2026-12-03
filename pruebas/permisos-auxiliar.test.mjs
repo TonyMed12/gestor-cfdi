@@ -206,6 +206,7 @@ const ACCIONES = {
     guardarConfianza: "administrador", // T5
     guardarAprobacionAutomatica: "administrador", // O-17
     guardarRegimenCliente: "administrador", // B-20
+    guardarTopeAutomovil: "administrador", // B-23
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5

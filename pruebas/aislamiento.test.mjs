@@ -73,6 +73,7 @@ async function preparar() {
       insert into public.categoria (despacho_id, nombre) values ('${d.despacho}', 'Destino ${d.rfc}');
       insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) select '${d.despacho}', '${d.categoria}', 'menor', 100, id from public.categoria where despacho_id = '${d.despacho}' and nombre = 'Destino ${d.rfc}'; -- B-21
       insert into public.regla_uso (despacho_id, uso, categoria_id) values ('${d.despacho}', 'I04', '${d.categoria}'); -- B-21
+      insert into public.tope_automovil (despacho_id, monto, desde) values ('${d.despacho}', 100, '2026-01-01'); -- B-23
       insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}', 'ignorada'); -- B-19
       insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${d.despacho}', 'XAXX010101000', 'Emisor', '${d.categoria}'); -- B-20
       insert into public.regla_base_apagada (despacho_id, regla_id) select '${d.despacho}', min(id) from public.regla_base; -- B-18
@@ -125,6 +126,7 @@ const TABLAS = {
   "public.regla_emisor": { de_b: `despacho_id = '${B.despacho}'`, columna: "rfc" },
   "public.regla_clasificacion": { de_b: `despacho_id = '${B.despacho}'`, columna: "tipo" }, // B-18
   "public.regla_monto": { de_b: `despacho_id = '${B.despacho}'`, columna: "monto" }, // B-21
+  "public.tope_automovil": { de_b: `despacho_id = '${B.despacho}'`, columna: "monto" }, // B-23
   "public.regla_uso": { de_b: `despacho_id = '${B.despacho}'`, columna: "uso" }, // B-21
   "public.regla_emisor_descartada": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // B-19
   "public.emisor_conocido": { de_b: `despacho_id = '${B.despacho}'`, columna: "nombre" }, // B-20
@@ -275,6 +277,7 @@ test("G1: nadie de A crea datos dentro de B ni que apunten a datos de B", { skip
     "concepto de A con categoría de B": `insert into public.concepto (factura_id, clave_prod_serv, descripcion, cantidad, importe, categoria_id) values ('${DESPACHOS.A.factura}', '${DESPACHOS.A.clave}', 'X', 1, 1, '${B.categoria}')`,
     "regla por monto en B": `insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) values ('${B.despacho}', '${B.categoria}', 'desde', 1, '${DESPACHOS.A.categoria}')`,
     "regla por monto de A con categorías de B": `insert into public.regla_monto (despacho_id, categoria_origen_id, condicion, monto, categoria_id) values ('${DESPACHOS.A.despacho}', '${B.categoria}', 'desde', 1, '${DESPACHOS.A.categoria}')`,
+    "tope de automóviles en B": `insert into public.tope_automovil (despacho_id, monto, desde) values ('${B.despacho}', 1, '2026-01-01')`,
     "uso del CFDI en B": `insert into public.regla_uso (despacho_id, uso) values ('${B.despacho}', 'I01')`,
     "uso del CFDI de A con categoría de B": `insert into public.regla_uso (despacho_id, uso, categoria_id) values ('${DESPACHOS.A.despacho}', 'I02', '${B.categoria}')`,
     "regla propia en B": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${B.despacho}', 'palabra', '{otra}', '${B.categoria}')`,

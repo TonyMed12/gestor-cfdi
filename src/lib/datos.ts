@@ -19,7 +19,7 @@ import { seClasifica } from "./clasificacion/naturaleza";
 import type { Herencia } from "./clasificacion/tipos";
 import { criterioParaLaBase, faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
 import { getFacturasConAlerta } from "./alertas-datos";
-import { getLimiteEfectivo } from "./configuracion-datos";
+import { getLimiteEfectivo, getTopesDeAutomovil } from "./configuracion-datos";
 import { MOTIVOS_DE_PRIORIDAD } from "./prioridad";
 import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
@@ -35,6 +35,7 @@ import { sinConsultaReciente } from "./cierre";
 import { estadoSatVisible, estadoVisibleDeArchivo, MOTIVO_CANCELADA } from "./cancelada";
 import { esDeducible } from "./deducibilidad";
 import { conReglasDeDeducibilidad, porcentajeDeducible } from "./clasificacion/deducible";
+import { topeDelPeriodo } from "./clasificacion/automoviles";
 
 type FilaCliente = {
   id: string;
@@ -739,7 +740,9 @@ type FilaFacturaResumen = {
   rfc_receptor: string;
   nombre_receptor: string | null;
   concepto: {
+    clave_prod_serv: string;
     descripcion: string;
+    cantidad: string;
     importe: string;
     categoria: { nombre: string; deducible_default: boolean; porcentaje_deducible?: string | number | null } | null;
     impuesto: { tipo: string; impuesto: string; tasa: string; importe: string }[];
@@ -789,7 +792,7 @@ export async function getResumenPeriodo(
   const leerFacturas = (categoria: string) => supabase
     .from("factura")
     .select(
-      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, metodo_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(descripcion, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
+      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, metodo_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(clave_prod_serv, descripcion, cantidad, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
     )
     .eq("periodo_id", periodo.id)
     .order("emitido_en");
@@ -801,6 +804,9 @@ export async function getResumenPeriodo(
   // CL-09: reglas de deducibilidad (efectivo, combustible, restaurantes, uso del CFDI).
   const porReglas = conReglasDeDeducibilidad({ cerrado: periodo.estado === "cerrado", cerradoEn: periodo.cerrado_en });
   const limiteEfectivo = await getLimiteEfectivo();
+  const topeAutomovil = porReglas
+    ? topeDelPeriodo(await getTopesDeAutomovil() ?? [], periodo.estado === "cerrado" ? periodo.cerrado_en : null)
+    : undefined;
   const filas = data as unknown as FilaFacturaResumen[];
   // CL-14: sin el script 67 la columna no existe y la consulta no devuelve nada.
   const { data: delCliente } = await supabase.from("clientes").select("regimen_fiscal").eq("id", clienteId).maybeSingle();
@@ -834,6 +840,8 @@ export async function getResumenPeriodo(
             porcentajeCategoria: c.categoria?.porcentaje_deducible == null ? null : Number(c.categoria.porcentaje_deducible),
             formaPago: f.forma_pago, usoCfdi: f.uso_cfdi, limiteEfectivo, regimen,
             totalEnPesos: f.moneda === "MXN" ? Number(f.total) : Number(f.total) * Number(f.tipo_cambio ?? 0),
+            topeAutomovil, clave: c.clave_prod_serv, emitidoEn: f.emitido_en,
+            unitarioEnPesos: (Number(c.importe) / (Number(c.cantidad) || 1)) * (f.moneda === "MXN" ? 1 : Number(f.tipo_cambio ?? 0)),
           }).porcentaje
         : esDeducible(f.deducible, c.categoria?.deducible_default) ? 100 : 0;
       return {
