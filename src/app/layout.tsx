@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   description:
     "Lector y clasificador de facturas CFDI para despachos contables",
 };
+
+// Color de la barra del navegador en el celular: el de la marca.
+export const viewport: Viewport = { themeColor: "#0e7c66" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
