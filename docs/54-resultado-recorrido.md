@@ -48,3 +48,19 @@ El recorrido completo necesita iniciar sesión y los scripts ejecutados. La tabl
 3. T3: una persona no puede restablecer su propia contraseña desde «Usuarios».
 4. Commits: desde T8 se agrupan varias tareas por commit para ir más rápido; el documento pedía uno por tarea.
 5. Los documentos `estado-de-requisitos.pdf` y `lista-completa-pendientes.pdf` que cita el documento 53 no están en el repositorio.
+
+## 5. Recorrido en pantalla del 2 de diciembre (con Supabase real, scripts 44 a 51 ya aplicados)
+
+Hecho con la sesión del administrador en `http://localhost:3000`. Solo lectura salvo que se diga lo contrario. El panel del navegador era angosto, así que lo visto es la versión de pantalla chica; falta mirar el escritorio.
+
+| Paso | Pantalla | Resultado | Notas |
+|---|---|---|---|
+| 1 | Tablero | Bien | Saludo, nombre del despacho en el menú, cifras con color (rojo para errores, ámbar para faltantes), «Con alertas» y «Emisores en la lista 69-B» en 0, «Qué hacer hoy» y tabla por cliente |
+| 2 | Usuarios (lectura) | Bien | Lista con rol, clientes («3 de 3» con «Cambiar»), dos pasos con «Restablecer», estado y «Más opciones». Falta probar restablecer contraseña y cambiar rol con un usuario de prueba |
+
+### Hallazgos
+
+1. **El tablero pone lo menos urgente arriba.** Las dos cifras de alertas y la tabla «Categorías propuestas que se aprobaron sin corregir» salen antes que las cifras de pendientes y que «Qué hacer hoy». Con pocos datos, esa tabla dice «Pocos datos» en todas sus filas y empuja lo importante hacia abajo. Propuesta: primero «Qué hacer hoy» y las cifras de pendientes, luego las alertas, la tabla por cliente y, al final y plegada, la de aciertos.
+2. **Hay 3 archivos con error** de AGRO CONCENTRADORA ALCANTAR. Revisar el motivo de cada uno en el paso de cargas.
+3. **Hay 13 facturas por revisar** de ese mismo cliente: sirven para probar la bandeja, los atajos y la regla por emisor.
+4. **No usar a Cesar Díaz ni a Daniel Roque para probar** restablecer contraseña o cambiar rol: son personas reales del equipo. Crear un usuario de prueba para eso.
