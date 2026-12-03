@@ -159,4 +159,7 @@ Next.js 16 y React 19 con TypeScript, Tailwind 4, y Supabase (base de datos Post
 **¿Cuánto tiempo conserva las facturas?**
 Cinco años contados desde el 30 de abril del año siguiente a su emisión, como regla de retención; se pueden exportar o eliminar los datos de un cliente al terminar la relación. El inicio del plazo es un supuesto que debe validar un contador.
 
+**¿Una factura cancelada es un «error»?**
+No debería serlo: es una factura bien leída que el SAT marca como cancelada y por eso no entra al resumen. Hoy el sistema la cuenta como «Con error», lo cual es una observación por corregir (C-04 en `observaciones-revision.md`).
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->
