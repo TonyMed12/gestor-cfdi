@@ -18,7 +18,7 @@ Corte: 2 de diciembre de 2026. Quedan unas 15 horas para la entrega.
 
 **Qué falta.** Solo configuración: (1) CORREO_ENTRANTE_DOMINIO, (2) CORREO_ENTRANTE_SECRETO de 24 caracteres o más, (3) la aplicación con una dirección pública y (4) un servicio que reciba el correo y lo mande al webhook. El mensaje que ves sale porque falta la variable del dominio.
 
-**¿Es viable?.** Sí, para la demostración. Hay dos caminos. Camino simple (recomendado para la entrega): poner un dominio cualquiera y el secreto, generar la dirección de un cliente y mandar el correo simulado con curl al webhook, con el formato genérico de docs/42 sección 5. Demuestra todo el recorrido sin contratar nada. Camino real: Postmark (o SendGrid/Mailgun) con su dirección de pruebas, que admite el «+» y no exige dominio propio, más la aplicación publicada (por ejemplo en Vercel) o un túnel, porque el servicio necesita una dirección que alcanzar. Límite: en Vercel un correo con adjuntos de más de unos 4.5 MB no llega.
+**¿Es viable?** Sí, para la demostración. Hay dos caminos. Camino simple (recomendado para la entrega): poner un dominio cualquiera y el secreto, generar la dirección de un cliente y mandar el correo simulado con curl al webhook, con el formato genérico de docs/42 sección 5. Demuestra todo el recorrido sin contratar nada. Camino real: Postmark (o SendGrid/Mailgun) con su dirección de pruebas, que admite el «+» y no exige dominio propio, más la aplicación publicada (por ejemplo en Vercel) o un túnel, porque el servicio necesita una dirección que alcanzar. Límite: en Vercel un correo con adjuntos de más de unos 4.5 MB no llega.
 
 **Dónde se ponen las variables.** Local: archivo .env.local. Publicado: variables de entorno del hospedaje; después, volver a desplegar.
 
