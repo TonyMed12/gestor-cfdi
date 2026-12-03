@@ -36,6 +36,7 @@ import { estadoSatVisible, estadoVisibleDeArchivo, MOTIVO_CANCELADA } from "./ca
 import { esDeducible } from "./deducibilidad";
 import { conReglasDeDeducibilidad, porcentajeDeducible } from "./clasificacion/deducible";
 import { topeDelPeriodo } from "./clasificacion/automoviles";
+import { cobertura, nivelDeFactura } from "./clasificacion/confianza";
 
 type FilaCliente = {
   id: string;
@@ -273,7 +274,7 @@ export async function getCliente(id: string): Promise<Cliente | undefined> {
 
 // Facturas leídas de la base, con sus conceptos e impuestos (RLS limita a tu despacho).
 const SELECCION_FACTURA =
-  "id, archivo_id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
+  "id, archivo_id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(*, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
 
 type FilaFacturaCompleta = {
   id: string;
@@ -309,7 +310,9 @@ type FilaFacturaCompleta = {
     clave_prod_serv: string;
     descripcion: string;
     cantidad: string;
+    unidad: string | null;
     importe: string;
+    descuento?: string | null; // supabase/73
     objeto_impuesto: string | null;
     categoria_id: string | null;
     categoria: { nombre: string } | null;
@@ -356,7 +359,9 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
       claveProdServ: c.clave_prod_serv,
       descripcion: c.descripcion,
       cantidad: Number(c.cantidad),
+      unidad: c.unidad,
       importe: Number(c.importe),
+      descuento: Number(c.descuento ?? 0),
       impuestos: c.impuesto.map(
         (i): Impuesto => ({
           tipo: i.tipo as Impuesto["tipo"],
@@ -405,6 +410,42 @@ async function facturasDePagina(
   });
 }
 
+// Las propuestas del motor para todas las facturas por revisar que se clasifican (filtro de confianza y tablero).
+async function clasificarPendientes(supabase: Awaited<ReturnType<typeof supabaseServidor>>, propias: ReglasPropias) {
+  const data = await todasLasFilas(
+    () => supabase
+      .from("factura")
+      .select("id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, uso_cfdi, concepto(clave_prod_serv, descripcion)")
+      .eq("estado_revision", "por_revisar")
+      .order("id"),
+    "No se pudieron leer las facturas",
+  );
+  const filas = (data as unknown as {
+    id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; tipo_comprobante: string;
+    uso_cfdi: string; concepto: { clave_prod_serv: string; descripcion: string }[];
+  }[]).filter((f) => seClasifica(f.tipo_comprobante));
+  const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
+  const herencias = await getHerencias(supabase, notasPendientes(filas), porClave, porEmisor, propias);
+  return filas.map((f) => {
+    const contraparte = f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor;
+    return {
+      id: f.id,
+      conceptos: f.concepto.map((c) => clasificarConcepto({
+        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, usoCfdi: f.uso_cfdi,
+        tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor: porEmisor.get(contraparte),
+        emisorAprendido: propias.aprendidos?.has(contraparte), base: (propias.base ?? REGLAS_BASE)[c.clave_prod_serv],
+        heredada: herencias.get(f.id), reglas: propias,
+      })),
+    };
+  });
+}
+
+// Tablero (9.3): qué parte de los conceptos por revisar ya tiene categoría propuesta.
+export async function getCoberturaPendiente() {
+  const facturas = await clasificarPendientes(await supabaseServidor(), await getReglasPropias());
+  return cobertura(facturas.flatMap((f) => f.conceptos));
+}
+
 // Bandeja de revisión (RF-31) paginada de 10 en 10 (B4), con los filtros generales y el orden de B2 (RF-08).
 // T19: la base filtra, ordena, cuenta y pagina (supabase/51); aquí solo se piden los datos de la página.
 export async function getFacturasPorRevisar(
@@ -420,6 +461,13 @@ export async function getFacturasPorRevisar(
     idsConAlerta = (filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id);
   }
   const propias = await getReglasPropias();
+  // 9.3: el filtro de confianza se calcula con el motor y la base recibe solo esas facturas.
+  if (filtros.confianza) {
+    const delNivel = (await clasificarPendientes(supabase, propias))
+      .filter((f) => nivelDeFactura(f.conceptos) === filtros.confianza).map((f) => f.id);
+    const permitidos = idsConAlerta && new Set(idsConAlerta);
+    idsConAlerta = permitidos ? delNivel.filter((id) => permitidos.has(id)) : delNivel;
+  }
   const enLaBase = await supabase.rpc("bandeja_pendientes", {
     p_filtros: filtrosParaLaBase(filtros, idsConAlerta),
     p_reglas: { ...reglasParaLaBase(propias), criterio: criterioParaLaBase(await getLimiteEfectivo()) },
@@ -743,7 +791,9 @@ type FilaFacturaResumen = {
     clave_prod_serv: string;
     descripcion: string;
     cantidad: string;
+    unidad: string | null;
     importe: string;
+    descuento?: string | null;
     categoria: { nombre: string; deducible_default: boolean; porcentaje_deducible?: string | number | null } | null;
     impuesto: { tipo: string; impuesto: string; tasa: string; importe: string }[];
   }[];
@@ -792,7 +842,7 @@ export async function getResumenPeriodo(
   const leerFacturas = (categoria: string) => supabase
     .from("factura")
     .select(
-      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, metodo_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(clave_prod_serv, descripcion, cantidad, importe, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
+      `id, tipo_comprobante, relacion, moneda, tipo_cambio, estado_revision, estado_sat, motivo_exclusion, deducible, forma_pago, metodo_pago, uso_cfdi, total, uuid_fiscal, emitido_en, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, concepto(*, categoria(${categoria}), impuesto(tipo, impuesto, tasa, importe))`,
     )
     .eq("periodo_id", periodo.id)
     .order("emitido_en");
@@ -840,13 +890,13 @@ export async function getResumenPeriodo(
             porcentajeCategoria: c.categoria?.porcentaje_deducible == null ? null : Number(c.categoria.porcentaje_deducible),
             formaPago: f.forma_pago, usoCfdi: f.uso_cfdi, limiteEfectivo, regimen,
             totalEnPesos: f.moneda === "MXN" ? Number(f.total) : Number(f.total) * Number(f.tipo_cambio ?? 0),
-            topeAutomovil, clave: c.clave_prod_serv, emitidoEn: f.emitido_en,
-            unitarioEnPesos: (Number(c.importe) / (Number(c.cantidad) || 1)) * (f.moneda === "MXN" ? 1 : Number(f.tipo_cambio ?? 0)),
+            topeAutomovil, clave: c.clave_prod_serv, unidad: c.unidad, emitidoEn: f.emitido_en,
+            unitarioEnPesos: ((Number(c.importe) - Number(c.descuento ?? 0)) / (Number(c.cantidad) || 1)) * (f.moneda === "MXN" ? 1 : Number(f.tipo_cambio ?? 0)),
           }).porcentaje
         : esDeducible(f.deducible, c.categoria?.deducible_default) ? 100 : 0;
       return {
       descripcion: c.descripcion,
-      importe: Number(c.importe),
+      importe: Number(c.importe) - Number(c.descuento ?? 0), // el resumen suma sin el descuento
       categoria: c.categoria?.nombre ?? null,
       deducible: porcentaje > 0,
       porcentaje,
@@ -1026,7 +1076,8 @@ function conCategoria(
       base: (propias.base ?? REGLAS_BASE)[c.claveProdServ],
       heredada,
       reglas: propias,
-      importeEnPesos: factura.moneda === "MXN" ? c.importe : factura.tipoCambio ? c.importe * factura.tipoCambio : undefined,
+      importeEnPesos: factura.moneda === "MXN" ? c.importe - (c.descuento ?? 0)
+        : factura.tipoCambio ? (c.importe - (c.descuento ?? 0)) * factura.tipoCambio : undefined,
     });
     return {
       ...c, categoria: r.categoria, origen: origenDeResultado(r),

@@ -4,6 +4,7 @@ import { CampoSeleccion, CampoTexto, clasesControl, ErrorCampo } from "@/compone
 import { ESTADO_SAT_INSIGNIA } from "@/components/ui/Insignia";
 import { ESTADOS_SAT, type FiltrosBandeja as Filtros, type Orden } from "@/lib/filtros";
 import { nombreMes } from "@/lib/formato";
+import { NIVELES, NOMBRE_DE_NIVEL } from "@/lib/clasificacion/confianza";
 
 const ETIQUETA_ORDEN: Record<Orden, string> = {
   prioridad: "Prioridad (lo urgente primero)",
@@ -31,6 +32,7 @@ function describirFiltrosBandeja(filtros: Filtros, clientes: { id: string; razon
       : filtros.montoMin !== undefined
         ? `Desde ${pesos(filtros.montoMin)}`
         : filtros.montoMax !== undefined && `Hasta ${pesos(filtros.montoMax)}`,
+    filtros.confianza && NOMBRE_DE_NIVEL[filtros.confianza],
     filtros.orden !== "prioridad" && `Orden: ${ETIQUETA_ORDEN[filtros.orden].toLowerCase()}`,
   ].filter((a): a is string => Boolean(a));
 }
@@ -133,6 +135,14 @@ export function FiltrosBandeja({
                 />
               </div>
             </fieldset>
+            <CampoSeleccion id="filtro-confianza" name="confianza" etiqueta="Confianza de la categoría" defaultValue={filtros.confianza ?? ""}>
+              <option value="">Cualquiera</option>
+              {NIVELES.map((n) => (
+                <option key={n} value={n}>
+                  {NOMBRE_DE_NIVEL[n]}
+                </option>
+              ))}
+            </CampoSeleccion>
             <CampoSeleccion id="filtro-orden" name="orden" etiqueta="Ordenar por" defaultValue={filtros.orden}>
               {Object.entries(ETIQUETA_ORDEN).map(([valor, texto]) => (
                 <option key={valor} value={valor}>

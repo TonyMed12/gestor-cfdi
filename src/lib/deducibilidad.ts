@@ -15,6 +15,7 @@ export type ConceptoDeducible = {
   importe: number;
   impuestos: ImpuestoIva[];
   deducibleCategoria: boolean | undefined;
+  porcentaje?: number; // CL-09: parte deducible según las reglas; sin él, todo o nada
 };
 
 // Gasto deducible e IVA acreditable de una factura según su deducibilidad.
@@ -23,19 +24,27 @@ export function deduccionesDeFactura(p: {
   relacion: "emitida" | "recibida";
   marca: MarcaDeducible | undefined;
   conceptos: ConceptoDeducible[];
-}): { gastoDeducible: number; ivaAcreditable: number; gastoNoDeducible: number } {
+  ivaPendiente?: boolean; // PPD sin complemento: el IVA todavía no se acredita
+}): { gastoDeducible: number; ivaAcreditable: number; gastoNoDeducible: number; ivaPendiente?: number } {
   if (p.relacion !== "recibida") return { gastoDeducible: 0, ivaAcreditable: 0, gastoNoDeducible: 0 };
   let deducible = 0;
   let iva = 0;
   let noDeducible = 0;
   for (const c of p.conceptos) {
     // En centavos, para no acumular errores de redondeo.
-    const esDeConcepto = esDeducible(p.marca, c.deducibleCategoria);
-    if (esDeConcepto) deducible += Math.round(c.importe * 100);
-    else noDeducible += Math.round(c.importe * 100);
+    const parte = (c.porcentaje ?? (esDeducible(p.marca, c.deducibleCategoria) ? 100 : 0)) / 100;
+    const centavos = Math.round(c.importe * 100);
+    const delConcepto = Math.round(centavos * parte);
+    deducible += delConcepto;
+    noDeducible += centavos - delConcepto;
     for (const impuesto of c.impuestos) {
-      iva += Math.round(ivaAcreditable({ relacion: p.relacion, deducible: esDeConcepto, impuesto }).importe * 100);
+      iva += Math.round(Math.round(ivaAcreditable({ relacion: p.relacion, deducible: parte > 0, impuesto }).importe * 100) * parte);
     }
   }
-  return { gastoDeducible: deducible / 100, ivaAcreditable: iva / 100, gastoNoDeducible: noDeducible / 100 };
+  return {
+    gastoDeducible: deducible / 100,
+    ivaAcreditable: p.ivaPendiente ? 0 : iva / 100,
+    gastoNoDeducible: noDeducible / 100,
+    ...(p.ivaPendiente && iva !== 0 && { ivaPendiente: iva / 100 }),
+  };
 }

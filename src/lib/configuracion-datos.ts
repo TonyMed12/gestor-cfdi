@@ -19,13 +19,14 @@ export async function getLimiteEfectivo(): Promise<number> {
 export async function getTopesDeAutomovil(): Promise<TopeDeAutomovil[] | null> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase
-    .from("tope_automovil").select("monto, desde, creado_en").order("creado_en", { ascending: false });
+    .from("tope_automovil").select("*").order("creado_en", { ascending: false });
   if (error?.code === "42P01" || error?.code === "PGRST205") return null;
   if (error) throw new Error(`No se pudo leer el tope de automóviles: ${error.message}`);
   return data.map((t) => ({
     monto: t.monto === null ? null : Number(t.monto),
     desde: t.desde as string | null,
     creadoEn: t.creado_en as string,
+    rentaDiaria: t.renta_diaria == null ? null : Number(t.renta_diaria), // supabase/73
   }));
 }
 

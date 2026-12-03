@@ -5,14 +5,13 @@ se resolvió distinto al diseño y lo que no se ha comprobado.
 
 ## 1. Scripts de Supabase
 
-El 3 de diciembre quedaron aplicados en la base compartida los scripts hasta el `72`. De `60`, `61`, `62` y `64` no se
-ejecutaron las versiones intermedias de `bandeja_pendientes`: quedó la del `67`, que las reemplaza (del `62` sí se
-aplicó `alertas_pendientes`). Funciones, disparadores, tablas nuevas y las 506 reglas de fábrica coinciden con una base
-local armada con todos los scripts.
+**Falta aplicar en la base compartida el script `73`** (descuento por concepto, tope diario de arrendamiento y políticas
+de lectura). La aplicación funciona sin él, pero no guarda los descuentos, no deja capturar topes de automóviles y siete
+políticas de lectura (`categoria`, `concepto`, `factura`, `impuesto`, `periodo`, `regla` y `sugerencia`) siguen sin
+`es_personal()`; hoy no abren acceso, porque `mi_despacho()` ya excluye al rol cliente.
 
-Diferencia anterior a estos scripts: la política de lectura de `categoria`, `concepto`, `factura`, `impuesto`,
-`periodo`, `regla` y `sugerencia` no incluye `es_personal()` como en el script `04`. Hoy no abre acceso, porque
-`mi_despacho()` ya excluye al rol cliente; conviene igualarla.
+Hasta el `72` quedaron aplicados el 3 de diciembre. De `60`, `61`, `62` y `64` no se ejecutaron las versiones intermedias
+de `bandeja_pendientes`: quedó la del `67`, que las reemplaza (del `62` sí se aplicó `alertas_pendientes`).
 
 En otra instalación, ejecutar en orden los que falten. Si se repite uno anterior, hay que repetir los posteriores.
 
@@ -42,12 +41,16 @@ En otra instalación, ejecutar en orden los que falten. Si se repite uno anterio
 - [ ] Régimen fiscal y tope de automóviles en `/configuracion` (requiere cuenta de administrador).
 - [ ] «IVA pendiente» en el resumen, el Excel y el PDF de un periodo con una compra PPD sin complemento.
 
-## 4. Pendiente para la Parte A
+## 4. Lo que estaba pendiente para la Parte A
 
-- [ ] La revisión (`RevisionClient.tsx`, `deduccionesDeFactura`) sigue calculando la deducibilidad como todo o nada y
-  no considera porcentajes, reglas ni el IVA pendiente: sus cifras pueden no coincidir con las del resumen.
-- [ ] Revisar el cambio hecho en `src/app/resumen/page.tsx`: la tarjeta «IVA pendiente».
-- [ ] La página `/reglas` ahora se titula «Reglas de clasificación»: revisar la etiqueta del menú.
+Resuelto en `B-25`; conviene que lo revise quien lleva esa parte, porque toca sus archivos.
+
+- [x] La revisión calcula la deducibilidad igual que el resumen: porcentajes, efectivo, topes e IVA pendiente.
+- [x] El menú dice «Reglas de clasificación».
+- [x] Descuentos por concepto restados en el resumen (facturas guardadas con el script `73`).
+- [x] Confianza en la bandeja (insignia y filtro) y conceptos con categoría propuesta en el tablero (sección 9.3).
+- [x] Complementos de pago sin el símbolo «¤» y aprobación en lote con menos consultas.
+- [ ] Revisar la tarjeta «IVA pendiente» de `src/app/resumen/page.tsx`.
 
 ## 5. Del diseño
 
@@ -57,7 +60,7 @@ Ver `docs/clasificacion-por-reglas.md`. Programado con pruebas automáticas; usa
 - [x] Tabla de trazabilidad de cada decisión, `clasificacion_concepto` (sección 9.1). Aún no hay pantalla que la muestre.
 - [x] Pestañas por tipo en la pantalla de reglas; reglas editables por uso del CFDI y por monto (sección 9.3).
 - [x] Tope de deducción de la inversión en automóviles (sección 6), en `/configuracion`.
-- [ ] Tope del arrendamiento diario de automóviles.
+- [x] Tope del arrendamiento diario de automóviles (`73`); solo cuando la factura trae la cantidad en días.
 - [ ] El contador debe validar los umbrales por monto y el tope de automóviles: no se escribió ningún valor.
 
 ## 6. Resuelto distinto al diseño
@@ -67,7 +70,8 @@ Ver `docs/clasificacion-por-reglas.md`. Programado con pruebas automáticas; usa
 | Subcategorías | `padre_id` con un solo nivel; la subcategoría hereda grupo y porcentaje al crearse, no cuando cambia la de arriba |
 | Reglas por monto y por uso | Tablas aparte `regla_monto` y `regla_uso` (no tipos dentro de `regla_clasificacion`) |
 | Trazabilidad | Se guarda al aprobar, no en cada evaluación; sin `regla_id` |
-| Tope de automóviles | Solo claves `251015`; el tope es por unidad y los periodos cerrados conservan el que tenían |
+| Tope de automóviles | Vehículos de pasajeros sin minibuses ni autobuses; el tope es por unidad o por día y los periodos cerrados conservan el que tenían |
+| Confianza en la bandeja | No cambia el orden: la prioridad sigue siendo por alertas, sin categoría o dudosa |
 | Reglas de fábrica | Tabla aparte `regla_base` (no dentro de `regla_clasificacion`); el diccionario de palabras sigue en el código |
 | Reglas aprendidas | Las sugerencias salen solo por emisor (no por emisor y clave), en `/reglas`, con las 1000 decisiones más recientes |
 | Emisores conocidos | El catálogo empieza vacío: cada RFC se captura y se verifica; ninguno se escribió de memoria |

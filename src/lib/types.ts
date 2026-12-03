@@ -42,7 +42,9 @@ export interface Concepto {
   claveProdServ: string;
   descripcion: string;
   cantidad: number;
-  importe: number;
+  importe: number; // antes del descuento, como viene en el CFDI
+  descuento?: number; // supabase/73
+  unidad?: string | null;
   impuestos: Impuesto[];
   id?: string;
   categoriaGuardada?: string | null; // categoría fijada al aprobar (null = aún no aprobada)

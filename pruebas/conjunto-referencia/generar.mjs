@@ -475,6 +475,7 @@ function armar(caso, n) {
       cantidad: k.cantidad,
       unidad: k.unidad ?? k.claveUnidad,
       importe: k.importe,
+      ...(k.descuento && { descuento: k.descuento }),
       objeto_impuesto: k.objeto,
       impuestos: [
         ...k.t.filter((i) => i.factor !== "Exento").map((i) => ({ tipo: "trasladado", impuesto: NOMBRE_IMPUESTO[i.impuesto], tasa: Number(i.tasa), importe: i.importe })),

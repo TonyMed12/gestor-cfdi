@@ -177,21 +177,27 @@ export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resu
 export async function guardarTopeAutomovil(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
   if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
-  const texto = String(datos.get("monto") ?? "").replace(/[$,\s]/g, "");
-  const monto = texto ? Number(texto) : null;
-  if (monto !== null && !(Number.isFinite(monto) && monto > 0)) return { ok: false, texto: "El tope debe ser un número mayor que cero." };
+  const leer = (campo: string) => {
+    const texto = String(datos.get(campo) ?? "").replace(/[$,\s]/g, "");
+    return texto ? Number(texto) : null;
+  };
+  const monto = leer("monto");
+  const renta = leer("renta");
+  if ([monto, renta].some((n) => n !== null && !(Number.isFinite(n) && n > 0))) return { ok: false, texto: "Cada tope debe ser un número mayor que cero." };
+  const sinTopes = monto === null && renta === null;
   const fecha = String(datos.get("desde") ?? "");
-  if (monto !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, texto: "Falta la fecha desde la que aplica el tope." };
-  const desde = monto === null ? null : fecha;
-  const { error } = await sesion.supabase.from("tope_automovil").insert({ despacho_id: sesion.despachoId, monto, desde });
+  if (!sinTopes && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, texto: "Falta la fecha desde la que aplican los topes." };
+  const desde = sinTopes ? null : fecha;
+  const { error } = await sesion.supabase
+    .from("tope_automovil").insert({ despacho_id: sesion.despachoId, monto, renta_diaria: renta, desde });
   if (error) {
     console.error("guardarTopeAutomovil:", error.message);
-    return { ok: false, texto: "No se pudo guardar. Si es la primera vez que se usa, falta actualizar la base de datos (script 72)." };
+    return { ok: false, texto: "No se pudo guardar. Si es la primera vez que se usa, falta actualizar la base de datos (scripts 72 y 73)." };
   }
-  await anotar(sesion.supabase, { tipo: "tope_automovil", monto, desde });
+  await anotar(sesion.supabase, { tipo: "tope_automovil", monto, renta_diaria: renta, desde });
   revalidatePath("/configuracion");
   revalidatePath("/resumen");
-  return { ok: true, texto: monto === null ? "Quedó sin tope de automóviles." : "El tope de automóviles quedó guardado." };
+  return { ok: true, texto: sinTopes ? "Quedó sin topes de automóviles." : "Los topes de automóviles quedaron guardados." };
 }
 
 // CL-14: régimen fiscal de un cliente; vacío lo quita.

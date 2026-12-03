@@ -4,6 +4,8 @@ import { aPesos, textoTipoCambio } from "./tipo-cambio.ts";
 // (por ejemplo, una factura guardada antes de validarla), muestra el número y la clave
 // en lugar de lanzar un error que rompería la página.
 export function dinero(total: string, moneda: string) {
+  // Un complemento de pago usa la moneda XXX (sin moneda): se muestra en pesos en lugar del símbolo genérico «¤».
+  if (moneda === "XXX") moneda = "MXN";
   try {
     return Number(total).toLocaleString("es-MX", { style: "currency", currency: moneda });
   } catch {

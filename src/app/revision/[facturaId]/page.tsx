@@ -3,6 +3,7 @@ import { AprobadaAutomaticamente } from "./AprobadaAutomaticamente";
 import { notFound } from "next/navigation";
 import { siguienteEnBandeja } from "@/lib/atajos-revision";
 import { NOMBRE_APP } from "@/lib/config";
+import { getReglasFiscales } from "@/lib/deducible-datos";
 import { getCategorias, getFacturaPorId, getFacturasPorRevisar, getHistorialClasificacion, getPerfil } from "@/lib/datos";
 import { getPagosParaRevision } from "@/lib/datos-pagos";
 import { supabaseServidor } from "@/lib/supabase-servidor";
@@ -63,6 +64,7 @@ export default async function RevisionPage({
     getFacturasPorRevisar(),
   ]);
   factura.pagos = pagos;
+  const reglas = await getReglasFiscales(factura);
   const automaticaEn = await getAprobadaAutomaticamente(factura.id); // O-17
   const puedeDevolver = (perfil?.rol === "administrador" || perfil?.rol === "contador") && !factura.periodoCerrado;
   const siguienteId = siguienteEnBandeja(pendientes.ids, factura.id);
@@ -71,7 +73,8 @@ export default async function RevisionPage({
   return (
     <RevisionClient
       factura={factura}
-      categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre, deducible: c.deducibleDefault }))}
+      categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre, deducible: c.deducibleDefault, porcentaje: c.porcentajeDeducible }))}
+      reglas={reglas}
       historial={historial}
       puedeDecidir={perfil?.rol === "administrador" || perfil?.rol === "contador"}
       avisos={

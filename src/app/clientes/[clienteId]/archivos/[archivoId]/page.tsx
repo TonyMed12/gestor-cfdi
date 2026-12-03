@@ -55,7 +55,7 @@ function dinero(valor: string | null, moneda: string | null) {
   if (esPendiente(valor)) return valor;
   const n = Number(valor);
   try {
-    return n.toLocaleString("es-MX", { style: "currency", currency: moneda?.length === 3 ? moneda : "MXN" });
+    return n.toLocaleString("es-MX", { style: "currency", currency: moneda?.length === 3 && moneda !== "XXX" ? moneda : "MXN" });
   } catch {
     return n.toLocaleString("es-MX", { minimumFractionDigits: 2 });
   }

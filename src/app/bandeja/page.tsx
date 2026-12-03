@@ -34,6 +34,9 @@ import { faltaTipoCambio } from "@/lib/tipo-cambio";
 import type { Factura, OrigenClasificacion } from "@/lib/types";
 import { AlertasFila } from "./AlertasFila";
 import { EtiquetaConfianza } from "@/components/EtiquetaConfianza";
+import { TONO_DE_NIVEL } from "@/components/ExplicacionClasificacion";
+import { NOMBRE_DE_NIVEL, nivelDeFactura } from "@/lib/clasificacion/confianza";
+import { seClasifica } from "@/lib/clasificacion/naturaleza";
 import { getConfianzaDeArchivos } from "@/lib/confianza-datos";
 import { VistaRapida } from "./VistaRapida";
 import { dinero, equivalenteEnPesos } from "@/lib/formato";
@@ -376,6 +379,10 @@ export default async function BandejaPage({
                         ) : (
                           <Insignia tono="aviso">Sin categoría</Insignia>
                         )}
+                        {(() => {
+                          const nivel = f.estadoRevision === "por_revisar" && seClasifica(f.tipoComprobante) ? nivelDeFactura(f.conceptos) : undefined;
+                          return nivel && <Insignia tono={TONO_DE_NIVEL[nivel]} icono={false}>{NOMBRE_DE_NIVEL[nivel]}</Insignia>;
+                        })()}
                         {f.origenClasificacion && (
                           <span className="text-small text-text-muted">
                             {ORIGEN[f.origenClasificacion]}

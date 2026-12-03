@@ -26,6 +26,8 @@ import { VistaPreviaArchivo } from "@/components/ui/VistaPreviaArchivo";
 import { describir, FORMA_PAGO, METODO_PAGO, TIPO_COMPROBANTE } from "@/lib/catalogos-cfdi";
 import { accionDeTecla, type AccionAtajo } from "@/lib/atajos-revision";
 import { deduccionesDeFactura } from "@/lib/deducibilidad";
+import { porcentajeDeducible } from "@/lib/clasificacion/deducible";
+import type { ReglasFiscales } from "@/lib/deducible-datos";
 import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
 import { dinero, equivalenteEnPesos, fechaHoraMx, mesDeFecha, nombreMes } from "@/lib/formato";
 import { faltaTipoCambio } from "@/lib/tipo-cambio";
@@ -47,7 +49,7 @@ const etiquetaOrigen: Record<OrigenClasificacion, string> = {
 
 const MOTIVO_RECHAZO_MAXIMO = 200; // el mismo tope que valida rechazarFactura
 
-type Categoria = { id: string; nombre: string; deducible: boolean };
+type Categoria = { id: string; nombre: string; deducible: boolean; porcentaje?: number | null };
 type Modo = "vista" | "corregir" | "rechazar";
 
 type CambioCategoria = {
@@ -58,7 +60,8 @@ type CambioCategoria = {
   concepto: string;
 };
 
-export function RevisionClient({ factura, categorias, historial, puedeDecidir, avisos, original, pendientes }: {
+export function RevisionClient({ factura, categorias, historial, puedeDecidir, avisos, original, pendientes, reglas }: {
+  reglas?: ReglasFiscales; // las mismas que usa el resumen
   avisos?: React.ReactNode; // F3 e I3: avisos de la lista 69-B y anomalías (AvisosFactura, componente de servidor)
   factura: Factura;
   categorias: Categoria[];
@@ -185,15 +188,28 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   const [marca, setMarca] = useState<boolean | null>(factura.deducible ?? null);
   const [guardandoMarca, setGuardandoMarca] = useState(false);
   const [errorMarca, setErrorMarca] = useState("");
-  const deducciones = deduccionesDeFactura({
-    relacion: factura.relacion,
-    marca,
-    conceptos: factura.conceptos.map((c) => {
-      const categoria = (c.id && corregidas[c.id] && categoriaPorId.get(corregidas[c.id])) ||
-        (c.categoria ? categoriaPorNombre.get(c.categoria) : undefined);
-      return { importe: c.importe, impuestos: c.impuestos, deducibleCategoria: categoria?.deducible };
-    }),
+  const cambioAPesos = factura.moneda === "MXN" ? 1 : factura.tipoCambio ?? 0;
+  const porConcepto = factura.conceptos.map((c) => {
+    const categoria = (c.id && corregidas[c.id] && categoriaPorId.get(corregidas[c.id])) ||
+      (c.categoria ? categoriaPorNombre.get(c.categoria) : undefined);
+    const neto = c.importe - (c.descuento ?? 0);
+    const regla = reglas?.aplican
+      ? porcentajeDeducible({
+          marca, categoria: categoria?.nombre, deducibleCategoria: categoria?.deducible, porcentajeCategoria: categoria?.porcentaje,
+          formaPago: factura.formaPago, usoCfdi: factura.usoCfdi, limiteEfectivo: reglas.limiteEfectivo, regimen: reglas.regimen,
+          totalEnPesos: factura.total * cambioAPesos, topeAutomovil: reglas.tope, clave: c.claveProdServ, unidad: c.unidad,
+          emitidoEn: factura.fechaEmision, unitarioEnPesos: (neto / (c.cantidad || 1)) * cambioAPesos,
+        })
+      : undefined;
+    return {
+      descripcion: c.descripcion, motivo: regla?.motivo,
+      importe: neto, impuestos: c.impuestos, deducibleCategoria: categoria?.deducible, porcentaje: regla?.porcentaje,
+    };
   });
+  const deducciones = deduccionesDeFactura({
+    relacion: factura.relacion, marca, conceptos: porConcepto, ivaPendiente: reglas?.ivaPendiente,
+  });
+  const recortados = porConcepto.filter((c) => c.porcentaje !== undefined && c.porcentaje < 100);
   const categoriasNoDeducibles = factura.conceptos.some((c) => c.categoria && categoriaPorNombre.get(c.categoria)?.deducible === false);
 
   async function cambiarMarca(valor: "categoria" | "si" | "no") {
@@ -599,13 +615,20 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               )}
               <p className="m-0 text-sm text-text-muted">
                 {marca === null
-                  ? categoriasNoDeducibles
-                    ? "Algún concepto está en una categoría no deducible: su importe e IVA no se cuentan."
-                    : "Todos los conceptos están en categorías deducibles."
+                  ? recortados.length > 0
+                    ? "Algún concepto no se deduce completo:"
+                    : categoriasNoDeducibles
+                      ? "Algún concepto está en una categoría no deducible: su importe e IVA no se cuentan."
+                      : "Todos los conceptos son deducibles."
                   : marca
                     ? "Toda la factura se deduce y su IVA se acredita, sin importar la categoría."
                     : "Nada de esta factura se deduce ni se acredita, sin importar la categoría."}
               </p>
+              {marca === null && recortados.length > 0 && (
+                <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm text-text-muted">
+                  {recortados.map((c, i) => <li key={i} className="break-words">{c.descripcion}: {c.motivo}.</li>)}
+                </ul>
+              )}
               <dl className="m-0 flex flex-col text-body">
                 <div className="flex items-center justify-between gap-3 border-t border-border-row py-2.5">
                   <dt className="text-text-muted">Gasto deducible</dt>
@@ -618,6 +641,12 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                   </dt>
                   <dd className="m-0 font-mono font-medium tabular-nums">{importe(deducciones.ivaAcreditable)}</dd>
                 </div>
+                {deducciones.ivaPendiente !== undefined && (
+                  <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-row pt-2.5">
+                    <dt className="text-text-muted">IVA pendiente (PPD sin complemento de pago)</dt>
+                    <dd className="m-0 font-mono font-medium tabular-nums">{importe(deducciones.ivaPendiente)}</dd>
+                  </div>
+                )}
               </dl>
             </Tarjeta>
           )}

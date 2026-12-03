@@ -120,7 +120,7 @@ async function conceptosDePrueba(supabase: Supabase) {
   const [{ data, error }, porClave, porEmisor, vigentes, limiteEfectivo] = await Promise.all([
     supabase
       .from("factura")
-      .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, tipo_cambio, concepto(clave_prod_serv, descripcion, importe)")
+      .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, tipo_cambio, concepto(*)")
       .neq("estado_revision", "excluido")
       .order("emitido_en", { ascending: false })
       .limit(FACTURAS_DE_PRUEBA),
@@ -135,7 +135,7 @@ async function conceptosDePrueba(supabase: Supabase) {
     relacion: "emitida" | "recibida"; tipo_comprobante: string; estado_revision: string; rfc_emisor: string;
     nombre_emisor: string; rfc_receptor: string; uso_cfdi: string; forma_pago: string; total: string; moneda: string;
     tipo_cambio: string | null;
-    concepto: { clave_prod_serv: string; descripcion: string; importe: string }[];
+    concepto: { clave_prod_serv: string; descripcion: string; importe: string; descuento?: string | null }[];
   }[]).flatMap((f) => {
     const cambio = f.moneda === "MXN" ? 1 : f.tipo_cambio ? Number(f.tipo_cambio) : undefined;
     return f.concepto.map((c) => ({
@@ -146,7 +146,7 @@ async function conceptosDePrueba(supabase: Supabase) {
       entrada: {
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
         usoCfdi: f.uso_cfdi, formaPago: f.forma_pago, totalEnPesos: f.moneda === "MXN" ? Number(f.total) : undefined,
-        importeEnPesos: cambio === undefined ? undefined : Number(c.importe) * cambio,
+        importeEnPesos: cambio === undefined ? undefined : (Number(c.importe) - Number(c.descuento ?? 0)) * cambio,
         limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: (vigentes.base ?? REGLAS_BASE)[c.clave_prod_serv],
         deEmisor: porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor),
       },

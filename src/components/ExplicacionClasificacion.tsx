@@ -2,12 +2,15 @@
 // nivel de confianza, motivo, alertas y, si es dudosa, la otra categoría que también aplica.
 import { Boton } from "@/components/ui/Boton";
 import { Insignia, type Tono } from "@/components/ui/Insignia";
+import { NOMBRE_DE_NIVEL, nivelDeConfianza, type Nivel } from "@/lib/clasificacion/confianza";
 import type { Concepto } from "@/lib/types";
 
-const nivel = (confianza: number): { texto: string; tono: Tono } =>
-  confianza >= 85 ? { texto: "Confianza alta", tono: "exito" }
-  : confianza >= 60 ? { texto: "Confianza media", tono: "info" }
-  : { texto: "Confianza baja", tono: "aviso" };
+export const TONO_DE_NIVEL: Record<Nivel, Tono> = { alta: "exito", media: "info", baja: "aviso" };
+
+const nivel = (confianza: number): { texto: string; tono: Tono } => {
+  const n = nivelDeConfianza(confianza);
+  return { texto: NOMBRE_DE_NIVEL[n], tono: TONO_DE_NIVEL[n] };
+};
 
 export function ExplicacionClasificacion({
   concepto, alUsarAlternativa,

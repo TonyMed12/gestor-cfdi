@@ -91,18 +91,18 @@ export default async function ConfiguracionPage() {
       </Tarjeta>
 
       <Tarjeta
-        titulo="Tope de deducción de automóviles"
-        descripcion="Limita la parte deducible, y su IVA, de la compra de un automóvil. Sin valor capturado no se aplica. Por validar con el contador."
+        titulo="Topes de deducción de automóviles"
+        descripcion="Limitan la parte deducible, y su IVA, de la compra y del arrendamiento de un automóvil. Sin valor capturado no se aplican. Por validar con el contador."
       >
         <p className="m-0 text-sm text-text-muted">
-          Aplica a los conceptos de «Equipo de transporte» con clave de vehículo de pasajeros (251015) cuyo precio por
-          unidad pase del tope. Los periodos cerrados conservan el tope que tenían al cerrarse. El tope diario de
-          arrendamiento no está incluido.
+          La compra: conceptos de «Equipo de transporte» con clave de vehículo de pasajeros cuyo precio por unidad pase
+          del tope. El arrendamiento: claves de alquiler de automóviles facturadas con la cantidad en días. Los periodos
+          cerrados conservan los topes que tenían al cerrarse.
         </p>
         {topes ? (
-          <FormTopeAutomovil monto={tope?.monto ?? null} desde={tope?.desde ?? null} />
+          <FormTopeAutomovil monto={tope?.monto ?? null} renta={tope?.rentaDiaria ?? null} desde={tope?.desde ?? null} />
         ) : (
-          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">Esta opción necesita el script 72.</Aviso>
+          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">Esta opción necesita los scripts 72 y 73.</Aviso>
         )}
       </Tarjeta>
 

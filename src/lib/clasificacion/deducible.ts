@@ -3,7 +3,7 @@
 import { combustibleEnEfectivo, efectivoSobreElLimite, esUsoPersonal, type Cabecera } from "./uso-cfdi.ts";
 import { CATEGORIA_NO_DEDUCIBLE } from "./tablas.ts";
 import { sinDeducciones } from "./regimen.ts";
-import { porcentajeDentroDelTope, type ConceptoDeAutomovil, type TopeDeAutomovil } from "./automoviles.ts";
+import { esRentaDeAutomovil, porcentajeDentroDelTope, type ConceptoDeAutomovil, type TopeDeAutomovil } from "./automoviles.ts";
 
 // Porcentaje inicial de las categorías que no son 100 % (los mismos del script 63).
 export const PORCENTAJE_INICIAL: Record<string, number> = {
@@ -40,7 +40,8 @@ export function porcentajeDeducible(p: Cabecera & ConceptoDeAutomovil & {
   if (esUsoPersonal(p.usoCfdi)) return { porcentaje: 0, motivo: "Deducción personal: no es un gasto de la actividad" };
   const enTope = porcentajeDentroDelTope(p, p.topeAutomovil);
   if (enTope !== undefined && enTope < base) {
-    return { porcentaje: enTope, motivo: `Automóvil sobre el tope de deducción: deducible al ${enTope} %` };
+    const que = esRentaDeAutomovil(p.clave) ? "Arrendamiento de automóvil sobre el tope diario" : "Automóvil sobre el tope de deducción";
+    return { porcentaje: enTope, motivo: `${que}: deducible al ${enTope} %` };
   }
   if (base < 100) return { porcentaje: base, motivo: `${categoria}: deducible al ${base} %` };
   return { porcentaje: 100, motivo: "Valor de la categoría" };
