@@ -3,11 +3,18 @@
 Fecha: 3 de diciembre de 2026. Las tareas B-10 a B-20 tienen código y pruebas automáticas. Esto es lo que falta, lo que
 se resolvió distinto al diseño y lo que no se ha comprobado.
 
-## 1. Antes de usar lo nuevo: scripts de Supabase
+## 1. Scripts de Supabase
 
-Ejecutar **en orden** los que falten: `57`, `58`, `59`, `60`, `61`, `62`, `63`, `64`, `65`, `66`, `67`, `68`, `69`.
-Si se vuelve a ejecutar uno anterior, hay que repetir los posteriores. Sin ellos, las funciones nuevas salen vacías o no
-dejan guardar.
+El 3 de diciembre quedaron aplicados en la base compartida los scripts hasta el `72`. De `60`, `61`, `62` y `64` no se
+ejecutaron las versiones intermedias de `bandeja_pendientes`: quedó la del `67`, que las reemplaza (del `62` sí se
+aplicó `alertas_pendientes`). Funciones, disparadores, tablas nuevas y las 506 reglas de fábrica coinciden con una base
+local armada con todos los scripts.
+
+Diferencia anterior a estos scripts: la política de lectura de `categoria`, `concepto`, `factura`, `impuesto`,
+`periodo`, `regla` y `sugerencia` no incluye `es_personal()` como en el script `04`. Hoy no abre acceso, porque
+`mi_despacho()` ya excluye al rol cliente; conviene igualarla.
+
+En otra instalación, ejecutar en orden los que falten. Si se repite uno anterior, hay que repetir los posteriores.
 
 ## 2. Depende de un contador
 
@@ -21,16 +28,18 @@ dejan guardar.
 - [ ] Revisar la clase de la clave `80141629`: la clave sugiere «Publicidad y marketing» y en una factura real con uso
   G01 resultó dudosa.
 
-## 3. Sin comprobar en la aplicación
+## 3. Comprobación en la aplicación (3 de diciembre, cuenta de contador)
 
-En el navegador solo se revisó que carguen bandeja, revisión, reglas, categorías, claves y resumen, contra una base sin
-los scripts nuevos. Falta probar a mano, ya con los scripts:
-
-- [ ] Grupos, porcentajes y subcategorías en `/categorias`.
-- [ ] Guardar, probar (con cambios), desactivar y borrar reglas propias en `/reglas`.
-- [ ] Emisores conocidos, y apagar o encender reglas de fábrica.
+- [x] `/categorias` muestra grupos y porcentajes. La herencia de una subcategoría se probó en la base.
+- [x] `/reglas`: guardar y borrar una regla por palabras; probar, guardar, desactivar y borrar una por monto; probar,
+  guardar y restaurar un uso del CFDI; apagar y encender una regla de fábrica.
+- [x] Con una factura falsa del cliente de prueba (noviembre 2026): la regla por monto cambió la propuesta, se aprobó,
+  quedó la traza de sus tres conceptos y el resumen la sumó.
+- [x] En la base, con cada rol y deshaciendo los cambios: solo el administrador captura el tope y nadie lo edita; nadie
+  escribe la traza desde su sesión; el disparador de la aprobación automática deja la suya.
+- [ ] Emisores conocidos desde la pantalla (en la base se probó el alta).
 - [ ] Sugerencias por historial: crear, ignorar, confirmar y la desactivación tras dos correcciones.
-- [ ] Régimen fiscal en `/configuracion` (requiere cuenta de administrador).
+- [ ] Régimen fiscal y tope de automóviles en `/configuracion` (requiere cuenta de administrador).
 - [ ] «IVA pendiente» en el resumen, el Excel y el PDF de un periodo con una compra PPD sin complemento.
 
 ## 4. Pendiente para la Parte A
@@ -40,20 +49,25 @@ los scripts nuevos. Falta probar a mano, ya con los scripts:
 - [ ] Revisar el cambio hecho en `src/app/resumen/page.tsx`: la tarjeta «IVA pendiente».
 - [ ] La página `/reglas` ahora se titula «Reglas de clasificación»: revisar la etiqueta del menú.
 
-## 5. Del diseño, sin hacer
+## 5. Del diseño
 
-Ver `docs/clasificacion-por-reglas.md`.
+Ver `docs/clasificacion-por-reglas.md`. Programado con pruebas automáticas; usa los scripts `70` a `72`.
 
-- [ ] Regla por monto: gasto o inversión según un umbral del despacho (sección 4.7).
-- [ ] Tabla de trazabilidad de cada decisión, `clasificacion_concepto` (sección 9.1).
-- [ ] Pestañas por tipo en la pantalla de reglas; reglas editables por uso del CFDI y por monto (sección 9.3).
-- [ ] Tope de deducción de automóviles (sección 6).
+- [x] Regla por monto: gasto o inversión según un umbral del despacho (sección 4.7). Pestaña «Monto» en `/reglas`.
+- [x] Tabla de trazabilidad de cada decisión, `clasificacion_concepto` (sección 9.1). Aún no hay pantalla que la muestre.
+- [x] Pestañas por tipo en la pantalla de reglas; reglas editables por uso del CFDI y por monto (sección 9.3).
+- [x] Tope de deducción de la inversión en automóviles (sección 6), en `/configuracion`.
+- [ ] Tope del arrendamiento diario de automóviles.
+- [ ] El contador debe validar los umbrales por monto y el tope de automóviles: no se escribió ningún valor.
 
 ## 6. Resuelto distinto al diseño
 
 | Tema | Cómo quedó |
 |---|---|
 | Subcategorías | `padre_id` con un solo nivel; la subcategoría hereda grupo y porcentaje al crearse, no cuando cambia la de arriba |
+| Reglas por monto y por uso | Tablas aparte `regla_monto` y `regla_uso` (no tipos dentro de `regla_clasificacion`) |
+| Trazabilidad | Se guarda al aprobar, no en cada evaluación; sin `regla_id` |
+| Tope de automóviles | Solo claves `251015`; el tope es por unidad y los periodos cerrados conservan el que tenían |
 | Reglas de fábrica | Tabla aparte `regla_base` (no dentro de `regla_clasificacion`); el diccionario de palabras sigue en el código |
 | Reglas aprendidas | Las sugerencias salen solo por emisor (no por emisor y clave), en `/reglas`, con las 1000 decisiones más recientes |
 | Emisores conocidos | El catálogo empieza vacío: cada RFC se captura y se verifica; ninguno se escribió de memoria |
