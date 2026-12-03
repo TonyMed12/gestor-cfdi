@@ -76,7 +76,7 @@ export default async function ClientesPage() {
                     {/* H2: un cliente desactivado ya no recibe facturas nuevas. */}
                     {c.activo === false && <Insignia tono="neutro">Inactivo</Insignia>}
                     {c.conError > 0 && <Insignia tono="error">{c.conError} con error</Insignia>}
-                    {c.porRevisar > 0 && <Insignia tono="aviso">{c.porRevisar} por revisar</Insignia>}
+                    {c.porRevisar > 0 && <Insignia tono="aviso">{c.porRevisar} por revisar o confirmar</Insignia>}
                     {c.sinLeer > 0 && <Insignia tono="info">{c.sinLeer} sin leer</Insignia>}
                     {pendientes === 0 && <Insignia tono="exito">Al día</Insignia>}
                   </span>

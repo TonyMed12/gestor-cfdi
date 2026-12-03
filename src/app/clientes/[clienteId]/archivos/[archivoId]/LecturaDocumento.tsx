@@ -2,7 +2,7 @@ import { Ayuda } from "@/components/ui/Ayuda";
 import { Insignia } from "@/components/ui/Insignia";
 import { EstadoVacio } from "@/components/ui/Pagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
-import { CONFIANZA_MINIMA, esBaja } from "@/lib/confianza";
+import { CONFIANZA_MINIMA, confianzaMinima, esBaja, textoConfianza } from "@/lib/confianza";
 import { CAMPOS_CORREGIBLES, valorParaEditar, type CampoCorregible } from "@/lib/correccion-lectura";
 import { fechaHoraMx } from "@/lib/formato";
 import type { FacturaParaCorregir, LecturaGuardada } from "@/lib/lectura-guardada";
@@ -42,6 +42,8 @@ export function LecturaDocumento({
     ? lectura?.porConfirmar ?? "Revisa los datos contra el documento antes de aprobarla"
     : null;
   const porOcr = lectura?.origen === "ocr";
+  const minima = lectura ? confianzaMinima(lectura.campos) : null;
+  const sola = Boolean(lectura?.confirmadaAuto) && !lectura?.confirmadaPor;
 
   return (
     <Tarjeta
@@ -62,9 +64,11 @@ export function LecturaDocumento({
         </Ayuda>
       }
     >
-      {(lectura?.confirmadaEn || calidad) && (
+      {(lectura?.confirmadaEn || calidad || minima !== null) && (
         <div className="flex flex-col gap-2 text-sm">
-          {lectura?.confirmadaEn && (
+          {minima !== null && !sola && <span className="text-text-muted">{textoConfianza(minima, false)}</span>}
+          {sola && <div><Insignia tono="exito">{textoConfianza(minima, true)}</Insignia></div>}
+          {lectura?.confirmadaEn && !sola && (
             <div className="flex flex-wrap items-center gap-2">
               <Insignia tono="exito">Lectura confirmada</Insignia>
               <span className="text-text-muted">

@@ -1,7 +1,8 @@
 // Complementos de pago en la base (C9, RF-41): guardar los documentos de un complemento y consultar las facturas
-// PPD sin complemento (vista ppd_sin_complemento, supabase/30-complementos-de-pago.sql).
+// PPD sin complemento de pago (vista ppd_sin_complemento, supabase/30-complementos-de-pago.sql).
 // Las consultas usan la sesión de quien pregunta: RLS limita todo a su despacho. Las reglas puras están en pagos.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { leerNomina } from "./nomina";
 import { esperaComplemento, leerPagos, resumirPagos, type DocumentoPago } from "./pagos";
 import type { Factura } from "./types";
 import { supabaseServidor } from "./supabase-servidor";
@@ -47,6 +48,14 @@ export async function guardarDatosDeXml(
     if (error) resultado.error = error;
     else resultado.documentos = documentos.length;
   }
+  // T24: datos del complemento de nómina.
+  if (factura.tipo_comprobante === "N") {
+    const leida = leerNomina(xml);
+    if (leida && "nomina" in leida) {
+      const { error } = await db.from("nomina").upsert({ factura_id: facturaId, ...leida.nomina });
+      if (error) resultado.error = error.message;
+    }
+  }
   return resultado;
 }
 
@@ -85,7 +94,7 @@ export async function getPpdSinComplemento(
     if (filtro.clienteId) consulta = consulta.eq("cliente_id", filtro.clienteId);
     if (filtro.periodoId) consulta = consulta.eq("periodo_id", filtro.periodoId);
     const { data, error } = await consulta.order("emitido_en").order("factura_id").range(desde, desde + TAMANO_PAGINA - 1);
-    if (error) throw new Error(`No se pudieron leer las facturas PPD sin complemento: ${error.message}`);
+    if (error) throw new Error(`No se pudieron leer las facturas PPD sin complemento de pago: ${error.message}`);
     filas.push(...((data ?? []) as unknown as FilaPpd[]));
     if (!data || data.length < TAMANO_PAGINA) break;
   }
@@ -106,7 +115,7 @@ export async function getPpdSinComplemento(
   });
 }
 
-// Cuántas facturas PPD sin complemento tiene cada cliente del despacho: id del cliente → cantidad (para el tablero
+// Cuántas facturas PPD sin complemento de pago tiene cada cliente del despacho: id del cliente → cantidad (para el tablero
 // de faltantes, I1). Los clientes sin ninguna no aparecen en el mapa. Con `clienteIds`, solo esos clientes.
 export async function contarPpdSinComplementoPorCliente(clienteIds?: string[]): Promise<Map<string, number>> {
   const conteo = new Map<string, number>();
@@ -116,24 +125,24 @@ export async function contarPpdSinComplementoPorCliente(clienteIds?: string[]): 
     let consulta = supabase.from("ppd_sin_complemento").select("cliente_id, factura_id");
     if (clienteIds) consulta = consulta.in("cliente_id", clienteIds);
     const { data, error } = await consulta.order("factura_id").range(desde, desde + TAMANO_PAGINA - 1);
-    if (error) throw new Error(`No se pudieron contar las facturas PPD sin complemento: ${error.message}`);
+    if (error) throw new Error(`No se pudieron contar las facturas PPD sin complemento de pago: ${error.message}`);
     for (const f of data ?? []) conteo.set(f.cliente_id as string, (conteo.get(f.cliente_id as string) ?? 0) + 1);
     if (!data || data.length < TAMANO_PAGINA) break;
   }
   return conteo;
 }
 
-// De estas facturas, cuáles son PPD sin complemento (para marcar las filas de la bandeja de revisión).
+// De estas facturas, cuáles son PPD sin complemento de pago (para marcar las filas de la bandeja de revisión).
 export async function idsPpdSinComplemento(facturaIds: string[]): Promise<Set<string>> {
   if (facturaIds.length === 0) return new Set();
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.from("ppd_sin_complemento").select("factura_id").in("factura_id", facturaIds);
-  if (error) throw new Error(`No se pudieron leer las facturas PPD sin complemento: ${error.message}`);
+  if (error) throw new Error(`No se pudieron leer las facturas PPD sin complemento de pago: ${error.message}`);
   return new Set((data ?? []).map((f) => f.factura_id as string));
 }
 
 // Para la revisión de una factura: si espera complemento de pago (PPD de ingreso, vigente), lo que ya tiene pagado.
-// Devuelve undefined si la factura no lleva complemento. parcialidades = 0 significa «PPD sin complemento».
+// Devuelve undefined si la factura no lleva complemento. parcialidades = 0 significa «PPD sin complemento de pago».
 export async function getPagosParaRevision(f: Factura): Promise<Factura["pagos"]> {
   if (!esperaComplemento(f)) return undefined;
   const { pagos, parcialidades, pagado, saldoInsoluto } = await getPagosDeFactura(f.clienteId, f.uuidFiscal);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { anotarAccion } from "@/lib/bitacora";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
 // H3: las claves aplican a todo el despacho, así que su categoría debe ser del despacho, nunca la propia de un cliente.
@@ -49,6 +50,7 @@ export async function guardarClaveCategoria(
     if (error) return { error: "No se pudo guardar la categoría de esta clave." };
   }
 
+  await anotarAccion(supabase, "cambio_clave", { clave, cambio: categoriaId ? "categoría asignada" : "categoría quitada" });
   revalidatePath("/claves");
   return {};
 }
@@ -93,6 +95,7 @@ export async function guardarClavesCategoria(
     );
   if (error) return { error: "No se pudo guardar la categoría de las claves seleccionadas." };
 
+  await anotarAccion(supabase, "cambio_clave", { claves: unicas.length, cambio: "categoría asignada" });
   revalidatePath("/claves");
   return { asignadas: unicas.length };
 }

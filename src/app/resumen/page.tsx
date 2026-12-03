@@ -1,3 +1,6 @@
+import { TablaAciertos } from "@/components/TablaAciertos";
+import { getAciertos } from "@/lib/aciertos-datos";
+import { estimacionIva } from "@/lib/iva";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -172,6 +175,8 @@ export default async function ResumenPage({
   const pendientes = periodo.conteo.porRevisar + periodo.conteo.porConfirmar;
   const cierre = puedeCerrar(periodo.conteo);
   const mes = nombreMes(periodo.mesAnio);
+  const aciertos = await getAciertos({ clienteId: cliente.id, mes: periodo.mesAnio }); // T22
+  const iva = estimacionIva(totales.ivaTrasladado, totales.ivaAcreditable); // T25
 
   return (
     <AppShell active="/resumen">
@@ -197,7 +202,7 @@ export default async function ResumenPage({
         <InsigniaEstado tipo="periodo" estado={periodo.estado} />
         <span className="font-mono">{cliente.rfc}</span>
         <span>
-          · {cuantas(resumen.incluidas)} {resumen.incluidas === 1 ? "incluida" : "incluidas"} · {excluidas.length} fuera del resumen
+          · {cuantas(resumen.incluidas)} {resumen.incluidas === 1 ? "incluida" : "incluidas"} · {excluidas.length} {excluidas.length === 1 ? "excluida" : "excluidas"} del resumen
         </span>
       </EncabezadoPagina>
 
@@ -276,6 +281,20 @@ export default async function ResumenPage({
           <AyudaTermino termino="retencion" etiqueta="Retención" />
         </div>
       </div>
+
+      {/* T25 (RF-44): informativo, sin color de bueno o malo, y no se incluye en las exportaciones. */}
+      <Tarjeta titulo="Estimación preliminar de IVA (no es definitiva)">
+        <p className="m-0 text-body">
+          IVA trasladado menos IVA acreditable: <span className="font-mono font-semibold tabular-nums">{pesos(iva)}</span>
+        </p>
+        <p className="m-0 text-sm text-text-muted">
+          {iva < 0 ? "Un resultado negativo indica más IVA acreditable que trasladado. " : ""}
+          No es la declaración ni el impuesto a pagar: no considera saldos a favor, retenciones, pagos efectivamente
+          realizados ni otros ajustes. Solo cuenta las facturas aprobadas del periodo y no sale en las exportaciones.
+        </p>
+      </Tarjeta>
+
+      <TablaAciertos filas={aciertos} clientes={new Map([[cliente.id, cliente.razonSocial]])} />
 
       <Tarjeta
         titulo="Por categoría"
@@ -443,8 +462,8 @@ export default async function ResumenPage({
       <Tarjeta
         id="fuera-del-resumen"
         className="scroll-mt-6"
-        titulo={`Fuera del resumen (${excluidas.length} de ${periodo.facturas})`}
-        descripcion={`${cuantas(periodo.facturas)} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${excluidas.length} fuera del resumen. No hay duplicadas: un folio fiscal solo puede existir una vez por cliente.`}
+        titulo={`Excluidas del resumen (${excluidas.length} de ${periodo.facturas})`}
+        descripcion={`${cuantas(periodo.facturas)} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${excluidas.length} excluidas del resumen. No hay duplicadas: un folio fiscal solo puede existir una vez por cliente.`}
         acciones={<AyudaTermino termino="excluida" etiqueta="¿Por qué quedan fuera?" alinear="derecha" />}
       >
         {grupos.length === 0 ? (
@@ -452,11 +471,11 @@ export default async function ResumenPage({
             compacto
             icono={<IconoCheckCirculo size={22} />}
             titulo="Todas las facturas del periodo están incluidas"
-            descripcion="Ninguna quedó fuera del resumen."
+            descripcion="Ninguna quedó excluida del resumen."
           />
         ) : (
           <>
-            <ul aria-label="Facturas fuera del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
+            <ul aria-label="Facturas excluidas del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
               {grupos.map((g, i) => (
                 <li key={g.motivo}>
                   <a

@@ -166,7 +166,7 @@ test("M6: se pueden consultar: la pantalla las describe en palabras y la exporta
   const lineas = csv.trimEnd().split("\r\n");
   assert.equal(lineas.length, 1 + ACCIONES_CLAVE.length);
   for (const [nombre, accion] of [
-    ["Alma Auxiliar", "Subió un archivo"], ["Carlos Contador", "Aprobó la clasificación"], ["Carlos Contador", "Corrigió o rechazó"],
+    ["Alma Auxiliar", "Subió un archivo"], ["Carlos Contador", "Aprobó la clasificación"], ["Carlos Contador", "Corrigió la clasificación"],
     ["Carlos Contador", "Exportó"], ["Ana Administradora", "Cerró un periodo"],
   ]) {
     const linea = lineas.find((l) => l.includes(`,${nombre},${accion},`));

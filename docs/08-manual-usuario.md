@@ -2,7 +2,7 @@
 
 Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Para quien usa la aplicación «Lector de facturas» en un despacho contable, y para los clientes del despacho que envían sus facturas. No hace falta saber de sistemas. Para instalarla, ve al [manual de instalación](07-manual-instalacion.md).
 
-> **Estado de este manual.** Describe cómo se usa cada pantalla según el código de la rama `pendientes-y-diseno`. **Todavía no se ha recorrido en la aplicación con datos**: si un botón o un mensaje se llama distinto en pantalla, manda la pantalla y hay que corregir aquí. Las secciones del tablero, la lista de clientes, la ficha del cliente (con sus periodos, faltantes y datos) y el detalle del archivo se escribieron mientras esas pantallas se estaban rediseñando: son las primeras que hay que volver a comparar (ver «Qué revisar al tomar las capturas», al final).
+> **Estado de este manual.** Describe cómo se usa cada pantalla según el código de la rama `tareas-pendientes`. **Todavía no se ha recorrido en la aplicación con datos**: si un botón o un mensaje se llama distinto en pantalla, manda la pantalla y hay que corregir aquí. Las secciones del tablero, la lista de clientes, la ficha del cliente (con sus periodos, faltantes y datos) y el detalle del archivo se escribieron mientras esas pantallas se estaban rediseñando: son las primeras que hay que volver a comparar (ver «Qué revisar al tomar las capturas», al final).
 
 > **Faltan las capturas.** El criterio de la tarea pide una captura de la aplicación real en cada flujo. No se han tomado. Cada lugar donde va una está marcado así: `> **Captura pendiente (C-00):** pantalla y qué debe mostrar`. Al tomarla, guarda la imagen en `docs/capturas/` con el mismo número (`C-01.png`), sustituye el marcador por la imagen y marca la casilla de la lista de abajo. Usa datos de prueba, nunca los de un cliente real.
 
@@ -15,7 +15,6 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-03 | Verificación en dos pasos, al entrar | «Paso 2 de 2: escribe el código de tu app» |
 | [ ] | C-04 | Tablero | Las cinco cifras, «Qué hacer hoy» y «Pendientes por cliente» con al menos tres clientes |
 | [ ] | C-05 | Clientes y archivos | Las tarjetas de clientes con sus insignias y el botón «Agregar cliente» |
-| [ ] | C-06 | Agregar un cliente | El paso «Aviso de privacidad» con la casilla marcada |
 | [ ] | C-07 | Bandeja de entrada | «Paso 3 de 3: resultado» con un archivo recibido y uno con error, y la tarjeta «Sin cliente» |
 | [ ] | C-08 | Ficha del cliente, «Archivos» | Las pestañas, las tres cifras y la lista con archivos en distintos estados |
 | [ ] | C-09 | Ficha del cliente, «Recibir facturas» | «Subir facturas» en el paso 3, con el resultado de cada archivo |
@@ -34,7 +33,7 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-22 | Revisión de una factura | El modo de corrección y el diálogo «¿Guardar la corrección y aprobar esta factura?» |
 | [ ] | C-23 | Revisión de una factura | El campo «Motivo del rechazo» |
 | [ ] | C-24 | Bandeja de revisión | Varias casillas marcadas y el resultado de «Aprobar seleccionadas» |
-| [ ] | C-25 | Bandeja de revisión | Una fila con alertas («PPD sin complemento», «Falta el tipo de cambio») |
+| [ ] | C-25 | Bandeja de revisión | Una fila con alertas («PPD sin complemento de pago», «Falta el tipo de cambio») |
 | [ ] | C-26 | Revisión de una factura | El aviso «Para revisar: emisor en la lista 69-B» |
 | [ ] | C-27 | Revisión de una factura | La tarjeta «Moneda y tipo de cambio» con el formulario abierto |
 | [ ] | C-28 | Categorías | «Agregar categoría» y una categoría abierta con «Editar» |
@@ -51,11 +50,9 @@ Tarea N2 de [14-lista-completa-de-tareas.md](14-lista-completa-de-tareas.md). Pa
 | [ ] | C-39 | Clientes asignados | La lista con casillas y la barra «Guardar asignación» |
 | [ ] | C-40 | Configuración del despacho | Las dos tarjetas: efectivo y lista 69-B |
 | [ ] | C-41 | Bitácora | La tabla con registros de varios tipos y «Exportar a CSV» |
-| [ ] | C-42 | Datos de un cliente | «Aviso de privacidad», «Retención de cinco años» y «Exportar todos los datos» |
+| [ ] | C-42 | Datos de un cliente | «Retención de cinco años» y «Exportar todos los datos» |
 | [ ] | C-43 | Datos de un cliente | «Eliminar los datos del cliente», paso «Confirmar» (con un cliente de prueba) |
 | [ ] | C-44 | Clientes eliminados | La tabla «Registro de eliminaciones» |
-| [ ] | C-45 | Solicitudes ARCO | Las cifras, «Registrar una solicitud» y una solicitud por responder |
-| [ ] | C-46 | Aviso de privacidad | El inicio de la página, con la versión |
 
 ---
 
@@ -68,8 +65,8 @@ La aplicación acompaña a cada factura por cinco etapas. Las pantallas del proc
 | 1. **Recibir** | Llegan los archivos: los sube el despacho o los manda el cliente | «Bandeja de entrada», ficha del cliente, enlace de envío, correo, portal |
 | 2. **Leer** | La aplicación lee cada archivo, lo valida, pregunta al SAT si la factura está vigente y propone una categoría | «Clientes y archivos» |
 | 3. **Revisar** | Una persona aprueba, corrige o rechaza cada factura | «Bandeja de revisión» |
-| 4. **Resumir** | Las facturas aprobadas se suman por categoría en el resumen del mes | «Resúmenes por periodo» |
-| 5. **Cerrar** | Se exporta el resumen y se cierra el mes | «Resúmenes por periodo» |
+| 4. **Resumir** | Las facturas aprobadas se suman por categoría en el resumen del mes | «Resumen del periodo» |
+| 5. **Cerrar** | Se exporta el resumen y se cierra el mes | «Resumen del periodo» |
 
 Tres ideas que conviene tener presentes:
 
@@ -81,11 +78,11 @@ Casi todas las pantallas terminan con un recuadro **«Siguiente paso»** (o **«
 
 ## 2. Qué puede hacer cada quien
 
-El menú solo muestra lo que tu rol puede usar. Tu nombre y tu rol aparecen abajo del menú, junto a «Verificación en dos pasos», «Cerrar sesión» y «Aviso de privacidad».
+El menú solo muestra lo que tu rol puede usar. Tu nombre y tu rol aparecen abajo del menú, junto a «Verificación en dos pasos», «Cerrar sesión».
 
 ### Administrador
 
-Ve a **todos los clientes** del despacho y todo el menú: «Tablero», «Bandeja de entrada», «Clientes y archivos», «Bandeja de revisión», «Resúmenes por periodo», «Categorías», «Claves del SAT», «Reglas por emisor» y el grupo «Administración» («Usuarios», «Archivos rechazados», «Clientes eliminados», «Solicitudes ARCO», «Bitácora», «Configuración»).
+Ve a **todos los clientes** del despacho y todo el menú: «Tablero», «Bandeja de entrada», «Clientes y archivos», «Bandeja de revisión», «Resumen del periodo», «Categorías», «Claves del SAT», «Reglas por emisor» y el grupo «Administración» («Usuarios», «Archivos rechazados», «Clientes eliminados», «Bitácora», «Configuración»).
 
 Puedes hacer todo lo del contador y además:
 
@@ -94,7 +91,6 @@ Puedes hacer todo lo del contador y además:
 - Cambiar la configuración (límite de efectivo, lista 69-B).
 - Consultar y exportar la bitácora.
 - Eliminar los datos de un cliente y consultar el registro de clientes eliminados.
-- Llevar el registro de solicitudes ARCO.
 - Consultar los archivos rechazados por seguridad.
 
 ### Contador
@@ -110,7 +106,7 @@ Ves solo **los clientes que el administrador te asignó**. Tu menú no tiene el 
 - Consultar al SAT, exportar el resumen y cerrar periodos.
 - Descargar la exportación completa de los datos de un cliente (sin la bitácora).
 
-No puedes: crear usuarios, cambiar la configuración, ver la bitácora, eliminar los datos de un cliente ni llevar las solicitudes ARCO.
+No puedes: crear usuarios, cambiar la configuración, ver la bitácora, eliminar los datos de un cliente.
 
 ### Auxiliar
 
@@ -185,14 +181,11 @@ Lo hacen el administrador y el contador. El auxiliar ve «Solo consulta».
 1. En el menú, abre **«Clientes y archivos»**.
 2. Pulsa **«Agregar cliente»** (si aún no hay clientes, el formulario ya está abierto).
 3. **Datos:** escribe la **«Razón social»** (como aparece en sus facturas) y el **«RFC»** (12 o 13 caracteres, sin espacios ni guiones). Pulsa «Siguiente».
-4. **Aviso de privacidad:** marca la casilla que dice que el cliente conoce y aceptó el aviso. Puedes abrirlo con «Ver el aviso de privacidad». Sin esa casilla no se puede continuar. Queda registrada la versión aceptada, tu nombre y la fecha.
-5. Pulsa **«Agregar cliente»**.
+4. Pulsa **«Agregar cliente»**.
 
 Al terminar verás **«Se agregó a …»** y dos botones: **«Subir sus facturas»** (te lleva a su ficha, pestaña «Recibir facturas») y **«Agregar otro cliente»**.
 
 > **Captura pendiente (C-05):** «Clientes y archivos» con las tarjetas de clientes, sus insignias («Al día», «por revisar», «con error») y el botón «Agregar cliente».
-
-> **Captura pendiente (C-06):** «Agregar un cliente», paso «Aviso de privacidad», con el cliente y su RFC arriba y la casilla marcada.
 
 | Mensaje | Qué hacer |
 |---|---|
@@ -227,7 +220,7 @@ Límite en todos: **20 MB por archivo**.
 Sirve cuando tienes archivos de varios clientes revueltos: cada factura se va sola al repositorio del cliente cuyo RFC es el emisor o el receptor.
 
 1. En el menú, abre **«Bandeja de entrada»**.
-2. **Paso 1 de 3: elige los archivos.** Arrástralos al recuadro o pulsa **«Seleccionar archivos»**.
+2. **Paso 1 de 3: elige los archivos.** Arrástralos al recuadro o pulsa **«Elegir archivos»**.
 3. **Paso 2 de 3: revisa la lista.** Quita con la «X» los que no correspondan. «Agregar más» suma archivos; «Quitar todos» empieza de nuevo. Pulsa **«Enviar N archivos»**.
 4. **Paso 3 de 3: resultado.** Junto a cada archivo dice qué pasó. Los recibidos muestran a qué cliente fueron («archivo.xml → Cliente»).
 
@@ -242,7 +235,10 @@ Qué puede decir el resultado de un archivo que sí entró:
 | «Leída por OCR · SAT: … · por confirmar: revisa los datos contra el documento» | Foto o escaneo leído; hay que confirmarlo (capítulo 7) |
 | «Guardado para revisión» | PDF o imagen que no se pudo leer como factura; quedó guardado en el repositorio del cliente |
 
-**Tarjeta «Sin cliente».** Si el RFC del emisor y el del receptor no son de ningún cliente activo, el archivo queda aquí con su motivo («Ningún cliente tiene el RFC … ni …»). Para resolverlo: da de alta al cliente (capítulo 4) y vuelve a subir el archivo. Hoy la pantalla no tiene un botón para asignar ni para quitar un archivo de esta lista: el renglón se queda como constancia.
+**Tarjeta «Sin cliente».** Si el RFC del emisor y el del receptor no son de ningún cliente activo, el archivo queda aquí con su motivo («Ningún cliente tiene el RFC … ni …»). Para resolverlo: da de alta al cliente (capítulo 4) y vuelve a subir el archivo. El administrador y el contador tienen además dos botones en cada archivo:
+
+- **«Asignar a un cliente»:** elige el cliente y pulsa **«Asignar y leer»**. El archivo pasa a su repositorio y se vuelve a leer; el RFC del documento debe corresponder a ese cliente.
+- **«Descartar»:** escribe el **«Motivo»** y confirma con **«Sí, descartar»**. El archivo no se borra: se puede consultar abajo, en **«Ver los descartados»**.
 
 Si una factura es entre dos clientes del despacho (uno la emite y otro la recibe), se guarda en el repositorio de los dos.
 
@@ -412,7 +408,7 @@ Una factura leída de un PDF o de una foto puede traer datos mal leídos. Cuando
 
 > **Captura pendiente (C-18):** el aviso «Por confirmar: todavía no entra a ningún resumen» con el botón «Confirmar la lectura».
 
-Los campos que se pueden corregir: UUID (folio fiscal), tipo de comprobante, fecha de emisión, fecha de certificación, RFC y nombre del emisor y del receptor, uso del CFDI, subtotal, total, moneda, forma de pago y método de pago.
+Los campos que se pueden corregir: UUID (folio fiscal), tipo de comprobante, fecha de emisión, fecha de timbrado, RFC y nombre del emisor y del receptor, uso del CFDI, subtotal, total, moneda, forma de pago y método de pago.
 
 A tener en cuenta:
 
@@ -426,6 +422,10 @@ El detalle de cualquier archivo (también de un XML) muestra además: el aviso �
 
 ---
 
+### 7.1 Confirmación automática
+
+Si el administrador la enciende (capítulo 16.3), una lectura de PDF o foto se confirma sola cuando folio fiscal, ambos RFC, fecha y total llegan a la confianza mínima, no falta ningún campo y la imagen tiene buena calidad. Se ve como «Confirmada automáticamente» con su porcentaje. Apagada (así viene), **toda lectura de PDF o foto queda «Por confirmar»**. Confirmar la lectura no aprueba la factura.
+
 ## 8. Revisar: aprobar, corregir o rechazar
 
 Deciden el administrador y el contador. El auxiliar ve la bandeja y cada factura en «Solo consulta».
@@ -434,7 +434,7 @@ Deciden el administrador y el contador. El auxiliar ve la bandeja y cada factura
 
 Menú **«Bandeja de revisión»**. El número junto al nombre son las facturas por revisar.
 
-- **Cifras:** «Por revisar», «Con categoría por regla» y «Con sugerencia automática».
+- **Cifras:** «Por revisar» y «Con categoría por regla».
 - **«Buscar por folio fiscal (UUID)»:** escribe el folio completo o una parte y pulsa «Buscar». Busca entre todas las facturas, en cualquier estado. «Limpiar» vuelve a la bandeja.
 - **«Filtros»:** cliente, periodo, RFC o nombre del emisor, RFC del receptor, estado ante el SAT, monto y orden. Pulsa **«Aplicar filtros»**. Los botones redondos filtran por tipo: «Ingreso», «Egreso», «Traslado», «Pago», «Nómina».
 - **«Empieza por esta»:** la primera de la lista. Con el orden por prioridad, es la más urgente.
@@ -442,6 +442,8 @@ Menú **«Bandeja de revisión»**. El número junto al nombre son las facturas 
 - Una factura con **«Prioridad alta»** dice por qué (por ejemplo, es la primera de ese proveedor o tiene conceptos sin categoría).
 
 > **Captura pendiente (C-19):** «Bandeja de revisión» con las cifras, el panel de filtros, «Empieza por esta» y la tabla con varias facturas.
+
+**Atajos de teclado en la revisión:** `A` aprobar (pide confirmación), `R` rechazar, `C` corregir categorías, `→` o `N` siguiente factura de la bandeja y `?` para ver la lista. No actúan mientras escribes en un campo. El auxiliar solo tiene «siguiente» y la lista.
 
 **«Vista rápida»** abre la factura en un recuadro sin salir de la lista. **«Revisar»** abre su pantalla de revisión.
 
@@ -465,12 +467,16 @@ Verás **«Clasificación aprobada»** y el botón **«Revisar la siguiente fact
 
 El botón de aprobar está apagado si hay conceptos sin categoría («Hay conceptos sin categoría: usa «Corregir categorías» para poder aprobar.»).
 
+En una factura de nómina, la tarjeta **«Datos de la nómina»** muestra quién la recibe, la fecha y el periodo de pago, los días y los totales del complemento 1.2.
+
 ### 8.3 Corregir la categoría y aprobar
 
 1. En la revisión, pulsa **«Corregir categorías»**.
 2. En la tabla de conceptos, elige la categoría correcta de cada uno. Bajo el selector verás «Antes: …».
 3. Pulsa **«Guardar la corrección y aprobar»**.
 4. El diálogo lista los cambios («concepto: «antes» → «después»»). Confirma con **«Sí, corregir y aprobar»**.
+
+Si la factura es recibida, corregiste hacia una sola categoría del despacho y el emisor no tenía regla, aparece **«¿Crear una regla para este emisor?»**. Solo se crea si la aceptas.
 
 «Cancelar corrección» deja todo como estaba. Cada cambio queda en **«Historial de categorías»**, con quién y cuándo.
 
@@ -484,7 +490,7 @@ Si un proveedor siempre cae en la misma categoría, crea una regla para no corre
 2. Escribe el **«Motivo del rechazo»** (hasta 200 caracteres). Por ejemplo: «no es un gasto del cliente».
 3. Pulsa **«Rechazar la factura»** y confirma con **«Sí, rechazar la factura»**.
 
-La factura queda **«Excluida»**: no entra al resumen, se conserva con su motivo y queda en la bitácora. «No rechazar» cancela.
+La factura queda **«Excluida del resumen»**: no entra al resumen, se conserva con su motivo y queda en la bitácora. «No rechazar» cancela.
 
 > **Captura pendiente (C-23):** revisión con el campo «Motivo del rechazo» lleno y los botones «Rechazar la factura» y «No rechazar».
 
@@ -512,7 +518,7 @@ En lote no se corrigen categorías, no se rechaza y no se cambia la deducibilida
 
 Las alertas son **avisos para mirar con más cuidado**. No bloquean, no aprueban y no excluyen nada: la decisión sigue siendo tuya. Aparecen en la fila de la bandeja y arriba en la revisión de la factura.
 
-> **Captura pendiente (C-25):** una fila de la bandeja con dos alertas, por ejemplo «PPD sin complemento» y «Falta el tipo de cambio».
+> **Captura pendiente (C-25):** una fila de la bandeja con dos alertas, por ejemplo «PPD sin complemento de pago» y «Falta el tipo de cambio».
 
 ### 9.1 PPD sin complemento de pago
 
@@ -524,7 +530,7 @@ Cuando ya llegó, el aviso cambia a «PPD con N complementos de pago», con lo p
 
 ### 9.2 Falta el tipo de cambio
 
-**Qué es:** la factura está en otra moneda (por ejemplo, dólares) y no trae tipo de cambio. **Mientras no lo tenga, queda fuera del resumen.**
+**Qué es:** la factura está en otra moneda (por ejemplo, dólares) y no trae tipo de cambio. **Mientras no lo tenga, queda excluida del resumen.**
 
 **Qué hacer (administrador o contador):**
 
@@ -576,11 +582,11 @@ Menú **«Categorías»**: los grupos contables con los que se arma el resumen.
 - **Agregar:** en «Agregar categoría» escribe el «Nombre», deja o quita **«Deducible por defecto»** y pulsa **«Agregar categoría»**.
 - **Editar:** en la tabla, pulsa **«Editar»** junto a la categoría, cambia el nombre o la casilla y pulsa **«Guardar cambios»**.
 
-No se pueden repetir nombres («Ya existe una categoría con ese nombre.»). La pantalla no tiene botón para borrar una categoría.
+No se pueden repetir nombres («Ya existe una categoría con ese nombre.»). Para quitar una: **«Editar»** y luego **«Borrar categoría»**. Si algo la usa, elige en **«Pasarlo todo a»** la categoría que la recibe y confirma con **«Sí, borrar la categoría»**. Una categoría que usan facturas aprobadas o de meses cerrados no se puede borrar.
 
 > **Captura pendiente (C-28):** «Categorías» con el formulario «Agregar categoría» y una categoría abierta con «Editar».
 
-**Categorías propias de un cliente:** si un cliente necesita un grupo que los demás no usan, agrégalo en su ficha, pestaña **«Ajustes y datos»**, tarjeta **«Categorías propias»**: «Nueva categoría», casilla «Deducible», **«Agregar categoría»**.
+**Categorías propias de un cliente:** si un cliente necesita un grupo que los demás no usan, agrégalo en su ficha, pestaña **«Ajustes y datos»**, tarjeta **«Categorías propias»**: «Nueva categoría», casilla «Deducible», **«Agregar categoría»**. Con **«Editar o borrar»** se cambian o quitan, con las mismas condiciones.
 
 ### 10.2 Claves del SAT
 
@@ -633,7 +639,7 @@ La tabla **«Documentos que faltan»** dice qué falta, el motivo, el folio fisc
 
 ### 11.3 Avisar al cliente
 
-Lo hacen el administrador y el contador. **La aplicación no envía el mensaje: lo redacta y tú lo mandas** desde tu correo o tu WhatsApp. No guarda el correo ni el teléfono del cliente: el destinatario lo pones tú.
+Lo hacen el administrador y el contador. **La aplicación no envía el mensaje: lo redacta y tú lo mandas** desde tu correo o tu WhatsApp. Si el cliente tiene **«Correo (opcional)»** y **«Teléfono (opcional)»** capturados (al darlo de alta o en «Datos del cliente»), se usan como destinatario; si no, lo pones tú.
 
 1. En la pantalla de faltantes, baja a **«Avisar al cliente»**.
 2. **Qué se le pide:** revisa cuántos documentos incluye. Si algo de la lista ya llegó, súbelo antes de avisar. «Siguiente».
@@ -658,7 +664,7 @@ Un **periodo** es un mes de calendario de un cliente. Se crea solo al llegar la 
 
 ### 12.1 Ver el resumen
 
-1. Menú **«Resúmenes por periodo»**.
+1. Menú **«Resumen del periodo»**.
 2. Elige el **«Cliente»** (se abre su periodo más reciente) y, si quieres otro mes, el **«Periodo»**. También puedes pulsar la tarjeta del cliente en la lista.
 
 En el resumen **solo cuentan las facturas aprobadas que no están canceladas**. Verás:
@@ -666,7 +672,9 @@ En el resumen **solo cuentan las facturas aprobadas que no están canceladas**. 
 - **Avisos**, si los hay: «Quedan N facturas por revisar en …» (todavía no cuentan), «N facturas PPD sin complemento de pago», «N facturas en otra moneda, convertidas a pesos», o que en alguna factura el total no coincide con sus conceptos e impuestos.
 - **Siete cifras:** «Ingresos», «Gastos», «Gastos deducibles», «IVA trasladado», «IVA acreditable», «Retenciones a favor» y «Retenciones por enterar». Todo en pesos.
 - **«Por categoría»:** una fila por categoría con facturas, importe, deducible, IVA y retenciones. **Pulsa el nombre de una categoría** para ver abajo las facturas que la componen; «Ver factura» abre cada una y «Cerrar el detalle» lo oculta.
-- **«Fuera del resumen (N de M)»:** las facturas del mes que no cuentan, agrupadas por motivo (canceladas, rechazadas, sin tipo de cambio, por confirmar…). Cada una se puede abrir.
+- **«Estimación preliminar de IVA (no es definitiva)»:** IVA trasladado menos acreditable de las facturas aprobadas. No es la declaración y no sale en las exportaciones.
+- **«Categorías propuestas que se aprobaron sin corregir»:** porcentaje por mes; con menos de 10 facturas dice «Pocos datos». También aparece en el tablero.
+- **«Excluidas del resumen (N de M)»:** las facturas del mes que no cuentan, agrupadas por motivo (canceladas, rechazadas, sin tipo de cambio, por confirmar…). Cada una se puede abrir.
 
 > **Captura pendiente (C-33):** «Resumen de …» con las siete cifras y la tabla «Por categoría».
 
@@ -704,7 +712,7 @@ Un periodo solo se puede cerrar cuando **todas** sus facturas están aprobadas o
 
 1. Abre el resumen del cliente y del mes (capítulo 12.1).
 2. Pulsa **«Cerrar el periodo»** (arriba) o baja al asistente **«Cerrar el periodo de …»**. Tiene cuatro pasos; se avanza con «Siguiente».
-3. **Consultar al SAT.** Pulsa **«Consultar al SAT las facturas de …»**. Sirve para detectar facturas que se cancelaron después de subirlas: las canceladas salen del resumen y pasan a «Fuera del resumen». Con muchas facturas puede tardar unos minutos; no cierres la página. Si ya las consultaste hace poco, marca «Continuar sin consultar ahora».
+3. **Consultar al SAT.** Pulsa **«Consultar al SAT las facturas de …»**. Sirve para detectar facturas que se cancelaron después de subirlas: las canceladas salen del resumen y pasan a «Excluidas del resumen». Con muchas facturas puede tardar unos minutos; no cierres la página. Si ya las consultaste hace poco, marca «Continuar sin consultar ahora».
 4. **Resolver pendientes.** Si falta algo dice «Pendiente» y trae el botón: «Ver en la bandeja» (facturas por revisar) o «Ver los archivos del cliente» (facturas por confirmar). No se puede avanzar hasta que todo diga «Listo».
 5. **Exportar.** Descarga una copia del resumen. Es opcional: también se puede después.
 6. **Cerrar.** Revisa lo que va a quedar fijo (cliente, periodo, facturas en el resumen, cifras) y pulsa **«Cerrar el periodo»**. Confirma con **«Sí, cerrar el periodo»**.
@@ -733,7 +741,8 @@ Las facturas de un periodo cerrado no se aprueban en lote, y un periodo cerrado 
 
 Es la primera pantalla del personal del despacho: cuánto trabajo hay pendiente y por dónde empezar.
 
-- **Cinco cifras:** «Archivos sin leer», «Por revisar», «Con error», «Sin cliente» y «Faltantes». Pulsar una te lleva a donde se resuelve.
+- **Cinco cifras:** «Archivos sin leer», «Por revisar o confirmar», «Con error», «Sin cliente» y «Faltantes». Pulsar una te lleva a donde se resuelve.
+- **Alertas:** «Con alertas» (monto atípico, repetida o efectivo sobre el límite) y «Emisores en la lista 69-B», con las facturas «Por revisar» de cada una; al pulsarlas se abre la bandeja filtrada. Debajo, «Alertas por cliente».
 - **«Qué hacer hoy»:** la lista de pendientes en el orden en que conviene atenderlos, cada uno con su botón.
 - **«Pendientes por cliente»:** una fila por cliente con sus conteos y su situación («Al día» o «N pendientes»). **«Buscar cliente»** filtra por nombre o RFC. **«Abrir»** lleva a su ficha; el número de «Con error» lleva a sus archivos con error y el de «Faltantes» a su lista de faltantes.
 
@@ -790,12 +799,14 @@ Sin clientes asignados, la persona entra pero no ve ninguna factura. La pantalla
 
 La persona solo verá esos clientes con sus facturas, archivos, periodos y resúmenes. Lo que es de todo el despacho (categorías, claves, reglas y la tarjeta «Sin cliente» de la bandeja de entrada) lo sigue viendo. Al administrador no se le asignan clientes: ve a todos.
 
-### 15.3 Dos pasos, restablecer y desactivar
+### 15.3 Contraseña, rol, dos pasos y desactivar
 
 En la tabla «Personas con acceso»:
 
 - **Columna «Dos pasos»:** la casilla **«Exigida» / «No exigida»** obliga (o no) a esa persona a usar la verificación en dos pasos.
 - **«Restablecer»:** quita la app de códigos de esa persona, para cuando perdió o cambió su teléfono. Al entrar dará de alta una nueva. Su contraseña no cambia.
+- **«Más opciones» > «Restablecer contraseña»:** confirma con **«Sí, restablecer»** y copia la contraseña temporal, que se muestra una sola vez. La tuya no se restablece desde aquí.
+- **«Más opciones» > «Cambiar rol»:** elige el **«Rol nuevo»**, lee lo que la persona pierde y confirma con **«Sí, cambiar el rol»**. No puedes cambiar tu propio rol ni dejar el despacho sin administrador.
 - **«Desactivar»:** la persona ya no puede iniciar sesión; lo que hizo se conserva. **«Reactivar»** le devuelve el acceso. No puedes desactivar tu propia cuenta.
 
 ---
@@ -821,17 +832,23 @@ Al importar, la lista anterior se reemplaza. **No se actualiza sola:** conviene 
 
 ---
 
+### 16.3 Confirmación automática de lecturas
+
+Marca o desmarca **«Confirmar automáticamente las lecturas con buena confianza»**, indica la **«Confianza mínima (%)»** (de 50 a 100; viene en 90) y guarda. Qué hace está en el capítulo 7.1.
+
+---
+
 ## 17. Bitácora (administrador)
 
 Menú **«Bitácora»**: quién hizo cada acción y cuándo, lo más reciente primero, de 10 en 10. **Los registros no se pueden modificar ni borrar.**
 
-Columnas: «Cuándo», «Quién», «Acción», «Factura» y «Detalle». Acciones que verás: «Subió un archivo», «Aprobó la clasificación», «Corrigió o rechazó», «Exportó», «Cerró un periodo», «Generó un aviso al cliente», «Cambió la configuración» y «Eliminó los datos de un cliente». Lo que sube un cliente por su enlace o por correo aparece sin nombre en «Quién» (no tiene cuenta).
+Columnas: «Cuándo», «Quién», «Acción», «Factura» y «Detalle». Acciones que verás: «Subió un archivo», «Aprobó la clasificación», «Corrigió la clasificación», «Rechazó una factura», «Corrigió una lectura», «Confirmó una lectura», «Cambió la deducibilidad», «Exportó», «Cerró un periodo», «Generó un aviso al cliente», «Cambió la configuración» y «Eliminó los datos de un cliente». Lo que sube un cliente por su enlace o por correo aparece sin nombre en «Quién» (no tiene cuenta).
 
-**«Exportar a CSV»** descarga toda la bitácora.
+**«Exportar a CSV»** descarga la bitácora.
 
 > **Captura pendiente (C-41):** «Bitácora» con registros de varios tipos (subió, aprobó, exportó, cerró) y el botón «Exportar a CSV».
 
-La bitácora no tiene buscador ni filtros: para encontrar algo de hace tiempo, expórtala y búscalo en la hoja de cálculo.
+Para encontrar algo, filtra por **«Persona»**, **«Acción»**, **«Cliente»**, **«Desde»**, **«Hasta»** o **«Texto en el detalle»** y pulsa **«Filtrar»**. **«Quitar filtros»** los borra. La exportación respeta los filtros puestos.
 
 ---
 
@@ -839,11 +856,10 @@ La bitácora no tiene buscador ni filtros: para encontrar algo de hace tiempo, e
 
 Se entra desde la ficha del cliente: pestaña **«Ajustes y datos»**, tarjeta «Exportar o eliminar sus datos», botón **«Ir a los datos del cliente»**.
 
-> **Captura pendiente (C-42):** «Datos de …» con las tarjetas «Aviso de privacidad», «Retención de cinco años» y «Exportar todos los datos».
+> **Captura pendiente (C-42):** «Datos de …» con las tarjetas «Retención de cinco años» y «Exportar todos los datos».
 
 ### 18.1 Qué muestra
 
-- **«Aviso de privacidad»:** qué versión aceptó el cliente, cuándo y quién lo registró. Si dice «Aceptó una versión anterior» o «Sin aceptación registrada», hay que pedirle la aceptación de nuevo.
 - **«Retención de cinco años»:** por año de emisión, cuántas facturas hay y hasta cuándo hay que conservarlas. Cada factura se conserva cinco años contados desde el 30 de abril del año siguiente al de su emisión (una factura de 2026 se conserva hasta el 30 de abril de 2032).
 
 ### 18.2 Exportar todo (administrador y contador)
@@ -875,50 +891,7 @@ Menú **«Clientes eliminados»**: el registro de cada eliminación, con el clie
 
 ---
 
-## 19. Solicitudes ARCO (administrador)
-
-Toda persona puede pedir **A**cceso a sus datos personales, su **R**ectificación, su **C**ancelación (que se borren) u **O**ponerse a que se usen. El despacho tiene **20 días hábiles** para responder. El procedimiento completo está en [40-procedimiento-arco.md](40-procedimiento-arco.md).
-
-> **Borrador.** El aviso de privacidad y este procedimiento están pendientes de revisión legal por el despacho; mientras tanto la página del aviso lo dice: «Borrador pendiente de revisión legal».
-
-### 19.1 Registrar una solicitud
-
-1. Menú **«Solicitudes ARCO»**, tarjeta **«Registrar una solicitud»**. Anótala el mismo día en que llega.
-2. Llena: **«Titular»**, **«Medio para responderle»**, **«Derecho que ejerce»**, **«Recibida el»**, **«Cliente relacionado»** (si aplica) y **«Qué pide»**.
-3. Pulsa **«Registrar solicitud»**.
-
-La fecha límite se calcula sola. Los documentos de identidad **no** se suben a la aplicación: van en el expediente del despacho. La fecha de recepción, la fecha límite y el derecho no se pueden cambiar después.
-
-> **Captura pendiente (C-45):** «Solicitudes ARCO» con las cifras, «Registrar una solicitud» y una solicitud en «Solicitudes por responder».
-
-### 19.2 Dar seguimiento y responder
-
-Cada solicitud abierta aparece en **«Solicitudes por responder»** con su estado y su plazo («Faltan N día(s) hábil(es)», «Vence hoy», «Vencida hace …»). La pantalla avisa cuando faltan 5 días hábiles o menos.
-
-1. En «Avance y respuesta», mientras la atiendes pon el **«Estado»** en «En proceso», anota lo que vas a responder en «Notas de la respuesta» y pulsa **«Guardar avance»**.
-2. Cuando ya le respondiste al titular (por el medio que indicó, fuera de la aplicación): elige **«Resuelta: procedente»** o **«Resuelta: improcedente»**, pon la fecha en **«Respondida el»** y escribe **«Qué se respondió al titular»**.
-3. Pulsa **«Resolver la solicitud»** y confirma con **«Sí, resolver la solicitud»**.
-
-**Una solicitud resuelta ya no se puede cambiar ni borrar:** queda como constancia en «Solicitudes resueltas».
-
-Cómo se atiende cada derecho con la aplicación:
-
-| Derecho | Qué hacer |
-|---|---|
-| Acceso | Entregar la exportación completa del cliente (capítulo 18.2) |
-| Rectificación | Corregir la razón social en la ficha («Ajustes y datos»). Los datos de una factura no se alteran: son los del comprobante fiscal |
-| Cancelación | Eliminar los datos (capítulo 18.3), respetando la retención de cinco años |
-| Oposición | Lo decide el despacho; se anota en la resolución |
-
-### 19.3 Aviso de privacidad
-
-**«Aviso de privacidad»**, abajo del menú y en las páginas públicas, abre el aviso con los datos del despacho y su versión. No pide cuenta: también lo ve el cliente desde su enlace de envío.
-
-> **Captura pendiente (C-46):** página «Aviso de privacidad», el inicio, con el nombre del despacho y la versión.
-
----
-
-## 20. Glosario
+## 19. Glosario
 
 | Término | Qué es |
 |---|---|
@@ -942,14 +915,13 @@ Cómo se atiende cada derecho con la aplicación:
 | **Por confirmar** | Factura leída de un PDF o de una foto cuyos datos hay que revisar contra el documento. No entra a los resúmenes hasta que una persona la confirma |
 | **Por revisar** | Factura ya leída que espera que alguien la apruebe, corrija o rechace |
 | **Aprobada** | Factura cuya clasificación ya se aprobó; cuenta en el resumen |
-| **Excluida** | Factura que no entra al resumen: está cancelada, repetida o fue rechazada. Se conserva con su motivo |
+| **Excluida del resumen** | Factura que no entra al resumen: está cancelada, repetida o fue rechazada. Se conserva con su motivo |
 | **Tipo de cambio** | Cuántos pesos vale una unidad de la moneda de la factura, a la fecha en que se emitió |
 | **Lista 69-B** | Listado del SAT de contribuyentes que presume que emiten facturas de operaciones que no existieron. Aparecer ahí es un aviso para revisar, no una conclusión |
 | **Faltante** | Un documento que debería estar en el repositorio del cliente y aún no llega |
 | **Repositorio** | El lugar donde se guardan los archivos de un cliente, separado del de los demás |
 | **Bitácora** | El registro, que no se puede modificar, de quién hizo cada acción y cuándo |
 | **Verificación en dos pasos** | Entrar con la contraseña y, además, con un código de una app del teléfono |
-| **ARCO** | Derechos de Acceso, Rectificación, Cancelación y Oposición sobre los datos personales |
 
 ---
 
@@ -997,7 +969,7 @@ Cómo se atiende cada derecho con la aplicación:
 
 **Aparece «Solo consulta».** Tu rol no puede hacer esa acción. El aviso dice quién sí.
 
-**Aparece un mensaje que menciona un «script» o un archivo «.sql».** Falta un paso de la instalación. Avisa a quien administra la aplicación y pásale el mensaje tal cual.
+**Un mensaje me pide avisar a quien administra el sistema.** Puede faltar un paso de la instalación. Avísale y pásale el mensaje tal cual.
 
 **Vi un error que no está en este manual.** Anota qué estabas haciendo, el mensaje exacto y la hora, y avisa al administrador: con la hora puede buscarlo en la bitácora.
 
@@ -1010,5 +982,5 @@ Este manual se escribió leyendo el código, sin abrir la aplicación. Al recorr
 1. **Detalle del archivo y corrección de lectura (capítulo 7).** Fue la última pantalla en rediseñarse y todavía recibía cambios al cerrar este manual: sus títulos y botones son los que más pueden haber cambiado.
 2. **Tablero, lista de clientes, ficha del cliente, periodos, faltantes y datos del cliente (capítulos 4, 5.2 a 5.4, 11, 12.3, 14 y 18).** Se rediseñaron mientras se escribía el manual.
 3. **Recepción por correo (capítulo 5.4).** Depende de que la instalación tenga el servicio de correo configurado.
-4. **Cómo llegar a la lectura de una foto (capítulo 7)** y **qué pasa con un archivo «Sin cliente» (capítulo 5.1):** hoy no tienen un camino directo en pantalla.
+4. **Cómo llegar a la lectura de una foto (capítulo 7):** hoy no tiene un camino directo en pantalla.
 5. Los nombres de botones y mensajes de cada capítulo: si alguno no coincide, se corrige el manual.

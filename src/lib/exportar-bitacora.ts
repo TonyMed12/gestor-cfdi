@@ -1,6 +1,6 @@
 // Bitácora en CSV (D7, RF-47): fecha, usuario, acción, factura y detalle, una fila por registro.
 // Sin dependencias de Next, para probarla sola (pruebas/exportar-bitacora.test.mjs).
-import { ACCIONES, describirDetalle } from "./bitacora-texto.ts";
+import { nombreAccion, textoDetalle } from "./bitacora-texto.ts";
 import { aCsv } from "./exportar-resumen.ts";
 
 export type RegistroBitacora = {
@@ -8,7 +8,7 @@ export type RegistroBitacora = {
   accion: string;
   detalle: Record<string, unknown> | null;
   usuario: { nombre: string; correo?: string } | null;
-  factura: { uuid_fiscal: string; nombre_emisor: string | null } | null;
+  factura: { uuid_fiscal: string; nombre_emisor: string | null; cliente_id?: string } | null;
 };
 
 export const ENCABEZADO_BITACORA = ["Fecha y hora", "Usuario", "Acción", "Factura (emisor)", "Folio fiscal", "Detalle"];
@@ -24,10 +24,10 @@ export function csvBitacora(registros: RegistroBitacora[], clientes: Map<string,
     ...registros.map((r) => [
       fechaHora(r.ocurrido_en),
       r.usuario?.nombre ?? "",
-      ACCIONES[r.accion] ?? r.accion,
+      nombreAccion(r.accion, r.detalle),
       r.factura ? (r.factura.nombre_emisor ?? "") : "",
       r.factura?.uuid_fiscal ?? "",
-      describirDetalle(r.accion, r.detalle, clientes) ?? (r.detalle ? JSON.stringify(r.detalle) : ""),
+      r.detalle ? textoDetalle(r.accion, r.detalle, clientes) : "",
     ]),
   ]);
 }

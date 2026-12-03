@@ -1,0 +1,36 @@
+// T19 y T17: lo que la aplicación manda a las funciones de supabase/51 para que la base ordene, pagine y cuente con los
+// mismos criterios que el resto del código. Se usa también en pruebas/bandeja-sql.test.mjs.
+import { CRITERIO_ANOMALIAS } from "./anomalias.ts";
+import { CATEGORIAS_DE_INGRESO, CATEGORIA_POR_DIVISION } from "./categorias-por-defecto.ts";
+import type { FiltrosBandeja } from "./filtros.ts";
+import { REGLAS_BASE } from "./reglas-base-claves.ts";
+
+export const reglasParaLaBase = () => ({
+  ingreso: [...CATEGORIAS_DE_INGRESO],
+  divisiones: Object.keys(CATEGORIA_POR_DIVISION),
+  base: REGLAS_BASE,
+});
+
+export const filtrosParaLaBase = (f: FiltrosBandeja, ids?: string[]) => ({
+  cliente: f.cliente,
+  periodo: f.periodo,
+  emisor: f.emisor,
+  receptor: f.receptor,
+  tipo: f.tipo,
+  sat: f.estadoSat,
+  min: f.montoMin,
+  max: f.montoMax,
+  ids,
+});
+
+export const criterioParaLaBase = (limite: number) => ({
+  historial_minimo: CRITERIO_ANOMALIAS.historialMinimo,
+  desviaciones: CRITERIO_ANOMALIAS.desviaciones,
+  piso_relativo: CRITERIO_ANOMALIAS.pisoRelativo,
+  dias_repetida: CRITERIO_ANOMALIAS.diasRepetida,
+  forma_efectivo: CRITERIO_ANOMALIAS.formaPagoEfectivo,
+  limite,
+});
+
+// La función todavía no existe en la base (falta el script 51): se calcula como antes.
+export const faltaLaFuncion = (codigo?: string) => codigo === "PGRST202" || codigo === "42883";

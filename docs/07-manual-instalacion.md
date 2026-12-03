@@ -110,13 +110,21 @@ La base se arma ejecutando los scripts de la carpeta `supabase/` **uno por uno y
 | 37 | `37-configuracion-despacho.sql` | Configuración del despacho | |
 | 38 | `38-aviso-al-cliente.sql` | Acciones nuevas de la bitácora | No lleva `begin`/`commit` a propósito: ejecútalo solo, tal cual, sin envolverlo ni juntarlo con otro |
 | 39 | `39-eliminar-datos-y-retencion.sql` | Eliminar datos de un cliente y retención de cinco años | |
-| 40 | `40-privacidad-y-arco.sql` | Aviso de privacidad y derechos ARCO | |
+| 40 | `40-privacidad-y-arco.sql` | Columnas y tabla de una función omitida por decisión del dueño | Se ejecuta para no romper el orden |
 | 41 | `41-bitacora-envios-por-enlace.sql` | Bitácora de los envíos por enlace | |
 | 42 | `42-correo-entrante.sql` | Facturas por correo | Va después del 41 |
 | 43 | `43-indices-listados.sql` | Índices para los listados | |
+| 44 | `44-bitacora-usuarios.sql` | Bitácora: contraseña restablecida y cambio de rol | Sin `begin`/`commit`: ejecútalo solo |
+| 45 | `45-archivos-sin-cliente.sql` | Asignar o descartar archivos sin cliente | |
+| 46 | `46-confirmacion-automatica.sql` | Confirmación automática por confianza | Si vuelves a ejecutar el 41 o el 42, ejecuta otra vez el 46 |
+| 47 | `47-contacto-del-cliente.sql` | Correo y teléfono del cliente | |
+| 48 | `48-bitacora-mas-acciones.sql` | Más acciones en la bitácora | Sin `begin`/`commit`: ejecútalo solo |
+| 49 | `49-editar-y-eliminar-categorias.sql` | Borrar categorías | |
+| 50 | `50-nomina.sql` | Datos del complemento de nómina | |
+| 51 | `51-bandeja-y-alertas-en-la-base.sql` | La bandeja se ordena y pagina en la base; las alertas se cuentan ahí | Sin él, la aplicación lo calcula como antes |
 | 99 | `99-limpiar-pruebas.sql` | **No ejecutar** | Borra todo; solo para pruebas |
 
-Son 44 archivos por ejecutar (del 01 al 43, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
+Son 52 archivos por ejecutar (del 01 al 51, con dos 08). Para ver si ya hay más, lista la carpeta: en la terminal, `dir supabase` (Windows) o `ls supabase`.
 
 Comprobación: en Supabase, **Table Editor** debe mostrar, entre otras, las tablas `despacho`, `usuario`, `clientes`, `archivo`, `factura`, `concepto`, `periodo`, `bitacora`; y en **Storage**, el bucket `facturas`.
 
@@ -137,8 +145,6 @@ Comprobación: en Supabase, **Table Editor** debe mostrar, entre otras, las tabl
 | `CLAMAV_PORT` | Puerto de ClamAV (por omisión, 3310) | No |
 | `CLAMAV_TIMEOUT_MS` | Espera máxima por archivo en milisegundos (por omisión, 15000) | No |
 | `CLAMAV_SI_FALLA` | Qué hacer si el antivirus no responde: `rechazar` (por omisión) o `permitir` | No |
-| `AVISO_RESPONSABLE`, `AVISO_DOMICILIO`, `AVISO_CORREO` | Datos del despacho que aparecen en el aviso de privacidad (`/privacidad`). Lo que falte se muestra como «[PENDIENTE: …]» | Recomendadas |
-| `AVISO_TELEFONO` | Teléfono para el aviso de privacidad | No |
 | `VALIDAR_XSD` | `no` apaga la validación de los XML contra el esquema del SAT; solo para una emergencia. Vacío: activa | No |
 | `CFDI_XSD_DIR` | Carpeta de los XSD (por omisión, `esquemas/cfdi`) | No |
 | `SAT_URL_CONSULTA` | Dirección del servicio de consulta de CFDI del SAT. Solo para pruebas; vacío usa la oficial | No |
@@ -188,7 +194,7 @@ npm run dev
 Cuando diga *Ready*, abre <http://localhost:3000> en el navegador.
 
 1. Entra con el correo y la contraseña del paso 7. Debes llegar al tablero.
-2. **Clientes > nuevo cliente:** da de alta uno con su RFC (acepta el aviso de privacidad).
+2. **Clientes > nuevo cliente:** da de alta uno con su RFC.
 3. Abre el cliente y sube un XML de CFDI 4.0 cuyo emisor o receptor sea ese RFC. Debe quedar «por revisar».
 4. **Bandeja:** abre la factura, revisa la categoría y aprueba.
 5. **Resumen:** elige el cliente y el mes de la factura; deben aparecer sus importes.

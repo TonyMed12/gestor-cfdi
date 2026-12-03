@@ -53,7 +53,7 @@ export const ESTADO_REVISION: Record<string, Estado> = {
   por_confirmar: { texto: "Por confirmar", tono: "aviso", icono: "reloj" },
   por_revisar: { texto: "Por revisar", tono: "aviso", icono: "reloj" },
   clasificado: { texto: "Aprobada", tono: "exito" },
-  excluido: { texto: "Excluida", tono: "neutro" },
+  excluido: { texto: "Excluida del resumen", tono: "neutro" },
 };
 
 // Estado de lectura de un archivo (archivo.estado).
@@ -61,7 +61,7 @@ export const ESTADO_ARCHIVO: Record<string, Estado> = {
   recibido: { texto: "Recibido", tono: "info", icono: "reloj" },
   leyendo: { texto: "Leyendo", tono: "info", icono: "reloj" },
   por_revisar: { texto: "Por revisar", tono: "aviso", icono: "reloj" },
-  clasificado: { texto: "Clasificado", tono: "exito" },
+  clasificado: { texto: "Aprobada", tono: "exito" },
   error: { texto: "Con error", tono: "error" },
   sin_cliente: { texto: "Sin cliente", tono: "aviso" },
 };

@@ -142,6 +142,8 @@ export default async function FaltantesClientePage({ params }: { params: Promise
         <AvisoCliente
           clienteId={cliente.id}
           cliente={cliente.razonSocial}
+          correo={cliente.correo}
+          telefono={cliente.telefono}
           asunto={aviso.asunto}
           texto={aviso.texto}
           faltantes={faltantes.length}

@@ -10,6 +10,9 @@ import { SiguientePaso } from "@/components/ui/Recorrido";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import { RejillaCifras, Tarjeta, TarjetaCifra } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
+import { TablaAciertos } from "@/components/TablaAciertos";
+import { getAciertos } from "@/lib/aciertos-datos";
+import { getFacturasConAlerta } from "@/lib/alertas-datos";
 import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
 import { contarPorCliente } from "@/lib/faltantes";
 import { getFaltantes } from "@/lib/faltantes-datos";
@@ -45,6 +48,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { q } = await searchParams;
   const perfil = await getPerfil();
   const [clientesBase, sinCliente, { faltantes, fallos }] = await Promise.all([getClientes(), getArchivosSinCliente(), getFaltantes()]);
+  // T17: facturas por revisar con alertas o con emisor en la lista 69-B. Si falla, el tablero se muestra sin ellas.
+  const alertas = await getFacturasConAlerta().catch(() => null);
+  const aciertos = await getAciertos(); // T22
+  const delCliente = (lista: { clienteId: string }[], id: string) => lista.filter((f) => f.clienteId === id).length;
   // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
   const faltantesPorCliente = contarPorCliente(faltantes);
   const clientes = clientesBase.map((c) => ({ ...c, faltantes: faltantesPorCliente.get(c.id) ?? 0 }));
@@ -132,6 +139,43 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Aviso>
       )}
 
+      {alertas && (
+        <RejillaCifras etiqueta="Alertas por revisar">
+          <TarjetaCifra
+            etiqueta="Con alertas"
+            valor={alertas.anomalias.length}
+            tono={alertas.anomalias.length > 0 ? "aviso" : "neutro"}
+            nota="Monto atípico, repetida o efectivo sobre el límite"
+            href={alertas.anomalias.length > 0 ? "/bandeja?alerta=anomalias" : undefined}
+          />
+          <TarjetaCifra
+            etiqueta="Emisores en la lista 69-B"
+            valor={alertas.lista69b.length}
+            tono={alertas.lista69b.length > 0 ? "aviso" : "neutro"}
+            nota="Facturas por revisar de esos emisores"
+            href={alertas.lista69b.length > 0 ? "/bandeja?alerta=69b" : undefined}
+          />
+        </RejillaCifras>
+      )}
+
+      {alertas && (alertas.anomalias.length > 0 || alertas.lista69b.length > 0) && (
+        <Tarjeta titulo="Alertas por cliente">
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {clientes
+              .filter((c) => delCliente(alertas.anomalias, c.id) + delCliente(alertas.lista69b, c.id) > 0)
+              .map((c) => (
+                <li key={c.id} className="flex flex-wrap gap-x-3">
+                  <span className="font-semibold">{c.razonSocial}</span>
+                  <Link href={`/bandeja?cliente=${c.id}&alerta=anomalias`}>Con alertas: {delCliente(alertas.anomalias, c.id)}</Link>
+                  <Link href={`/bandeja?cliente=${c.id}&alerta=69b`}>Lista 69-B: {delCliente(alertas.lista69b, c.id)}</Link>
+                </li>
+              ))}
+          </ul>
+        </Tarjeta>
+      )}
+
+      <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
+
       <RejillaCifras etiqueta="Resumen de pendientes">
         <TarjetaCifra
           etiqueta="Archivos sin leer"
@@ -141,10 +185,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           href={total.sinLeer > 0 ? aSinLeer.href : undefined}
         />
         <TarjetaCifra
-          etiqueta="Por revisar"
+          etiqueta="Por revisar o confirmar"
           valor={total.porRevisar}
           tono={total.porRevisar > 0 ? "aviso" : "neutro"}
-          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas por revisar"}
+          nota={total.porRevisar > 0 ? "Esperan tu aprobación" : "No hay facturas pendientes"}
           href="/bandeja"
         />
         <TarjetaCifra
@@ -161,7 +205,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           nota={total.sinCliente > 0 ? "Su RFC no coincide con ningún cliente" : "Todo tiene cliente"}
           href="/entrada"
         />
-        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento (docs/19-faltantes-avisos-y-anomalias.md). */}
+        {/* I1: PDF sin XML, CFDI relacionados sin su original y PPD sin complemento de pago (docs/19-faltantes-avisos-y-anomalias.md). */}
         <TarjetaCifra
           etiqueta="Faltantes"
           valor={total.faltantes}
@@ -252,7 +296,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <Th>Cliente</Th>
                     <Th>RFC</Th>
                     <Th alinear="derecha">Sin leer</Th>
-                    <Th alinear="derecha">Por revisar</Th>
+                    <Th alinear="derecha">Por revisar o confirmar</Th>
                     <Th alinear="derecha">Con error</Th>
                     <Th alinear="derecha">Faltantes</Th>
                     <Th>Situación</Th>

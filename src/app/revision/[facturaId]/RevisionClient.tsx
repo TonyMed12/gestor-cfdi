@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { IconoCheck, IconoFlechaDerecha, IconoLapiz } from "@/components/Iconos";
@@ -19,12 +19,16 @@ import { avisar } from "@/components/ui/Toast";
 import { datosDeFactura, VistaFactura } from "@/components/ui/VistaFactura";
 import { VistaPreviaArchivo } from "@/components/ui/VistaPreviaArchivo";
 import { describir, FORMA_PAGO, METODO_PAGO, TIPO_COMPROBANTE } from "@/lib/catalogos-cfdi";
+import { accionDeTecla, type AccionAtajo } from "@/lib/atajos-revision";
 import { deduccionesDeFactura } from "@/lib/deducibilidad";
 import { MOTIVO_MAXIMO, MOTIVO_MINIMO } from "@/lib/cierre";
 import { dinero, equivalenteEnPesos, fechaHoraMx, mesDeFecha, nombreMes } from "@/lib/formato";
 import { faltaTipoCambio } from "@/lib/tipo-cambio";
 import type { Factura, OrigenClasificacion } from "@/lib/types";
+import { guardarReglaEmisor } from "@/app/reglas/acciones";
+import type { ReglaOfrecida } from "@/lib/regla-sugerida";
 import { aprobarFactura, guardarDeducible, rechazarFactura } from "./acciones";
+import { AyudaAtajos, Tecla } from "./Atajos";
 import { AvisoPagos, TipoCambioFactura } from "./ExtrasFactura";
 
 // De dónde salió la categoría propuesta. Las sugerencias son «automáticas» (docs/20-guia-de-diseno.md).
@@ -59,7 +63,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   puedeDecidir: boolean;
   // El archivo tal como se recibió, para verlo junto a los datos leídos. `obtenerUrl` firma una URL nueva cada vez.
   original?: { tipo: string; nombre: string; obtenerUrl: () => Promise<{ url?: string; error?: string }> };
-  // Solo cuando la factura ya está decidida: cuántas quedan por revisar y cuál sigue en la bandeja.
+  // Cuántas quedan por revisar y cuál sigue en la bandeja.
   pendientes?: { total: number; siguienteId?: string };
 }) {
   const router = useRouter();
@@ -73,6 +77,21 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
   const [enviando, setEnviando] = useState(false);
   // Qué decisión está pidiendo confirmación (diálogo).
   const [confirmando, setConfirmando] = useState<"aprobar" | "rechazar" | null>(null);
+
+  const [verAtajos, setVerAtajos] = useState(false);
+  // T21: regla por emisor que se ofrece después de corregir una categoría. Solo se crea si la persona la acepta.
+  const [oferta, setOferta] = useState<ReglaOfrecida | null>(null);
+  const [creandoRegla, setCreandoRegla] = useState(false);
+
+  async function crearRegla() {
+    if (!oferta) return;
+    setCreandoRegla(true);
+    const r = await guardarReglaEmisor(oferta.rfc, oferta.categoriaId);
+    setCreandoRegla(false);
+    if (r.error) return setError(r.error);
+    avisar(`Se creó la regla: ${oferta.rfc} siempre a «${oferta.categoria}».`);
+    setOferta(null);
+  }
 
   const aprobada = factura.estadoRevision === "clasificado";
   const rechazada = factura.estadoRevision === "excluido";
@@ -93,6 +112,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     setConfirmando(null);
     if (resultado.error) return setError(resultado.error);
     setModo("vista");
+    setOferta(resultado.ofrecerRegla ?? null);
     avisar("Se aprobó la clasificación. Quedó en la bitácora.");
     router.refresh();
   }
@@ -169,6 +189,49 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
     }
   }
 
+  // T9: atajos de teclado. Qué hace cada tecla se decide en src/lib/atajos-revision.ts.
+  function ejecutarAtajo(accion: AccionAtajo) {
+    if (accion === "ayuda") return setVerAtajos(true);
+    if (accion === "siguiente") {
+      if (pendientes?.siguienteId) router.push(`/revision/${pendientes.siguienteId}`);
+      else avisar("No hay otra factura por revisar en la bandeja.");
+      return;
+    }
+    if (enviando) return;
+    if (accion === "corregir") {
+      if (modo !== "corregir") iniciarCorreccion();
+    } else if (accion === "rechazar") {
+      setError("");
+      setModo("rechazar");
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("motivo-rechazo")?.focus()));
+    } else if (modo !== "rechazar") {
+      if (faltaCategoria) return avisar("Falta elegir categoría: usa «Corregir categorías».");
+      if (faltaMotivoCierre) return avisar("Escribe primero el motivo del cambio (periodo cerrado).");
+      setError("");
+      setConfirmando("aprobar");
+    }
+  }
+
+  useEffect(() => {
+    function alTeclear(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat) return;
+      const destino = e.target instanceof HTMLElement ? e.target : null;
+      const accion = accionDeTecla({
+        tecla: e.key,
+        conModificador: e.ctrlKey || e.altKey || e.metaKey,
+        escribiendo: Boolean(destino?.closest("input, textarea, select, [contenteditable=true]")),
+        enDialogo: Boolean(document.querySelector("dialog[open]")),
+        puedeDecidir,
+        pendiente: !aprobada && !rechazada,
+      });
+      if (!accion) return;
+      e.preventDefault();
+      ejecutarAtajo(accion);
+    }
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  });
+
   // --- Solo presentación ---
   // Un complemento de pago no tiene moneda (XXX): sus importes se muestran sin convertir.
   const sinMoneda = factura.moneda === "XXX";
@@ -220,6 +283,9 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           <Insignia tono="neutro" icono={false}>Leída del XML (datos exactos)</Insignia>
         )}
         {enPesos && <span>Equivale a <span className="font-mono text-text tabular-nums">{enPesos}</span></span>}
+        <Boton variante="sutil" tamano="sm" aria-keyshortcuts="Shift+?" onClick={() => setVerAtajos(true)}>
+          Atajos de teclado <Tecla>?</Tecla>
+        </Boton>
       </EncabezadoPagina>
 
       <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />
@@ -364,7 +430,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               <>
                 <AyudaTermino termino="categoria" etiqueta="¿Qué es una categoría?" alinear="derecha" />
                 {editable && modo !== "corregir" && (
-                  <Boton variante="secundario" tamano="sm" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion}>
+                  <Boton variante="secundario" tamano="sm" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
                     Corregir categorías
                   </Boton>
                 )}
@@ -530,8 +596,24 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               </Aviso>
             )}
 
+            {oferta && (
+              <Aviso tono="info" titulo="¿Crear una regla para este emisor?">
+                <p className="m-0">
+                  Las siguientes facturas de {factura.emisorNombre} se propondrán siempre en «{oferta.categoria}».
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Boton tamano="sm" cargando={creandoRegla} onClick={crearRegla}>
+                    Crear la regla: siempre a «{oferta.categoria}»
+                  </Boton>
+                  <Boton tamano="sm" variante="secundario" disabled={creandoRegla} onClick={() => setOferta(null)}>
+                    No, gracias
+                  </Boton>
+                </div>
+              </Aviso>
+            )}
+
             {rechazada && (
-              <Aviso tono="neutro" resultado titulo="Factura rechazada">
+              <Aviso tono="neutro" resultado titulo="Excluida del resumen">
                 <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {factura.motivoExclusion || "sin motivo registrado"}.</p>
               </Aviso>
             )}
@@ -540,7 +622,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               <div className="flex flex-wrap gap-2">
                 {pendientes?.siguienteId ? (
                   <BotonEnlace href={`/revision/${pendientes.siguienteId}`} iconoFinal={<IconoFlechaDerecha size={16} />}>
-                    Revisar la siguiente factura
+                    Revisar la siguiente factura <Tecla>N</Tecla>
                   </BotonEnlace>
                 ) : (
                   <BotonEnlace href="/bandeja">Volver a la bandeja</BotonEnlace>
@@ -608,9 +690,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                   icono={<IconoCheck size={18} />}
                   onClick={() => { setError(""); setConfirmando("aprobar"); }}
                   disabled={faltaCategoria || faltaMotivoCierre || enviando}
+                  aria-keyshortcuts="A"
                   aria-describedby={faltaCategoria || faltaMotivoCierre ? "motivo-no-aprobar" : undefined}
                 >
-                  {cambios.length > 0 ? "Guardar la corrección y aprobar" : "Aprobar la clasificación"}
+                  {cambios.length > 0 ? "Guardar la corrección y aprobar" : "Aprobar la clasificación"} <Tecla>A</Tecla>
                 </Boton>
                 {(faltaCategoria || faltaMotivoCierre) && (
                   <p id="motivo-no-aprobar" className="m-0 text-sm text-text-muted">
@@ -623,8 +706,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                 )}
                 <div className="flex flex-wrap gap-2">
                   {modo === "vista" ? (
-                    <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion}>
-                      Corregir categorías
+                    <Boton variante="secundario" icono={<IconoLapiz size={16} />} onClick={iniciarCorreccion} aria-keyshortcuts="C">
+                      Corregir categorías <Tecla>C</Tecla>
                     </Boton>
                   ) : (
                     <Boton variante="secundario" onClick={cancelarCorreccion}>
@@ -632,8 +715,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                     </Boton>
                   )}
                   {modo === "vista" && (
-                    <Boton variante="peligro-sutil" onClick={() => { setError(""); setModo("rechazar"); }}>
-                      Rechazar la factura
+                    <Boton variante="peligro-sutil" onClick={() => { setError(""); setModo("rechazar"); }} aria-keyshortcuts="R">
+                      Rechazar la factura <Tecla>R</Tecla>
                     </Boton>
                   )}
                 </div>
@@ -733,6 +816,17 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
           etiqueta="Volver a la bandeja"
         />
       )}
+
+      {pendientes?.siguienteId && !aprobada && !rechazada && (
+        <p className="m-0 text-sm text-text-muted">
+          <a href={`/revision/${pendientes.siguienteId}`} onClick={(e) => { e.preventDefault(); ejecutarAtajo("siguiente"); }}>
+            Pasar a la siguiente factura sin decidir
+          </a>{" "}
+          <Tecla>N</Tecla>
+        </p>
+      )}
+
+      <AyudaAtajos abierta={verAtajos} puedeDecidir={puedeDecidir} alCerrar={() => setVerAtajos(false)} />
 
       <DialogoConfirmacion
         abierto={confirmando === "aprobar"}

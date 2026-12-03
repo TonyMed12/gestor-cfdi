@@ -1,5 +1,5 @@
 // Resumen del periodo en PDF (D3, RF-42): encabezado del cliente y del periodo, totales, resumen por categoría
-// y facturas fuera del resumen. Hoja carta; cabe en una o dos hojas (las listas largas se recortan con aviso).
+// y facturas excluidas del resumen. Hoja carta; cabe en una o dos hojas (las listas largas se recortan con aviso).
 // Sin dependencias de Next, para probarlo solo (pruebas/pdf-resumen.test.mjs). Las cifras son las de calcularResumen.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { agruparExclusiones, type FilaResumen } from "./resumen.ts";
@@ -230,7 +230,7 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
   l.linea(l.y, VERDE, 1.25);
   l.y -= 10;
   l.parrafo(
-    `${d.facturas.length} ${d.facturas.length === 1 ? "factura" : "facturas"} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${resumen.excluidas.length} fuera del resumen. Solo cuentan las facturas aprobadas que no están canceladas; las notas de crédito restan.`,
+    `${d.facturas.length} ${d.facturas.length === 1 ? "factura" : "facturas"} en el periodo = ${resumen.incluidas} ${resumen.incluidas === 1 ? "incluida" : "incluidas"} + ${resumen.excluidas.length} excluidas del resumen. Solo cuentan las facturas aprobadas que no están canceladas; las notas de crédito restan.`,
   );
   l.y -= 6;
 
@@ -338,9 +338,9 @@ export async function pdfResumen(d: DatosPdf): Promise<Uint8Array> {
     }
   }
 
-  // Fuera del resumen: por motivo, con sus facturas (C5).
+  // Excluidas del resumen: por motivo, con sus facturas (C5).
   const grupos = agruparExclusiones(resumen.excluidas);
-  l.seccion(`Fuera del resumen · ${resumen.excluidas.length} de ${d.facturas.length}`);
+  l.seccion(`Excluidas del resumen · ${resumen.excluidas.length} de ${d.facturas.length}`);
   if (grupos.length === 0) {
     l.parrafo("Todas las facturas del periodo están incluidas.");
   } else {

@@ -9,6 +9,7 @@ import { Fila, Tabla, Td, Th } from "@/components/ui/Tabla";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getPerfil } from "@/lib/datos";
+import { BorrarCategoria } from "./BorrarCategoria";
 import { FormCategoria } from "./FormCategoria";
 
 export const metadata = { title: `Categorías · ${NOMBRE_APP}` };
@@ -51,7 +52,7 @@ export default async function CategoriasPage() {
             titulo="Aún no hay categorías"
             descripcion={
               puedeEditar
-                ? "Agrega la primera con el formulario de arriba. Si el despacho es nuevo, el script 10-categorias-iniciales.sql de Supabase carga la lista inicial."
+                ? "Agrega la primera con el formulario de arriba. Si el despacho es nuevo, pide a quien administra la instalación que cargue la lista inicial."
                 : "Pide al administrador o al contador que agregue las categorías del despacho."
             }
           />
@@ -80,6 +81,9 @@ export default async function CategoriasPage() {
                         </summary>
                         <div className="mt-2 mb-1 rounded-card border border-border bg-surface-muted p-4 font-normal">
                           <FormCategoria categoria={c} />
+                          <div className="mt-3">
+                            <BorrarCategoria id={c.id} nombre={c.nombre} destinos={categorias} />
+                          </div>
                         </div>
                       </details>
                     ) : (

@@ -44,7 +44,7 @@ export type Exclusion = { id: string; motivo: string };
 
 export type GrupoExclusion<T extends Exclusion = Exclusion> = { motivo: string; facturas: T[] };
 
-// Facturas fuera del resumen agrupadas por motivo (C5, RF-40): de más a menos facturas y, si empatan, por motivo.
+// Facturas excluidas del resumen agrupadas por motivo (C5, RF-40): de más a menos facturas y, si empatan, por motivo.
 export function agruparExclusiones<T extends Exclusion>(excluidas: T[]): GrupoExclusion<T>[] {
   const grupos = new Map<string, T[]>();
   for (const e of excluidas) grupos.set(e.motivo, [...(grupos.get(e.motivo) ?? []), e]);
@@ -90,7 +90,7 @@ const TIPOS_SIN_RESUMEN: Record<string, string> = {
 // a pesos con su tipo de cambio (L7); solo si no lo tienen quedan fuera.
 // Un UUID solo existe una vez por cliente (RN-02): la base lo impide, así que no hay duplicadas que quitar aquí.
 export function motivoExclusion(f: FacturaResumen): string | null {
-  if (f.estadoRevision === "excluido") return f.motivoExclusion ? `Excluida: ${f.motivoExclusion}` : "Excluida";
+  if (f.estadoRevision === "excluido") return f.motivoExclusion ? `Excluida del resumen: ${f.motivoExclusion}` : "Excluida del resumen";
   if (f.estadoSat === "cancelada") return "Cancelada ante el SAT";
   if (f.estadoRevision === "por_confirmar") return "Por confirmar";
   if (f.estadoRevision !== "clasificado") return "Pendiente de aprobar";

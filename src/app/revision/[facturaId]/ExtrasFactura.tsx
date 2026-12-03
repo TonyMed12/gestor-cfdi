@@ -51,7 +51,7 @@ export function TipoCambioFactura({ factura, puedeDecidir }: { factura: Factura;
     >
       {falta ? (
         <Aviso tono="aviso" compacto titulo="Falta el tipo de cambio">
-          Mientras no lo tenga, esta factura queda fuera del resumen del periodo.
+          Mientras no lo tenga, esta factura queda excluida del resumen del periodo.
           {!puedeDecidir && " Lo capturan el administrador o el contador."}
         </Aviso>
       ) : (

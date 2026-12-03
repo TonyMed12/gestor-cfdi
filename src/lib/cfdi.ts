@@ -1,3 +1,4 @@
+import { leerNomina } from "./nomina.ts";
 import { XMLParser } from "fast-xml-parser";
 import { tipoCambioDeXml } from "./tipo-cambio.ts";
 
@@ -93,6 +94,11 @@ export function leerCfdi(xml: string): CfdiLeido | { error: string } {
   const descuento = attr(c, "Descuento") ?? "0";
   for (const dinero of [subtotal, total, descuento]) {
     if (!DINERO.test(dinero)) return { error: `Importe con formato inválido: ${dinero}` };
+  }
+  // T24: un complemento de nómina mal formado se rechaza con su motivo.
+  if (tipo === "N") {
+    const nomina = leerNomina(xml);
+    if (nomina && "error" in nomina) return { error: nomina.error };
   }
   const moneda = attr(c, "Moneda")!;
   const fecha = attr(c, "Fecha")!;

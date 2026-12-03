@@ -157,7 +157,9 @@ test("G7: lo que el auxiliar no puede hacer, el contador sí (la prueba no bloqu
 // Quién puede usar cada acción. "decisor" = administrador o contador; "personal" = también el auxiliar;
 // "administrador" = solo él; "enlace" = el cliente con su enlace (sin cuenta).
 const ACCIONES = {
-  "src/app/categorias/acciones.ts": { guardarCategoria: "decisor" },
+  "src/app/categorias/acciones.ts": {
+    guardarCategoria: "decisor", editarCategoria: "decisor", consultarUsoCategoria: "decisor", eliminarCategoria: "decisor", // T16
+  },
   "src/app/claves/acciones.ts": { guardarClaveCategoria: "decisor", guardarClavesCategoria: "decisor" },
   "src/app/clientes/[clienteId]/acciones.ts": {
     procesarXml: "personal", reconsultarSat: "decisor", reintentarLectura: "personal", generarEnlaceEnvio: "decisor",
@@ -171,6 +173,7 @@ const ACCIONES = {
   "src/app/clientes/[clienteId]/acciones-relleno.ts": { completarDatosDesdeXml: "decisor" }, // L7 y C9
   "src/app/revision/[facturaId]/acciones-tipo-cambio.ts": { capturarTipoCambio: "decisor" }, // L7
   "src/app/enviar/[token]/acciones.ts": { desbloquearEnlace: "enlace" },
+  "src/app/entrada/acciones.ts": { asignarArchivo: "decisor", descartarArchivo: "decisor", urlArchivoEntrada: "personal" }, // T4
   "src/app/reglas/acciones.ts": { guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor" },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
@@ -179,9 +182,11 @@ const ACCIONES = {
   "src/app/usuarios/acciones.ts": {
     crearUsuario: "administrador", cambiarEstadoUsuario: "administrador",
     exigirDosPasos: "administrador", restablecerDosPasos: "administrador", guardarClientesDeUsuario: "administrador", // G2 y H1
+    restablecerContrasena: "administrador", cambiarRolUsuario: "administrador", // T3
   },
   "src/app/clientes/[clienteId]/faltantes/acciones.ts": { registrarAviso: "decisor" }, // I2
   "src/app/configuracion/acciones.ts": { // I3 y F3
+    guardarConfianza: "administrador", // T5
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5

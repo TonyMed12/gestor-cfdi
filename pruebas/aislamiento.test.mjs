@@ -80,6 +80,7 @@ async function preparar() {
       insert into public.factura_relacion (factura_id, tipo_relacion, uuid_relacionado) values ('${d.factura}', '01', '${d.factura}');
       update public.factura set metodo_pago = 'PPD' where id = '${d.factura}'; -- C9: PPD sin complemento (aparece en la vista)
       insert into public.pago_documento (factura_id, orden, uuid_documento) values ('${d.factura}', 0, 'OTRA-FACTURA');
+      insert into public.nomina (factura_id, fecha_pago, fecha_inicial, fecha_final, dias_pagados, curp) values ('${d.factura}', '2026-10-15', '2026-10-01', '2026-10-15', 15, 'X');
       insert into public.archivo_rechazado (cliente_id, usuario_id, origen, nombre, tamano, huella_sha256, regla, motivo)
         values ('${d.cliente}', '${d.admin}', 'ficha', 'eicar.xml', 68, '${"e".repeat(64)}', 'eicar', 'Rechazado por seguridad');
       insert into public.enlace_acceso (cliente_id, token, vence_en) values ('${d.cliente}', '${d.cliente.replace(/-/g, "")}', now() + interval '1 day');
@@ -122,6 +123,7 @@ const TABLAS = {
   "public.usuario_cliente": { de_b: `cliente_id = '${B.cliente}'`, columna: "asignado_en" }, // H1
   "public.archivo_rechazado": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // G3
   "public.pago_documento": { de_b: `factura_id = '${B.factura}'`, columna: "uuid_documento" }, // C9
+  "public.nomina": { de_b: `factura_id = '${B.factura}'`, columna: "curp" }, // T24
   "public.ppd_sin_complemento": { de_b: `cliente_id = '${B.cliente}'`, vista: true }, // C9
   "public.enlace_acceso": { de_b: `cliente_id = '${B.cliente}'`, columna: "token" },
   "public.lista_69b": { de_b: `despacho_id = '${B.despacho}'`, columna: "situacion" }, // F3
@@ -367,7 +369,8 @@ test("G1: las funciones que un usuario puede llamar no revelan datos de B", { sk
   // H1: cliente_asignado (¿la persona en sesión atiende a ese cliente?). G8: mi_cliente_portal, portal_archivos y
   // portal_cliente (solo responden sobre el cliente de la cuenta del portal en sesión; pruebas/acceso-base.test.mjs).
   // E6: corregir_lectura y confirmar_lectura no devuelven datos; revisan rol y despacho (pruebas/correccion-lectura.test.mjs).
-  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente"];
+  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_categoria", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente", "uso_categoria"];
+  // T16: uso_categoria y eliminar_categoria revisan rol y despacho (pruebas/categorias-borrar.test.mjs).
   assert.deepEqual(r.rows.map((x) => x.proname), revisadas, "Función con permisos del dueño sin revisar");
   const respuestas = await como(DESPACHOS.A.admin, async () => (await db.query(`select
     public.cliente_es_mio('${B.cliente}') c, public.factura_es_mia('${B.factura}') f, public.concepto_es_mio('${B.concepto}') k,
@@ -385,7 +388,8 @@ test("G1: cada uso de la clave de servicio (que salta RLS) está revisado en doc
     // J1: src/app/enviar/[token]/acciones.ts ya no la usa; el contador de intentos pasó a src/lib/enlace.ts.
     "src/app/enviar/[token]/page.tsx": 1,
     "src/app/revision/[facturaId]/acciones.ts": 2,
-    "src/app/usuarios/acciones.ts": 3, // +1 en G2: restablecer el segundo factor, tras comprobar que la persona es del despacho
+    "src/app/usuarios/acciones.ts": 4, // +1 en G2: restablecer el segundo factor; +1 en T3: contraseña temporal. Ambos tras comprobar que la persona es del despacho
+    "src/app/entrada/acciones.ts": 3, // T4: asignar, descartar y consultar un archivo sin cliente, tras comprobar rol y despacho con la sesión
     "src/lib/datos.ts": 1,
     "src/lib/enlace.ts": 5, // buscarAcceso, los intentos por IP (G6) y el contador de intentos del enlace (J1)
     "src/app/api/correo/entrante/route.ts": 1, // J2: webhook de correo; valida el secreto antes de usarla

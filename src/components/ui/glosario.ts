@@ -79,12 +79,12 @@ export const GLOSARIO = {
     texto: "Factura leída de un PDF o de una foto, sin su XML. Sus datos pueden tener errores de lectura: no entra a los resúmenes hasta que una persona la confirma.",
   },
   excluida: {
-    titulo: "Excluida",
+    titulo: "Excluida del resumen",
     texto: "Factura que no entra al resumen: está cancelada, repetida o fue rechazada por el contador. Se conserva con su motivo.",
   },
   tipoCambio: {
     titulo: "Tipo de cambio",
-    texto: "Cuántos pesos vale una unidad de la moneda de la factura, a la fecha en que se emitió. Con él se convierte a pesos para el resumen. Si la factura no lo trae, se captura a mano; sin tipo de cambio la factura queda fuera del resumen.",
+    texto: "Cuántos pesos vale una unidad de la moneda de la factura, a la fecha en que se emitió. Con él se convierte a pesos para el resumen. Si la factura no lo trae, se captura a mano; sin tipo de cambio la factura queda excluida del resumen.",
   },
   lista69b: {
     titulo: "Lista 69-B del SAT",

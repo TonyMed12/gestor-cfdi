@@ -67,7 +67,10 @@ Además se reforzó `getEnlaceEnvio` (`src/lib/datos.ts`). Lee el token del enla
 | Página del enlace | `enviar/[token]/page.tsx` | Sí, al leer el nombre del cliente | Solo el cliente de ese token |
 | `aprobarFactura`, `aprobarFacturasEnLote`, `rechazarFactura` | `revision/[facturaId]/acciones.ts` | Sí, al fijar categorías y marcar el archivo | Primero leen la factura con la sesión (RLS); las categorías se validan contra las del despacho |
 | `guardarDeducible` | igual | No | RLS con la sesión |
+| `asignarArchivo`, `descartarArchivo`, `urlArchivoEntrada` (T4) | `entrada/acciones.ts` | Sí: mover, marcar o firmar un archivo sin cliente | Antes leen el archivo con la sesión y exigen que sea del despacho; asignar y descartar, solo administrador y contador |
 | `crearUsuario` | `usuarios/acciones.ts` | Sí, al crear la cuenta | Solo el administrador; la fila del usuario se inserta con la sesión, en su despacho (RLS) |
+| `restablecerContrasena` (T3) | `usuarios/acciones.ts` | Sí, al poner la contraseña temporal | Solo el administrador; antes lee a la persona con la sesión y su despacho (RLS) |
+| `cambiarRolUsuario` (T3) | `usuarios/acciones.ts` | No | Solo el administrador; RLS con la sesión |
 | `cambiarEstadoUsuario` | igual | Sí, al bloquear la cuenta | Primero actualiza la fila con la sesión (RLS); si no es de su despacho, no sigue |
 | `guardarCategoria`, `guardarClaveCategoria`, `guardarClavesCategoria`, `guardarReglaEmisor`, `eliminarReglaEmisor` | `categorias`, `claves`, `reglas` | No | El despacho sale de la sesión, más RLS |
 | `cerrarPeriodo` | `resumen/acciones.ts` | No | RLS con la sesión |
@@ -80,7 +83,6 @@ Además se reforzó `getEnlaceEnvio` (`src/lib/datos.ts`). Lee el token del enla
 | `getCorreoCliente`, `generarAliasDeCliente` (J2) | `lib/correo-servidor.ts` | Sí, al leer o guardar el alias | Antes comprueban con la sesión que es administrador o contador y que el cliente es suyo (RLS); los correos recibidos se leen con la sesión |
 | `eliminarDatosCliente`, `reintentarBorradoArchivos` (D5) | `clientes/[clienteId]/datos/acciones.ts` | Sí, solo para borrar del almacenamiento los archivos del cliente ya eliminado y el acceso de sus cuentas del portal | Solo el administrador. La base borra los datos con la sesión (`eliminar_datos_cliente`, script 39: revisa rol y despacho) y entrega las rutas y las cuentas; al reintentar, las rutas se leen con la sesión (RLS: solo eliminaciones de su despacho). Solo se aceptan rutas de la carpeta de ese cliente |
 | Exportación de los datos de un cliente (D5) | `clientes/[clienteId]/datos/exportar/route.ts` | No | Administrador o contador; lee cliente, facturas, archivos y bitácora con la sesión (RLS) |
-| `registrarSolicitudArco`, `actualizarSolicitudArco` (L4) | `arco/acciones.ts` | No | Solo el administrador; RLS con la sesión (script 40) |
 | `registrarEnvioPorEnlace` (M6) | `lib/bitacora.ts` | Sí (la recibe de `subirXmlPorEnlace`) | Registra en la bitácora, sin usuario, con el despacho del cliente que identificó el token (script 41) |
 | `corregirCampoLectura`, `confirmarLecturaArchivo` (E6, M3) | `clientes/[clienteId]/archivos/[archivoId]/acciones.ts` | No | Administrador o contador; llaman con la sesión a `corregir_lectura` y `confirmar_lectura` (script 32), que revisan rol y despacho (`es_decisor`, `cliente_es_mio`) antes de tocar la factura |
 | `guardarLectura` (E6) | `lib/lectura-guardada.ts` | Sí (la recibe de las acciones que ya guardaron el archivo) | Escribe la lectura (confianza por campo) del archivo que la misma acción acaba de guardar o tomar con la sesión; no recibe identificadores del navegador |

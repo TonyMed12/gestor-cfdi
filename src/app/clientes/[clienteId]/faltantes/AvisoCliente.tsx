@@ -26,7 +26,11 @@ export function AvisoCliente({
   texto,
   faltantes,
   ilegibles,
+  correo,
+  telefono,
 }: {
+  correo?: string | null; // T8: destinatario del correo
+  telefono?: string | null;
   clienteId: string;
   cliente?: string; // razón social, para los textos
   asunto: string;
@@ -127,24 +131,26 @@ export function AvisoCliente({
           titulo: "Mandarlo",
           encabezado: "Elige cómo lo mandas",
           descripcion:
-            "Aún no hay servicio de correo, así que lo mandas tú: cópialo o ábrelo en tu correo o en WhatsApp. Cada salida queda en la bitácora.",
+            "El sistema no lo envía solo: cópialo o ábrelo en tu correo o en WhatsApp y mándalo tú. Cada salida queda en la bitácora.",
           puedeSeguir: medios.length > 0,
-          motivoBloqueo: "Copia el texto o ábrelo en el correo o en WhatsApp para continuar.",
+          motivoBloqueo: "Copia el texto o ábrelo en tu correo o en WhatsApp para continuar.",
           contenido: (
             <>
               <div className="flex flex-wrap gap-2.5">
                 <Boton onClick={copiar}>Copiar el texto</Boton>
+                {correo && (
+                  <BotonEnlace
+                    href={enlaceMailto(aviso, correo)}
+                    externo
+                    target="_self"
+                    variante="secundario"
+                    onClick={() => registrar("correo", "Se abrió tu programa de correo.")}
+                  >
+                    Enviar por correo
+                  </BotonEnlace>
+                )}
                 <BotonEnlace
-                  href={enlaceMailto(aviso)}
-                  externo
-                  target="_self"
-                  variante="secundario"
-                  onClick={() => registrar("correo", "Se abrió tu programa de correo.")}
-                >
-                  Abrir en el correo
-                </BotonEnlace>
-                <BotonEnlace
-                  href={enlaceWhatsapp(aviso)}
+                  href={enlaceWhatsapp(aviso, telefono)}
                   externo
                   variante="secundario"
                   iconoFinal={<IconoAbrirExterno size={16} />}
@@ -153,6 +159,16 @@ export function AvisoCliente({
                   Abrir en WhatsApp
                 </BotonEnlace>
               </div>
+              <p className="m-0 text-sm text-text-muted">
+                {correo ? (
+                  <>El correo se abre dirigido a <strong>{correo}</strong>.</>
+                ) : (
+                  <>
+                    Este cliente no tiene correo registrado: copia el texto y mándalo por donde acostumbres, o agrega su
+                    correo en los ajustes de su ficha.
+                  </>
+                )}
+              </p>
               {texto.length > LARGO_MAXIMO_ENLACE && (
                 <Aviso tono="aviso" compacto>
                   El aviso es largo: en el correo y en WhatsApp se abre recortado. Para mandarlo completo, usa «Copiar el

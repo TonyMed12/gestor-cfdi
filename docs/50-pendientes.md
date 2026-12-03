@@ -48,7 +48,6 @@ La app de esta rama **no funciona contra una base que solo tenga los scripts has
 | Precisión del OCR (M3) | En el conjunto sintético: UUID 72 %, RFC 83 %, total 90 % (el requisito es 95 %). Por eso toda factura leída por OCR queda "por confirmar". Falta medir con al menos 100 escaneos reales etiquetados (`pruebas/precision/LEEME.md`). |
 | Inicio de la retención (L5) | Se cuenta desde el 30 de abril del año siguiente a la emisión, más cinco años. Es un supuesto; lo valida el contador. |
 | Criterio de "faltante" (I1) | Por defecto: PDF sin su XML, CFDI relacionado sin su original, y PPD sin complemento. Se cambia en `src/lib/faltantes.ts`. |
-| Aviso de privacidad (L4) | El texto es un borrador; necesita revisión legal. Llenar las variables `AVISO_*`. |
 | Cuentas de portal al eliminar un cliente (D5) | Hoy se borran con el cliente y sus registros de bitácora quedan sin autor. Alternativa: impedir eliminar si hay cuenta activa. |
 | PDF reemplazado por su XML (E8) | Queda en estado "clasificado" porque no existe un estado "vinculado". |
 | PDF con archivos incrustados (G3) | Se rechazan como sospechosos, incluidos los PDF/A-3 que traen el XML dentro. Relajar si los proveedores los usan. |
@@ -60,10 +59,6 @@ La app de esta rama **no funciona contra una base que solo tenga los scripts has
 **Caminos que faltan en pantalla**
 - No hay forma de cambiar la contraseña ni el rol de un usuario, aunque el inicio de sesión dice "pide al administrador una contraseña nueva". **Es el más serio.**
 - Los archivos "sin cliente" de la bandeja de entrada no tienen botón para asignarlos ni quitarlos.
-- No se puede borrar una categoría, ni editar o borrar las propias de un cliente.
-- La bitácora no tiene buscador ni filtros.
-- Los clientes ya existentes quedan sin aceptación del aviso de privacidad y no hay pantalla para capturarla; la base no la exige, solo el formulario.
-- El aviso al cliente sale sin destinatario: `clientes` no guarda correo ni teléfono.
 
 **Seguridad y límites**
 - Subida directa al almacenamiento: un usuario con sesión aún puede subir por la API de Supabase sin pasar por el revisor de malware. Cerrarlo exige cambiar la política de almacenamiento.
@@ -109,4 +104,4 @@ La app de esta rama **no funciona contra una base que solo tenga los scripts has
 
 Obligatorias: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
-Opcionales (todas en `.env.example`): `AVISO_*` (datos del despacho en el aviso de privacidad), `CORREO_ENTRANTE_*` (correo), `CLAMAV_*` (antivirus), `SAT_URL_CONSULTA`, `SAT_URL_LISTA_69B`, `VALIDAR_XSD`, `CFDI_XSD_DIR`, `OCR_MODO_PAGINA`.
+Opcionales (todas en `.env.example`): `CORREO_ENTRANTE_*` (correo), `CLAMAV_*` (antivirus), `SAT_URL_CONSULTA`, `SAT_URL_LISTA_69B`, `VALIDAR_XSD`, `CFDI_XSD_DIR`, `OCR_MODO_PAGINA`.

@@ -155,6 +155,23 @@ export function estimarInclinacion(g: Gris, maximo = 15): number {
   return Math.round(mejor * 10) / 10;
 }
 
+// T23: gira en cuartos de vuelta exactos (1 = 90° en el sentido del reloj), sin perder puntos ni recortar.
+export function girarCuartos(g: Gris, veces: number): Gris {
+  const n = ((veces % 4) + 4) % 4;
+  if (n === 0) return g;
+  const { ancho, alto, datos } = g;
+  const an = n === 2 ? ancho : alto, al = n === 2 ? alto : ancho;
+  const salida = new Uint8Array(datos.length);
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      const nx = n === 1 ? alto - 1 - y : n === 2 ? ancho - 1 - x : y;
+      const ny = n === 1 ? x : n === 2 ? alto - 1 - y : ancho - 1 - x;
+      salida[ny * an + nx] = datos[y * ancho + x];
+    }
+  }
+  return { ancho: an, alto: al, datos: salida };
+}
+
 // Gira la imagen `grados` (positivo: en el sentido del reloj) alrededor del centro; lo que queda fuera es papel blanco.
 export function girar(g: Gris, grados: number): Gris {
   if (Math.abs(grados) < 0.05) return g;

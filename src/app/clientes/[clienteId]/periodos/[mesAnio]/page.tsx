@@ -88,7 +88,7 @@ export default async function PeriodoClientePage({
       <RejillaCifras etiqueta="Facturas del periodo por estado">
         <TarjetaCifra etiqueta="Facturas" valor={periodo.facturas} nota="Emitidas en este mes" />
         <TarjetaCifra
-          etiqueta="Por revisar"
+          etiqueta="Por revisar o confirmar"
           valor={porRevisar}
           tono={porRevisar > 0 ? "aviso" : "neutro"}
           nota={porRevisar > 0 ? "Esperan aprobación en la bandeja" : "Ninguna pendiente"}
@@ -100,7 +100,7 @@ export default async function PeriodoClientePage({
           tono={periodo.conteo.aprobadas > 0 ? "exito" : "neutro"}
           nota="Cuentan para el resumen"
         />
-        <TarjetaCifra etiqueta="Excluidas" valor={periodo.conteo.excluidas} nota="Fuera del resumen, con su motivo" />
+        <TarjetaCifra etiqueta="Excluidas del resumen" valor={periodo.conteo.excluidas} nota="Con su motivo" />
       </RejillaCifras>
 
       {puedeEditar && abierto && (

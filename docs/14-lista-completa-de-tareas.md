@@ -431,24 +431,28 @@ Actualizado el 2 de diciembre de 2026 (rama `pendientes-y-diseno`): quedaron **p
 Este paquete solo aplica si el equipo decide usar IA. Sin IA, el sistema ya clasifica con reglas.
 
 **K1. Sugerencia de IA por clave sin regla** (L)
+- **Estado:** pospuesta por decisión del dueño.
 - **Qué pide el cliente:** para las claves usadas que no tienen regla, la IA propone categoría con confianza y motivo; la sugerencia queda pendiente de aprobación (RF-33, RF-36, RF-38).
 - **Aceptación:** cada sugerencia tiene categoría, confianza y motivo; si la IA no tiene información suficiente, lo dice en lugar de adivinar; nada se aplica sin aprobación.
 - **Depende de:** que el equipo elija el proveedor de IA y su contrato (no usar los datos para entrenar, RNF-13).
 - **Archivos:** `frontend/src/lib/`, tabla nueva de sugerencias.
 
 **K2. Proponer una regla al corregir una sugerencia** (M)
+- **Estado:** pospuesta por decisión del dueño.
 - **Qué pide el cliente:** si el contador corrige una categoría repetidamente, el sistema propone crear una regla para aprobarla (RF-37).
 - **Aceptación:** tras N correcciones iguales (N lo define el equipo), aparece la propuesta de regla.
 - **Depende de:** K1 o A6.
 - **Archivos:** `frontend/src/app/revision/[facturaId]/`.
 
 **K3. Medir cuántas sugerencias acepta el contador sin cambios** (S)
+- **Estado:** pospuesta por decisión del dueño.
 - **Qué pide el cliente:** por cliente y por mes (RNF-06).
 - **Aceptación:** un reporte muestra el porcentaje de aceptación.
 - **Depende de:** K1.
 - **Archivos:** nueva ruta de reportes.
 
 **K4. Guardar modelo, versión, instrucción y resultado de cada sugerencia** (S)
+- **Estado:** pospuesta por decisión del dueño.
 - **Qué pide el cliente:** para revisar después cómo se llegó a cada sugerencia (RNF-20).
 - **Aceptación:** cada sugerencia tiene sus cuatro datos guardados.
 - **Depende de:** K1.
@@ -475,6 +479,7 @@ Este paquete solo aplica si el equipo decide usar IA. Sin IA, el sistema ya clas
 - **Archivos:** configuración de monitoreo.
 
 **L4. Aviso de privacidad, consentimiento y derechos ARCO** (M)
+- **Estado:** aviso de privacidad omitido por decisión del dueño (proyecto escolar, no público).
 - **Qué pide el cliente:** el despacho cumple la ley de protección de datos (RNF-12, S4-05).
 - **Aceptación:** el aviso se muestra al crear el cliente y el usuario lo acepta; existe un procedimiento para acceso, rectificación, cancelación y oposición.
 - **Depende de:** revisión legal del texto (la hace el cliente).
@@ -487,6 +492,7 @@ Este paquete solo aplica si el equipo decide usar IA. Sin IA, el sistema ya clas
 - **Archivos:** tabla `factura`.
 
 **L6. Límite de llamadas a IA y registro de costo** (S)
+- **Estado:** pospuesta por decisión del dueño.
 - **Qué pide el cliente:** limitar las llamadas a IA por documento y registrar el costo por cliente (RNF-25). Solo aplica si se usa IA.
 - **Aceptación:** un documento no supera el límite; el costo queda por cliente.
 - **Depende de:** K1.
@@ -576,3 +582,21 @@ Usa esta plantilla con el bloque de la tarea:
 - Requisitos completos: `Documento de requerimientos funcionales y no funcionales` (RF-01 a RF-50, RNF-01 a RNF-25, RN-01 a RN-08).
 - Estado y plan: [docs/12-requisitos-sprints-1-3.md](12-requisitos-sprints-1-3.md) y el plan de sprints v7.
 - Pendientes de prueba: [docs/13-pendientes-equipo.md](13-pendientes-equipo.md).
+
+## Avance de las tareas pendientes (rama `tareas-pendientes`, 2 de diciembre de 2026)
+
+Hechas en código y con pruebas automáticas; **ninguna se ha comprobado en pantalla**. Detalle en [54-resultado-recorrido.md](54-resultado-recorrido.md).
+
+| Tarea | Commit |
+|---|---|
+| T3 | fc7019c |
+| T4 | 897a34b |
+| T5 | 88a26e4 |
+| T8 y T9 | fe650a7 |
+| T10 y T11 | e27d82b |
+| T12, T13, T15, T19 | ver `git log` («T13, T15 y T19…») |
+| T16 y T21 | ver `git log` («T16 y T21…») |
+| T14 | ver `git log` («T12 y T14…») |
+| T17 | ver `git log` («T17…») |
+| T22 a T25 | ver `git log` («T22 a T25…») |
+| T13, T14, T17 y T19 (completadas) | ver `git log` («T13, T14, T17 y T19…»); script 51 |

@@ -4,7 +4,7 @@
 // precisión (pruebas/precision); solo se usa en el servidor, a través de src/lib/ocr.ts.
 import path from "node:path";
 import { createWorker, PSM, type Worker } from "tesseract.js";
-import { aGrises, type Gris } from "./imagen.ts";
+import { aGrises, girarCuartos, reducir, type Gris } from "./imagen.ts";
 import type { Palabra } from "./confianza.ts";
 import { rfcConDigitoValido, repararRfc } from "./lectura-factura.ts";
 import { abrirPdf } from "./pdf-texto.ts";
@@ -214,6 +214,11 @@ export function confianzaDeVoto(lecturas: number, iguales: number): number {
   return 55;
 }
 
+// T23: con esta confianza media la página ya está al derecho; para girarla, la otra posición debe ganar por este margen.
+const CONFIANZA_AL_DERECHO = 70;
+const VENTAJA_PARA_GIRAR = 12;
+export const CONFIANZA_MINIMA_PAGINA = 35;
+
 // Un motor de OCR abierto para leer varias imágenes seguidas. Hay que cerrarlo al terminar.
 export async function abrirMotor() {
   const worker: Worker = await createWorker("spa", 1, { langPath: CARPETA_IDIOMA, gzip: true, cacheMethod: "none" });
@@ -273,6 +278,21 @@ export async function abrirMotor() {
         c.texto = nueva;
       }
       return { texto: textoPorPosicion(cajas), palabras: cajas.map(({ texto, confianza: n }) => ({ texto, confianza: n })), confianza };
+    },
+    // T23 (RF-16): fotos de lado o de cabeza. Se lee una versión reducida; si al derecho se entiende mal, se prueban
+    // las otras tres posiciones y gana la de mayor confianza media, siempre que supere claramente a la original.
+    async orientar(g: Gris): Promise<{ imagen: Gris; cuartos: number; confianza: number }> {
+      const chica = reducir(g, Math.max(1, Math.ceil(Math.max(g.ancho, g.alto) / 1600)));
+      const medir = async (veces: number) => (await leerPagina(await grisAPng(girarCuartos(chica, veces)))).confianza;
+      const derecha = await medir(0);
+      let mejor = { cuartos: 0, confianza: derecha };
+      if (derecha < CONFIANZA_AL_DERECHO) {
+        for (const cuartos of [1, 2, 3]) {
+          const confianza = await medir(cuartos);
+          if (confianza > mejor.confianza && confianza > derecha + VENTAJA_PARA_GIRAR) mejor = { cuartos, confianza };
+        }
+      }
+      return { imagen: girarCuartos(g, mejor.cuartos), ...mejor };
     },
     cerrar: () => worker.terminate(),
   };

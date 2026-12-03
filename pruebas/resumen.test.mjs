@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { esDeducible } from "../src/lib/deducibilidad.ts";
 import { agruparExclusiones, calcularResumen, cuadraConPeriodo, facturasDeCategoria, motivoExclusion } from "../src/lib/resumen.ts";
 
-test("las facturas fuera del resumen se agrupan por motivo y el total cuadra con el periodo (C5)", () => {
+test("las facturas excluidas del resumen se agrupan por motivo y el total cuadra con el periodo (C5)", () => {
   const r = calcularResumen([
     factura({ id: "A" }),
     factura({ id: "B", estadoRevision: "por_revisar" }),
@@ -17,7 +17,7 @@ test("las facturas fuera del resumen se agrupan por motivo y el total cuadra con
     [
       ["Pendiente de aprobar", ["B", "C"]],
       ["Cancelada ante el SAT", ["D"]],
-      ["Excluida: Los importes y los impuestos no suman el total", ["F"]],
+      ["Excluida del resumen: Los importes y los impuestos no suman el total", ["F"]],
       ["Por confirmar", ["E"]],
     ],
   );
@@ -146,7 +146,7 @@ test("conjunto conocido: ingresos con retenciones, gastos deducibles y no deduci
 
 test("solo entran las aprobadas, no canceladas, de ingreso o egreso y en pesos o con tipo de cambio (RN-01, RN-05, RN-06, L7)", () => {
   const casos = [
-    [{ estadoRevision: "excluido", motivoExclusion: "Los conceptos no suman el subtotal" }, "Excluida: Los conceptos no suman el subtotal"],
+    [{ estadoRevision: "excluido", motivoExclusion: "Los conceptos no suman el subtotal" }, "Excluida del resumen: Los conceptos no suman el subtotal"],
     [{ estadoSat: "cancelada" }, "Cancelada ante el SAT"],
     [{ estadoRevision: "por_confirmar" }, "Por confirmar"],
     [{ estadoRevision: "por_revisar" }, "Pendiente de aprobar"],

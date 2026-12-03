@@ -3,7 +3,7 @@ import { clasesBoton } from "@/components/ui/Boton";
 import { InsigniaEstado } from "@/components/ui/Insignia";
 import { Fila, Tabla, Td, Th, ThAcciones } from "@/components/ui/Tabla";
 import type { FacturaListado } from "@/lib/datos";
-import { dinero } from "@/lib/formato";
+import { dinero, equivalenteEnPesos } from "@/lib/formato";
 
 // Tabla de facturas para listados (búsqueda por folio, facturas de un periodo).
 // Cada fila lleva al detalle de la factura (pantalla de revisión).
@@ -59,6 +59,9 @@ export function TablaFacturas({
             </Td>
             <Td alinear="derecha" numero>
               {dinero(r.total, r.moneda)}
+              {equivalenteEnPesos(Number(r.total), r.moneda, r.tipoCambio) && (
+                <span className="block text-small text-text-muted">≈ {equivalenteEnPesos(Number(r.total), r.moneda, r.tipoCambio)}</span>
+              )}
             </Td>
             <Td>
               <div className="flex flex-col items-start gap-1">

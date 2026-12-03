@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:nomina12="http://www.sat.gob.mx/nomina12" Version="4.0" TipoDeComprobante="N">
+  <cfdi:Receptor Rfc="XAXX010101000" Nombre="PERSONA DE PRUEBA"/>
+  <cfdi:Complemento>
+    <nomina12:Nomina Version="1.2" TipoNomina="O" FechaPago="2026-10-15" FechaInicialPago="2026-10-01" FechaFinalPago="2026-10-15" NumDiasPagados="15.000" TotalPercepciones="7500.00" TotalDeducciones="850.00">
+      <nomina12:Receptor Curp="XEXX010101HNEXXXA4" NumEmpleado="007" Puesto="Auxiliar"/>
+    </nomina12:Nomina>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -16,12 +16,13 @@ export type LecturaGuardada = {
   confirmadaPor: string | null;
   confirmadaEn: string | null;
   leidoEn: string;
+  confirmadaAuto: boolean; // T5
 };
 
 // Guarda (o reemplaza) la lectura de un archivo. La escribe el servidor con la clave de servicio.
 // Si la tabla todavía no existe (falta el script 31), la carga del archivo no se detiene.
 export async function guardarLectura(admin: SupabaseClient, archivoId: string, doc: DocumentoLeido): Promise<void> {
-  const { error } = await admin.from("lectura_documento").upsert({
+  const fila = {
     archivo_id: archivoId,
     origen: doc.origen,
     campos: doc.campos,
@@ -31,18 +32,31 @@ export async function guardarLectura(admin: SupabaseClient, archivoId: string, d
     confirmada_por: null,
     confirmada_en: null,
     leido_en: new Date().toISOString(),
+  };
+  const sola = doc.confirmadaAuto === true;
+  let { error } = await admin.from("lectura_documento").upsert({
+    ...fila,
+    confirmada_en: sola ? fila.leido_en : null,
+    confirmada_automaticamente: sola,
+    confianza_minima: doc.confianzaMinima,
   });
+  // Base sin el script 46: se guarda lo de siempre.
+  if (error?.code === "PGRST204" || error?.code === "42703") ({ error } = await admin.from("lectura_documento").upsert(fila));
   if (error) console.error(`No se pudo guardar la lectura del archivo ${archivoId}: ${error.message}`);
 }
 
 // La lectura guardada de un archivo, con los permisos de la persona en sesión. null si no hay (o falta el script 31).
 export async function getLecturaArchivo(archivoId: string): Promise<LecturaGuardada | null> {
   const supabase = await supabaseServidor();
-  const { data } = await supabase
-    .from("lectura_documento")
-    .select("origen, campos, calidad, aviso, por_confirmar, confirmada_en, leido_en, usuario:confirmada_por(nombre)")
-    .eq("archivo_id", archivoId)
-    .maybeSingle();
+  const [{ data }, { data: marca }] = await Promise.all([
+    supabase
+      .from("lectura_documento")
+      .select("origen, campos, calidad, aviso, por_confirmar, confirmada_en, leido_en, usuario:confirmada_por(nombre)")
+      .eq("archivo_id", archivoId)
+      .maybeSingle(),
+    // Aparte, para que una base sin el script 46 siga mostrando la lectura.
+    supabase.from("lectura_documento").select("confirmada_automaticamente").eq("archivo_id", archivoId).maybeSingle(),
+  ]);
   if (!data) return null;
   const usuario = data.usuario as unknown as { nombre: string } | null;
   return {
@@ -54,6 +68,7 @@ export async function getLecturaArchivo(archivoId: string): Promise<LecturaGuard
     confirmadaPor: usuario?.nombre ?? null,
     confirmadaEn: data.confirmada_en,
     leidoEn: data.leido_en,
+    confirmadaAuto: marca?.confirmada_automaticamente === true,
   };
 }
 

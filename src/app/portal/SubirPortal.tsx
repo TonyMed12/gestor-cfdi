@@ -14,7 +14,7 @@ export function SubirPortal() {
         router.refresh();
         return respuesta;
       }}
-      etiqueta="Seleccionar archivos"
+      etiqueta="Elegir archivos"
       pista="Hasta 20 archivos por envío: XML, PDF, JPG o PNG de hasta 20 MB cada uno."
       aceptar=".xml,.pdf,.jpg,.jpeg,.png,application/xml,text/xml,application/pdf,image/jpeg,image/png"
     />

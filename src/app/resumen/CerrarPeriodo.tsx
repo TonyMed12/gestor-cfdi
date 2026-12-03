@@ -211,7 +211,7 @@ export function CerrarPeriodo({
             titulo: "Consultar al SAT",
             encabezado: "Vuelve a consultar las facturas al SAT",
             descripcion:
-              "Así detectas las que se cancelaron después de subirlas. Las canceladas salen del resumen y aparecen en «Fuera del resumen» con su motivo.",
+              "Así detectas las que se cancelaron después de subirlas. Las canceladas salen del resumen y aparecen en «Excluidas del resumen» con su motivo.",
             contenido: (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">

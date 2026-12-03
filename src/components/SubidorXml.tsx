@@ -25,7 +25,7 @@ const cuantos = (n: number) => (n === 1 ? "1 archivo" : `${n} archivos`);
 // Lo usan la bandeja de entrada y el enlace del cliente. `enviar` recibe un FormData con los archivos en "archivos".
 export function SubidorXml({
   enviar,
-  etiqueta = "Seleccionar archivos XML",
+  etiqueta = "Elegir archivos XML",
   aceptar = ".xml,application/xml,text/xml",
   pista = "Hasta 20 archivos.",
   pasosPrevios = [],

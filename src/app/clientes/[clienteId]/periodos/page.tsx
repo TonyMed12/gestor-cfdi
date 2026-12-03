@@ -91,9 +91,9 @@ export default async function PeriodosClientePage({ params }: { params: Promise<
                 <Th>Periodo</Th>
                 <Th>Estado</Th>
                 <Th alinear="derecha">Facturas</Th>
-                <Th alinear="derecha">Por revisar</Th>
+                <Th alinear="derecha">Por revisar o confirmar</Th>
                 <Th alinear="derecha">Aprobadas</Th>
-                <Th alinear="derecha">Excluidas</Th>
+                <Th alinear="derecha">Excluidas del resumen</Th>
                 <ThAcciones />
               </tr>
             </thead>

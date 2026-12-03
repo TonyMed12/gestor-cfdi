@@ -1,5 +1,5 @@
 import type { Cliente, Concepto, Factura, Impuesto, OrigenClasificacion } from "./types";
-import { describirPagina, paginaDe, rangoDePagina, type Pagina } from "./paginacion";
+import { describirPagina, paginaDe, POR_PAGINA, rangoDePagina, type Pagina } from "./paginacion";
 import { ordenarBandeja, type FiltrosBandeja } from "./filtros";
 import { supabaseServidor } from "./supabase-servidor";
 import { supabaseAdmin } from "./supabase-admin";
@@ -10,7 +10,9 @@ import {
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
 import { REGLAS_BASE } from "./reglas-base-claves";
-import type { BusquedaUuid } from "./busqueda";
+import { faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
+import { getFacturasConAlerta } from "./alertas-datos";
+import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
 import {
   calcularResumen,
   facturasDeCategoria,
@@ -93,11 +95,13 @@ export type ArchivoCliente = {
     total: string;
     moneda: string;
     estadoSat: string | null;
+    estadoRevision: string;
   } | null;
 };
 
 type FilaFactura = {
   estado_sat: string | null;
+  estado_revision: string;
   uuid_fiscal: string;
   rfc_emisor: string;
   nombre_emisor: string | null;
@@ -132,7 +136,7 @@ export async function getArchivos(
   let consulta = supabase
     .from("archivo")
     .select(
-      "id, tipo, estado, ruta_original, recibido_en, motivo_error, factura(uuid_fiscal, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, total, moneda, estado_sat)",
+      "id, tipo, estado, ruta_original, recibido_en, motivo_error, factura(uuid_fiscal, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, total, moneda, estado_sat, estado_revision)",
       { count: "exact" },
     )
     .eq("cliente_id", clienteId);
@@ -169,6 +173,7 @@ const aArchivos = (data: FilaArchivo[]): ArchivoCliente[] => {
         total: f.total,
         moneda: f.moneda,
         estadoSat: f.estado_sat,
+        estadoRevision: f.estado_revision,
       },
     };
   });
@@ -226,15 +231,19 @@ export async function getCliente(id: string): Promise<Cliente | undefined> {
     .select("id, razon_social, rfc, activo")
     .eq("id", id)
     .maybeSingle();
-  return data ? { ...aCliente(data), activo: data.activo } : undefined;
+  if (!data) return undefined;
+  // T8: aparte, para que una base sin el script 47 siga abriendo la ficha.
+  const { data: contacto } = await supabase.from("clientes").select("correo, telefono").eq("id", id).maybeSingle();
+  return { ...aCliente(data), activo: data.activo, correo: contacto?.correo ?? null, telefono: contacto?.telefono ?? null };
 }
 
 // Facturas leídas de la base, con sus conceptos e impuestos (RLS limita a tu despacho).
 const SELECCION_FACTURA =
-  "id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
+  "id, archivo_id, cliente_id, uuid_fiscal, tipo_comprobante, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, uso_cfdi, forma_pago, metodo_pago, regimen_receptor, fuente, subtotal, total, moneda, tipo_cambio, tipo_cambio_origen, estado_sat, fecha_consulta_sat, estado_revision, motivo_exclusion, deducible, emitido_en, timbrado_en, periodo(estado, mes_anio), concepto(id, clave_prod_serv, descripcion, cantidad, importe, objeto_impuesto, categoria_id, categoria(nombre), impuesto(tipo, impuesto, tasa, importe))";
 
 type FilaFacturaCompleta = {
   id: string;
+  archivo_id: string;
   cliente_id: string;
   uuid_fiscal: string;
   tipo_comprobante: string;
@@ -277,6 +286,7 @@ type FilaFacturaCompleta = {
 // shortcut: prioridad fija en "normal" y sin sugerencia de IA; se llenan con S3-05 y S3-06.
 const aFactura = (f: FilaFacturaCompleta): Factura => ({
   id: f.id,
+  archivoId: f.archivo_id,
   clienteId: f.cliente_id,
   uuidFiscal: f.uuid_fiscal,
   tipoComprobante: f.tipo_comprobante as Factura["tipoComprobante"],
@@ -325,18 +335,82 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
   ),
 });
 
-export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number; porRegla: number };
+export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number; porRegla: number; ids: string[] };
+
+type BandejaDeLaBase = {
+  total: number; por_regla: number; ids: string[];
+  filas: { id: string; sin_categoria: boolean; emisor_nuevo: boolean }[];
+};
+type FilaDePagina = { id: string; alta: boolean; motivo?: string; emisorNuevo: boolean };
+
+const motivoDePrioridad = (sinCategoria: boolean, emisorNuevo: boolean) =>
+  sinCategoria ? "Hay conceptos sin categoría" : emisorNuevo ? "Primera factura de este proveedor" : undefined;
+
+// Datos completos solo de las facturas de la página (B4), en el orden recibido.
+async function facturasDePagina(
+  supabase: Awaited<ReturnType<typeof supabaseServidor>>,
+  enPagina: FilaDePagina[],
+  porClave: Map<string, string>,
+  porEmisor: Map<string, string>,
+): Promise<Factura[]> {
+  if (enPagina.length === 0) return [];
+  const { data, error } = await supabase.from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
+  if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
+  const porId = new Map((data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
+  return enPagina.flatMap((p) => {
+    const fila = porId.get(p.id);
+    if (!fila) return [];
+    const factura = conCategoria(aFactura(fila), porClave, porEmisor);
+    factura.emisorNuevo = p.emisorNuevo;
+    if (p.alta) {
+      factura.prioridad = "alta";
+      factura.motivoPrioridad = p.motivo;
+    }
+    return [factura];
+  });
+}
 
 // Bandeja de revisión (RF-31) paginada de 10 en 10 (B4), con los filtros generales y el orden de B2 (RF-08).
-// Los filtros se aplican en la base; el orden por prioridad se calcula aquí sobre las que coinciden.
+// T19: la base filtra, ordena, cuenta y pagina (supabase/51); aquí solo se piden los datos de la página.
 export async function getFacturasPorRevisar(
   opciones: { filtros?: FiltrosBandeja; pagina?: number } = {},
 ): Promise<PaginaBandeja> {
   const supabase = await supabaseServidor();
   const { filtros = { orden: "prioridad" }, pagina: paginaPedida = 1 } = opciones;
 
+  // T17: ?alerta= deja solo las que cuenta la cifra del tablero.
+  let idsConAlerta: string[] | undefined;
+  if (filtros.alerta) {
+    const conAlerta = await getFacturasConAlerta();
+    idsConAlerta = (filtros.alerta === "69b" ? conAlerta.lista69b : conAlerta.anomalias).map((f) => f.id);
+  }
+  const enLaBase = await supabase.rpc("bandeja_pendientes", {
+    p_filtros: filtrosParaLaBase(filtros, idsConAlerta), p_reglas: reglasParaLaBase(),
+    p_orden: filtros.orden, p_pagina: paginaPedida, p_por_pagina: POR_PAGINA,
+  });
+  if (!enLaBase.error) {
+    const b = enLaBase.data as BandejaDeLaBase;
+    const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
+    const enPagina = b.filas.map((f) => ({
+      id: f.id, alta: f.sin_categoria || f.emisor_nuevo, emisorNuevo: f.emisor_nuevo,
+      motivo: motivoDePrioridad(f.sin_categoria, f.emisor_nuevo),
+    }));
+    return {
+      facturas: await facturasDePagina(supabase, enPagina, porClave, porEmisor),
+      pagina: describirPagina(paginaPedida, b.total),
+      ids: b.ids,
+      porIa: 0, // todavía no hay sugerencias de IA
+      porRegla: b.por_regla,
+    };
+  }
+  if (!faltaLaFuncion(enLaBase.error.code)) throw new Error(`No se pudieron leer las facturas: ${enLaBase.error.message}`);
+
+  // Sin el script 51 se calcula aquí, como antes.
   // 1) Todas las pendientes que coinciden con los filtros, pero solo lo necesario para ordenarlas: claves de sus
   //    conceptos, contraparte, fecha y total. Los datos completos se piden solo para la página (paso 4).
+  // T19: la API entrega como máximo 1000 filas por consulta; se piden por tandas para que ninguna pendiente se quede
+  // fuera de la cuenta ni del orden.
+  const armar = () => {
   let consulta = supabase
     .from("factura")
     .select(
@@ -360,12 +434,14 @@ export async function getFacturasPorRevisar(
   else if (filtros.estadoSat) consulta = consulta.eq("estado_sat", filtros.estadoSat);
   if (filtros.montoMin !== undefined) consulta = consulta.gte("total", filtros.montoMin);
   if (filtros.montoMax !== undefined) consulta = consulta.lte("total", filtros.montoMax);
-  const { data, error } = await consulta;
-  if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
-  const ligeras = data as unknown as {
+  return consulta.order("id");
+  };
+  const data = await todasLasFilas(armar, "No se pudieron leer las facturas");
+  const soloIds = idsConAlerta ? new Set(idsConAlerta) : null;
+  const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
     tipo_comprobante: string; emitido_en: string; total: string; concepto: { clave_prod_serv: string }[];
-  }[];
+  }[]).filter((f) => !soloIds || soloIds.has(f.id));
   const contraparteDe = (f: { relacion: string; rfc_emisor: string; rfc_receptor: string }) =>
     f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor;
 
@@ -392,7 +468,7 @@ export async function getFacturasPorRevisar(
     return {
       id: f.id,
       alta: sinCategoria || emisorNuevo,
-      motivo: sinCategoria ? "Hay conceptos sin categoría" : emisorNuevo ? "Primera factura de este proveedor" : undefined,
+      motivo: motivoDePrioridad(sinCategoria, emisorNuevo),
       emisorNuevo,
       origen: origenDeFactura(new Set(elegidas.map((e) => e.origen))),
       fecha: f.emitido_en,
@@ -404,32 +480,31 @@ export async function getFacturasPorRevisar(
 
   // 4) La página: datos completos solo de sus facturas (B4).
   const pagina = describirPagina(paginaPedida, ordenadas.length);
-  const enPagina = paginaDe(ordenadas, pagina.pagina);
-  let facturas: Factura[] = [];
-  if (enPagina.length > 0) {
-    const { data: completas, error: errorPagina } = await supabase
-      .from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
-    if (errorPagina) throw new Error(`No se pudieron leer las facturas: ${errorPagina.message}`);
-    const porId = new Map((completas as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
-    facturas = enPagina.flatMap((p) => {
-      const fila = porId.get(p.id);
-      if (!fila) return [];
-      const factura = conCategoria(aFactura(fila), porClave, porEmisor);
-      factura.emisorNuevo = p.emisorNuevo;
-      if (p.alta) {
-        factura.prioridad = "alta";
-        factura.motivoPrioridad = p.motivo;
-      }
-      return [factura];
-    });
-  }
+  const facturas = await facturasDePagina(supabase, paginaDe(ordenadas, pagina.pagina), porClave, porEmisor);
 
   return {
     facturas,
     pagina,
+    ids: ordenadas.map((p) => p.id), // T9: el orden completo, para saber cuál sigue
     porIa: prioridades.filter((p) => p.origen === "ia").length,
     porRegla: prioridades.filter((p) => p.origen === "regla" || p.origen === "emisor" || p.origen === "base").length,
   };
+}
+
+
+// Todas las filas de una consulta, de 1000 en 1000 (T19).
+async function todasLasFilas(
+  consulta: () => { range: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: { message: string } | null }> },
+  queFallo: string,
+): Promise<unknown[]> {
+  const filas: unknown[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await consulta().range(desde, desde + 999);
+    if (error) throw new Error(`${queFallo}: ${error.message}`);
+    const tanda = (data ?? []) as unknown[];
+    filas.push(...tanda);
+    if (tanda.length < 1000) return filas;
+  }
 }
 
 // Cuántas facturas no excluidas tiene cada cliente con cada contraparte, solo para las contrapartes pedidas.
@@ -443,11 +518,13 @@ async function conteoPorContraparte(
     const rfcs = [...new Set(contrapartes.filter((c) => c.relacion === relacion).map((c) => c.rfc))];
     const columna = relacion === "recibida" ? "rfc_emisor" : "rfc_receptor";
     for (let i = 0; i < rfcs.length; i += 150) {
-      const { data, error } = await supabase
-        .from("factura").select("cliente_id, rfc_emisor, rfc_receptor")
-        .eq("relacion", relacion).neq("estado_revision", "excluido").in(columna, rfcs.slice(i, i + 150));
-      if (error) throw new Error(`No se pudieron contar las facturas por proveedor: ${error.message}`);
-      for (const t of data ?? []) {
+      const data = await todasLasFilas(
+        () => supabase
+          .from("factura").select("cliente_id, rfc_emisor, rfc_receptor")
+          .eq("relacion", relacion).neq("estado_revision", "excluido").in(columna, rfcs.slice(i, i + 150)).order("id"),
+        "No se pudieron contar las facturas por proveedor",
+      );
+      for (const t of data as { cliente_id: string; rfc_emisor: string; rfc_receptor: string }[]) {
         const clave = `${t.cliente_id}|${relacion}|${relacion === "recibida" ? t.rfc_emisor : t.rfc_receptor}`;
         conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
       }
@@ -457,7 +534,7 @@ async function conteoPorContraparte(
 }
 
 // Origen de la clasificación de una factura según el de sus conceptos, del más fuerte al más débil.
-function origenDeFactura(origenes: Set<OrigenClasificacion | undefined>): OrigenClasificacion | undefined {
+export function origenDeFactura(origenes: Set<OrigenClasificacion | undefined>): OrigenClasificacion | undefined {
   return origenes.has("regla") ? "regla"
     : origenes.has("emisor") ? "emisor"
       : origenes.has("base") ? "base"
@@ -477,12 +554,13 @@ export type FacturaListado = {
   fecha: string;
   total: string;
   moneda: string;
+  tipoCambio: number | null;
   estadoRevision: string;
   estadoSat: string | null;
 };
 
 const SELECCION_LISTADO =
-  "id, cliente_id, uuid_fiscal, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, emitido_en, total, moneda, estado_revision, estado_sat, clientes(razon_social)";
+  "id, cliente_id, uuid_fiscal, relacion, rfc_emisor, nombre_emisor, rfc_receptor, nombre_receptor, emitido_en, total, moneda, tipo_cambio, estado_revision, estado_sat, clientes(razon_social)";
 
 type FilaListado = {
   id: string;
@@ -496,6 +574,7 @@ type FilaListado = {
   emitido_en: string;
   total: string;
   moneda: string;
+  tipo_cambio: string | null;
   estado_revision: string;
   estado_sat: string | null;
   clientes: { razon_social: string } | { razon_social: string }[] | null;
@@ -514,6 +593,7 @@ const aFacturaListado = (f: FilaListado): FacturaListado => {
     fecha: f.emitido_en,
     total: f.total,
     moneda: f.moneda,
+    tipoCambio: f.tipo_cambio === null || f.tipo_cambio === undefined ? null : Number(f.tipo_cambio),
     estadoRevision: f.estado_revision,
     estadoSat: f.estado_sat,
   };
@@ -534,7 +614,7 @@ export async function buscarFacturasPorUuid(busqueda: BusquedaUuid, clienteId?: 
   consulta =
     busqueda.tipo === "completo"
       ? consulta.eq("uuid_fiscal", busqueda.uuid)
-      : consulta.like("uuid_fiscal", `%${busqueda.fragmento}%`);
+      : consulta.or(formasDeFragmento(busqueda.fragmento).map((f) => `uuid_fiscal.like.%${f}%`).join(","));
   if (clienteId) consulta = consulta.eq("cliente_id", clienteId);
   const { data, error } = await consulta;
   if (error) throw new Error(`No se pudo buscar el folio fiscal: ${error.message}`);
@@ -774,7 +854,7 @@ export async function getPeriodoCliente(
 }
 
 // Clave → nombre de la categoría que el contador asignó en este despacho.
-async function mapaClaveCategoria(): Promise<Map<string, string>> {
+export async function mapaClaveCategoria(): Promise<Map<string, string>> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.from("clave_categoria").select("clave, categoria(nombre)");
   if (error) throw new Error(`No se pudo leer el mapeo de claves: ${error.message}`);
@@ -784,7 +864,7 @@ async function mapaClaveCategoria(): Promise<Map<string, string>> {
 }
 
 // RFC → nombre de la categoría de la regla por emisor de este despacho.
-async function mapaReglasEmisor(): Promise<Map<string, string>> {
+export async function mapaReglasEmisor(): Promise<Map<string, string>> {
   const supabase = await supabaseServidor();
   const { data, error } = await supabase.from("regla_emisor").select("rfc, categoria(nombre)");
   if (error) throw new Error(`No se pudieron leer las reglas por emisor: ${error.message}`);
@@ -1002,15 +1082,24 @@ export async function getEnlaceEnvio(clienteId: string): Promise<{ token: string
 }
 
 // Facturas de la bandeja de entrada cuyo RFC no coincide con ningún cliente (RF-01).
-export async function getArchivosSinCliente(): Promise<{ id: string; nombre: string; motivo: string; recibido: string }[]> {
+export type ArchivoDeEntrada = { id: string; nombre: string; motivo: string; recibido: string };
+
+// T4: los descartados no salen aquí; se consultan con `descartados`.
+export async function getArchivosSinCliente(descartados = false): Promise<ArchivoDeEntrada[]> {
   const supabase = await supabaseServidor();
-  const { data, error } = await supabase
+  const base = () => supabase
     .from("archivo")
     .select("id, ruta_original, motivo_error, recibido_en")
     .is("cliente_id", null)
     .order("recibido_en", { ascending: false });
+  let { data, error } = await (descartados
+    ? supabase.from("archivo").select("id, ruta_original, motivo_error:motivo_descarte, recibido_en")
+      .is("cliente_id", null).not("descartado_en", "is", null).order("descartado_en", { ascending: false })
+    : base().is("descartado_en", null));
+  // Base sin el script 45: todavía no hay descartes.
+  if (error?.code === "42703") ({ data, error } = descartados ? { data: [], error: null } : await base());
   if (error) throw new Error(`No se pudo leer la bandeja de entrada: ${error.message}`);
-  return data.map((a) => ({
+  return (data ?? []).map((a) => ({
     id: a.id,
     nombre: a.ruta_original.split("/").pop() ?? a.ruta_original,
     motivo: a.motivo_error ?? "",

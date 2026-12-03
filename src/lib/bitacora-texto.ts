@@ -1,6 +1,7 @@
 // Detalle de la bitácora en palabras (D6). Para exportaciones y cierres de periodo, y para los cambios en un periodo
 // cerrado (D4); lo demás se muestra como antes. Sin dependencias de Next, para probarlo solo (pruebas/bitacora-texto.test.mjs).
 import { CAMPOS_CORREGIBLES, esCorregible, valorParaEditar } from "./correccion-lectura.ts";
+import { NOMBRE_ROL } from "./usuarios.ts";
 
 // Nombre de cada acción, para la pantalla y la exportación (D7).
 export const ACCIONES: Record<string, string> = {
@@ -12,7 +13,34 @@ export const ACCIONES: Record<string, string> = {
   aviso_cliente: "Generó un aviso al cliente", // I2
   configuro: "Cambió la configuración", // I3, F3
   elimino_cliente: "Eliminó los datos de un cliente", // D5
+  restablecio_contrasena: "Restableció una contraseña", // T3
+  cambio_rol: "Cambió el rol de una persona", // T3
+  asigno_archivo: "Asignó un archivo sin cliente", // T4
+  descarto_archivo: "Descartó un archivo sin cliente", // T4
+  confirmo_automaticamente: "Confirmación automática", // T5
+  edito_cliente: "Cambió los datos de un cliente", // T8
+  reconsulto_sat: "Volvió a consultar al SAT", // T15
+  reintento_lectura: "Reintentó una lectura",
+  genero_enlace: "Generó un enlace de envío",
+  cambio_categoria: "Cambió una categoría",
+  cambio_clave: "Cambió la categoría de claves del SAT",
+  cambio_regla: "Cambió una regla por emisor",
+  creo_usuario: "Creó un usuario",
 };
+
+// T10: «Corrigió o rechazó» agrupa varias cosas en la base; en cada fila se dice cuál fue (la confirmación de una
+// lectura no es ni corrección ni rechazo).
+export function nombreAccion(accion: string, detalle?: unknown): string {
+  const d = (detalle ?? {}) as Record<string, unknown>;
+  if (accion === "corrigio") {
+    if (d.lectura === "confirmada") return "Confirmó una lectura";
+    if (d.lectura === "correccion") return "Corrigió una lectura";
+    if (d.decision === "rechazada") return "Rechazó una factura";
+    if ("deducible" in d) return "Cambió la deducibilidad";
+    return "Corrigió la clasificación";
+  }
+  return ACCIONES[accion] ?? accion;
+}
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
 
@@ -25,6 +53,28 @@ const mes = (mesAnio: unknown) => {
   return m ? `${MESES[Number(m[2]) - 1]} ${m[1]}` : "un periodo";
 };
 const facturas = (n: unknown) => (typeof n === "number" ? (n === 1 ? "1 factura" : `${n} facturas`) : null);
+
+// T15: lo que se muestra en la columna «Detalle». Nunca datos crudos: si no hay una descripción propia, una frase
+// con la acción y el cliente.
+export function textoDetalle(accion: string, detalle: Record<string, unknown> | null, clientes: Map<string, string> = new Map()): string {
+  const propio = describirDetalle(accion, detalle, clientes);
+  if (propio) return propio;
+  if (!detalle) return "—";
+  const cliente = typeof detalle.cliente_id === "string" ? clientes.get(detalle.cliente_id) : undefined;
+  const texto = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const n = detalle.conceptos_corregidos;
+  const partes = [
+    detalle.decision === "rechazada" ? "Factura rechazada" : null,
+    typeof n === "number" && n > 0 ? (n === 1 ? "1 concepto corregido" : `${n} conceptos corregidos`) : null,
+    texto(detalle.motivo) && `Motivo: ${detalle.motivo}`,
+    typeof detalle.deducible === "string" ? `Deducibilidad: ${{ si: "deducible", no: "no deducible" }[detalle.deducible] ?? "según la categoría"}` : null,
+    texto(detalle.nombre), texto(detalle.rfc) && `RFC ${detalle.rfc}`, texto(detalle.clave) && `Clave ${detalle.clave}`,
+    typeof detalle.claves === "number" ? `${detalle.claves} claves` : null,
+    texto(detalle.cambio), texto(detalle.archivo), texto(detalle.resultado),
+  ].filter(Boolean);
+  const base = partes.length ? partes.join(" · ") : nombreAccion(accion, detalle);
+  return cliente ? `${base} (${cliente})` : base;
+}
 
 // `clientes`: id → razón social, para mostrar el nombre en lugar del id.
 export function describirDetalle(
@@ -48,6 +98,27 @@ export function describirDetalle(
     const cuenta = [n(detalle.faltantes, "faltante", "faltantes"), n(detalle.ilegibles, "ilegible", "ilegibles")].filter(Boolean).join(" y ");
     const medio = typeof detalle.medio === "string" ? (medios[detalle.medio] ?? detalle.medio) : null;
     return `Aviso${cliente ? ` para ${cliente}` : ""}${cuenta ? `: ${cuenta}` : ""}${medio ? ` (${medio})` : ""}`;
+  }
+  // T3: administración de usuarios. El detalle nunca lleva la contraseña.
+  if (accion === "restablecio_contrasena") return `Contraseña temporal nueva para ${String(detalle.nombre ?? "una persona")}`;
+  if (accion === "cambio_rol") {
+    const rol = (r: unknown) => NOMBRE_ROL[String(r)] ?? "sin dato";
+    return `${String(detalle.nombre ?? "Una persona")}: de ${rol(detalle.rol_anterior)} a ${rol(detalle.rol_nuevo)}`;
+  }
+  // T4: archivos de la bandeja de entrada.
+  if (accion === "asigno_archivo") {
+    return `${String(detalle.archivo ?? "Archivo")}${cliente ? ` → ${cliente}` : ""}${typeof detalle.resultado === "string" ? ` · ${detalle.resultado}` : ""}`;
+  }
+  if (accion === "descarto_archivo") return `${String(detalle.archivo ?? "Archivo")} · Motivo: ${String(detalle.motivo ?? "sin dato")}`;
+  // T5: confirmación automática y su interruptor.
+  if (accion === "confirmo_automaticamente") {
+    return `El sistema confirmó la lectura${de}${typeof detalle.confianza === "number" ? ` con ${detalle.confianza} % de confianza` : ""}${typeof detalle.umbral === "number" ? ` (mínimo ${detalle.umbral} %)` : ""}`;
+  }
+  if (accion === "configuro" && detalle.tipo === "confianza") {
+    return `Confirmación automática ${detalle.auto === true ? "encendida" : "apagada"} · confianza mínima ${String(detalle.umbral)} %`;
+  }
+  if (accion === "edito_cliente") {
+    return `${cliente ?? "Cliente"}: ${Array.isArray(detalle.cambios) ? `cambió ${detalle.cambios.join(", ")}` : "datos actualizados"}`;
   }
   // I3 y F3: cambios en /configuracion.
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {

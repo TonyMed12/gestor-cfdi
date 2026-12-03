@@ -4,7 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // «rechazar» se registra como "corrigio" con detalle.decision = "rechazada" (src/app/revision/[facturaId]/acciones.ts).
 // "elimino_cliente" es de D5 (supabase/39-eliminar-datos-y-retencion.sql): la escribe la base al eliminar.
 export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerro_periodo" | "elimino_cliente"
-  | "aviso_cliente" | "configuro"; // I2 e I3/F3 (supabase/38-aviso-al-cliente.sql)
+  | "aviso_cliente" | "configuro" // I2 e I3/F3 (supabase/38-aviso-al-cliente.sql)
+  | "restablecio_contrasena" | "cambio_rol" // T3 (supabase/44-bitacora-usuarios.sql)
+  | "asigno_archivo" | "descarto_archivo" // T4 (supabase/45-archivos-sin-cliente.sql)
+  | "confirmo_automaticamente" // T5 (supabase/46-confirmacion-automatica.sql)
+  | "edito_cliente" // T8 (supabase/47-contacto-del-cliente.sql)
+  | "reconsulto_sat" | "reintento_lectura" | "genero_enlace" // T15 (supabase/48-bitacora-mas-acciones.sql)
+  | "cambio_categoria" | "cambio_clave" | "cambio_regla" | "creo_usuario";
 
 // Lo mínimo del cliente de Supabase que usa la bitácora: así se prueba contra una base de prueba (M6).
 type ClienteBitacora = Pick<SupabaseClient, "from">;
@@ -20,6 +26,15 @@ export async function registrarAccion(
     .from("bitacora")
     .insert({ accion, detalle, factura_id: facturaId });
   if (error) throw new Error(`No se pudo registrar en la bitácora: ${error.message}`);
+}
+
+// T15: anota un cambio que ya se hizo. Si no se puede registrar, el cambio no se deshace ni se le muestra como fallido.
+export async function anotarAccion(cliente: ClienteBitacora, accion: AccionBitacora, detalle: Record<string, unknown>) {
+  try {
+    await registrarAccion(cliente, accion, detalle);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+  }
 }
 
 // M6: un archivo que el cliente subió por su enlace (/enviar/<token>). Ahí no hay una persona en sesión: lo escribe

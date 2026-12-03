@@ -6,7 +6,7 @@ import { getFaltantes } from "./faltantes-datos";
 import { supabaseServidor } from "./supabase-servidor";
 
 export type DatosAviso = {
-  cliente: { id: string; razonSocial: string };
+  cliente: { id: string; razonSocial: string; correo: string | null; telefono: string | null };
   despacho: string;
   faltantes: Faltante[];
   fallos: string[]; // detectores de faltantes que no se pudieron consultar
@@ -39,8 +39,11 @@ export async function getDatosAviso(clienteId: string): Promise<DatosAviso | und
     return ilegible ? [ilegible] : [];
   });
 
+  // T8: aparte, para que una base sin el script 47 siga armando el aviso.
+  const { data: contacto } = await supabase.from("clientes").select("correo, telefono").eq("id", clienteId).maybeSingle();
+
   return {
-    cliente: { id: cliente.id, razonSocial: cliente.razon_social },
+    cliente: { id: cliente.id, razonSocial: cliente.razon_social, correo: contacto?.correo ?? null, telefono: contacto?.telefono ?? null },
     despacho,
     faltantes,
     fallos,

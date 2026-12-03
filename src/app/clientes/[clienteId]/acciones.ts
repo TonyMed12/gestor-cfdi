@@ -14,14 +14,16 @@ import { camposSat, consultarEstadoSat } from "@/lib/sat";
 import { dinero } from "@/lib/formato";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
-import { registrarAccion, registrarEnvioPorEnlace } from "@/lib/bitacora";
+import { registrarAccion, registrarEnvioPorEnlace, anotarAccion } from "@/lib/bitacora";
 import { rfcsEn } from "@/lib/texto-fiscal";
+import { leerContacto } from "@/lib/contacto";
 import { configCorreo, secretoCoincide } from "@/lib/correo";
 import { guardarDatosDeXml } from "@/lib/datos-pagos";
 import { registrarRechazo, revisarAntesDeGuardar, type OrigenRechazo } from "@/lib/revision-archivos";
 import { resultadoParaCliente } from "@/lib/portal";
 import type { DocumentoLeido } from "@/lib/leer-documento";
 import { guardarLectura } from "@/lib/lectura-guardada";
+import { politicaDelCliente, politicaDelDespacho } from "@/lib/politica-confianza";
 
 type Lectura = { ok: boolean; texto: string };
 
@@ -99,14 +101,32 @@ async function guardarFacturaDePdf(
   }
   // F1: guardar_factura (script 18) no guarda el estado ante el SAT; se guarda aquí con su fecha.
   if (sat) await admin.from("factura").update(camposSat(sat)).eq("archivo_id", archivoId);
-  if (doc) await guardarLectura(admin, archivoId, doc);
+  // T5: solo cuenta como confirmada sola si la factura entró a revisión (no excluida).
+  const sola = Boolean(doc?.confirmadaAuto) && !exclusion;
+  if (doc) await guardarLectura(admin, archivoId, { ...doc, confirmadaAuto: sola });
+  if (sola) await anotarConfirmacionAutomatica(admin, archivoId, clienteId, doc as DocumentoLeido);
   const origen = doc?.origen === "ocr" ? "Leída por OCR" : "Leída de PDF";
-  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? (doc?.porConfirmar ? `${origen} · por confirmar` : origen));
+  const marca = sola ? ` · confirmada automáticamente (${doc?.confianzaMinima} %)` : doc?.porConfirmar ? " · por confirmar" : "";
+  await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? `${origen}${marca}`);
   const estadoSat = sat ? ESTADO_SAT[sat].texto : "sin consultar";
   if (exclusion) return { texto: `${origen}, pero excluida: ${exclusion}`, bien: false };
   return doc?.porConfirmar
     ? { texto: `${origen} · SAT: ${estadoSat} · por confirmar: revisa los datos contra el documento`, bien: true }
-    : { texto: `Leída del PDF · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
+    : { texto: `${origen}${marca} · SAT: ${estadoSat} · confirma los datos cuando llegue el XML`, bien: true };
+}
+
+// T5 (RF-47): la confirmación automática queda aparte de la de una persona. La escribe el servidor, sin usuario.
+async function anotarConfirmacionAutomatica(admin: SupabaseClient, archivoId: string, clienteId: string, doc: DocumentoLeido) {
+  const [{ data: cliente }, { data: factura }] = await Promise.all([
+    admin.from("clientes").select("despacho_id").eq("id", clienteId).maybeSingle(),
+    admin.from("factura").select("id").eq("archivo_id", archivoId).maybeSingle(),
+  ]);
+  if (!cliente || !factura) return;
+  const { error } = await admin.from("bitacora").insert({
+    accion: "confirmo_automaticamente", despacho_id: cliente.despacho_id, factura_id: factura.id,
+    detalle: { archivo_id: archivoId, cliente_id: clienteId, confianza: doc.confianzaMinima, umbral: doc.umbral },
+  });
+  if (error) console.error("Confirmación automática sin registro en bitácora:", error.message);
 }
 
 async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lectura> {
@@ -220,6 +240,7 @@ export async function reconsultarSat(archivoId: string): Promise<{ ok: boolean; 
   const r = await rolDecisor();
   if ("error" in r) return { ok: false, texto: r.error ?? "No tienes permiso para esto." };
   const { ok, texto } = await consultarDeNuevo(archivoId);
+  if (ok) await anotarAccion(await supabaseServidor(), "reconsulto_sat", { resultado: texto });
   return { ok, texto };
 }
 
@@ -325,6 +346,7 @@ export async function reintentarLectura(archivoId: string): Promise<Lectura> {
     }
     if (!data?.length) return { ok: false, texto: "El archivo cambió mientras tanto; recarga la página" };
   }
+  await anotarAccion(supabase, "reintento_lectura", { archivo_id: archivoId });
   return procesarXml(archivoId);
 }
 
@@ -366,6 +388,7 @@ export async function generarEnlaceEnvio(clienteId: string): Promise<{
     return { error: "No se pudo generar el enlace. Intenta de nuevo." };
   }
 
+  await anotarAccion(supabase, "genero_enlace", { cliente_id: clienteId });
   revalidatePath(`/clientes/${clienteId}`);
   return { token, contrasena, venceEn };
 }
@@ -560,8 +583,8 @@ async function guardarSinCliente(
   const { data: repetido } = await admin
     .from("archivo").select("id")
     .eq("despacho_id", despachoId).is("cliente_id", null).eq("huella_sha256", huella)
-    .maybeSingle();
-  if (repetido) return { texto: "Ya está en la bandeja de entrada", bien: false };
+    .limit(1).maybeSingle();
+  if (repetido) return { texto: "Ya está en la bandeja de entrada (en «Sin cliente» o en «Descartados»)", bien: false };
 
   const id = crypto.randomUUID();
   const ruta = `entrada/${despachoId}/${id}/${nombreSeguro(nombre)}`;
@@ -651,7 +674,9 @@ export async function subirAEntrada(
     // PDF o imagen: se lee el texto (o se hace OCR local) y se busca el RFC de algún cliente.
     try {
       // E4-E7: PDF con texto, PDF escaneado o imagen (OCR), con la confianza de cada campo.
-      const doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, clase.tipo === "pdf" ? "pdf" : "imagen");
+      const doc = await (await import("@/lib/leer-documento")).leerDocumento(
+        bytes, clase.tipo === "pdf" ? "pdf" : "imagen", await politicaDelDespacho(admin, yo.despacho_id),
+      );
       {
         const leidoPdf = doc.cfdi;
         if (leidoPdf) {
@@ -732,10 +757,28 @@ export async function actualizarCliente(clienteId: string, datos: FormData): Pro
   if ("error" in r) return { error: r.error };
   const nombre = String(datos.get("razon_social") ?? "").trim();
   if (!nombre || nombre.length > 160) return { error: "La razón social es obligatoria (máximo 160 caracteres)." };
-  const { data, error } = await r.supabase
-    .from("clientes").update({ razon_social: nombre, activo: datos.get("activo") === "on" })
-    .eq("id", clienteId).select("id");
+  const contacto = leerContacto(String(datos.get("correo") ?? ""), String(datos.get("telefono") ?? ""));
+  if ("error" in contacto) return { error: contacto.error };
+  const activo = datos.get("activo") === "on";
+  // T8: se compara con lo anterior para anotar en la bitácora qué cambió.
+  const { data: antes } = await r.supabase.from("clientes").select("*").eq("id", clienteId).maybeSingle();
+  if (!antes) return { error: "No se encontró el cliente." };
+  const nuevo: Record<string, unknown> = { razon_social: nombre, activo };
+  // Base sin el script 47: las columnas no existen; solo se mandan si ya están o si se escribió algo.
+  for (const campo of ["correo", "telefono"] as const) {
+    if (campo in antes || contacto[campo]) nuevo[campo] = contacto[campo];
+  }
+  const { data, error } = await r.supabase.from("clientes").update(nuevo).eq("id", clienteId).select("id");
   if (error || !data?.length) return { error: "No se pudo guardar el cliente." };
+  const NOMBRES: Record<string, string> = { razon_social: "razón social", activo: "activo", correo: "correo", telefono: "teléfono" };
+  const cambios = Object.keys(nuevo).filter((k) => (antes[k] ?? null) !== nuevo[k]).map((k) => NOMBRES[k]);
+  if (cambios.length > 0) {
+    try {
+      await registrarAccion(r.supabase, "edito_cliente", { cliente_id: clienteId, cambios });
+    } catch (e) {
+      console.error("Cliente editado sin registro en bitácora:", e instanceof Error ? e.message : e);
+    }
+  }
   revalidatePath(`/clientes/${clienteId}`);
   revalidatePath("/clientes");
   revalidatePath("/dashboard");
@@ -850,7 +893,9 @@ export async function procesarDocumentoArchivo(archivoId: string): Promise<{ ok:
   let doc: DocumentoLeido | undefined;
   try {
     // E4-E7: PDF con texto, PDF escaneado o foto (OCR), con la confianza de cada campo.
-    doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, archivo.tipo);
+    doc = await (await import("@/lib/leer-documento")).leerDocumento(
+      bytes, archivo.tipo, await politicaDelCliente(admin, archivo.cliente_id),
+    );
     const leido = doc.cfdi;
     if (leido) {
       const rfc = cliente.rfc.toUpperCase();
@@ -895,7 +940,7 @@ export async function guardarAdjuntoDeCorreo(
     let doc: DocumentoLeido | undefined;
     try {
       // E4-E6: misma lectura que la bandeja (varios diseños, escaneos por OCR, confianza por campo).
-      doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, "pdf");
+      doc = await (await import("@/lib/leer-documento")).leerDocumento(bytes, "pdf", await politicaDelCliente(admin, cliente.id));
       leido = doc.cfdi;
     } catch {
       // si no se pudo leer como factura, queda como documento para revisar

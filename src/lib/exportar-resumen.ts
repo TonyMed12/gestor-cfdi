@@ -59,7 +59,7 @@ const nombreComprobante: Record<string, string> = {
   I: "I (Ingreso)", E: "E (Egreso, nota de crédito)", P: "P (Pago)", T: "T (Traslado)", N: "N (Nómina)",
 };
 
-// Una fila del detalle: una factura del periodo, incluida o fuera del resumen, con lo que aporta si está incluida.
+// Una fila del detalle: una factura del periodo, incluida o excluida del resumen, con lo que aporta si está incluida.
 export type FilaDetalle = {
   incluida: boolean;
   motivo: string;
@@ -185,7 +185,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
       "tenue",
     )],
     [texto(
-      `${d.facturas.length} facturas en el periodo = ${resumen.incluidas} incluidas + ${resumen.excluidas.length} fuera del resumen. Solo cuentan las facturas aprobadas que no están canceladas.`,
+      `${d.facturas.length} facturas en el periodo = ${resumen.incluidas} incluidas + ${resumen.excluidas.length} excluidas del resumen. Solo cuentan las facturas aprobadas que no están canceladas.`,
       "tenue",
     )],
     [],
@@ -231,7 +231,7 @@ function hojaResumen(d: DatosExportacion): Hoja {
   }
 
   const grupos = agruparExclusiones(resumen.excluidas);
-  filas.push([], [texto(`Fuera del resumen · ${resumen.excluidas.length} de ${d.facturas.length}`, "seccion")]);
+  filas.push([], [texto(`Excluidas del resumen · ${resumen.excluidas.length} de ${d.facturas.length}`, "seccion")]);
   if (grupos.length === 0) {
     filas.push([texto("Todas las facturas del periodo están incluidas.", "tenue")]);
   } else {
@@ -257,7 +257,7 @@ function hojaDetalle(d: DatosExportacion): Hoja {
     ENCABEZADO_DETALLE.map((t, i) => texto(t, i >= PRIMERA_CIFRA || COLUMNAS_A_LA_DERECHA.includes(t) ? "encabezadoDerecha" : "encabezado")),
   ];
   for (const f of detalle) {
-    // Las de fuera del resumen van en gris: se ven, pero no suman.
+    // Las excluidas del resumen van en gris: se ven, pero no suman.
     const g = f.incluida ? "" : "Tenue";
     const t = (v: string) => texto(v, f.incluida ? undefined : "tenue");
     filas.push([
@@ -276,7 +276,7 @@ function hojaDetalle(d: DatosExportacion): Hoja {
   filas.push([
     texto("Total de las incluidas", "total"),
     ...Array.from({ length: PRIMERA_CIFRA - 1 }, () => texto("", "total")),
-    // La suma la calcula Excel; las de fuera del resumen no tienen cifras, así que no cuentan.
+    // La suma la calcula Excel; las excluidas del resumen no tienen cifras, así que no cuentan.
     ...CAMPOS.map((c, i) => ({
       v: suma[c],
       formula: ultima > 1 ? `SUM(${columna(PRIMERA_CIFRA + i)}2:${columna(PRIMERA_CIFRA + i)}${ultima})` : undefined,

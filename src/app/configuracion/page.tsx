@@ -5,10 +5,11 @@ import { Ayuda, AyudaTermino } from "@/components/ui/Ayuda";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { getLimiteEfectivo, getResumenLista69b } from "@/lib/configuracion-datos";
+import { getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
 import { getPerfil } from "@/lib/datos";
 import { fechaEnPalabras } from "@/lib/faltantes";
 import { URL_LISTA_69B } from "@/lib/lista-69b";
+import { FormConfianza } from "./FormConfianza";
 import { FormLimiteEfectivo } from "./FormLimiteEfectivo";
 import { FormLista69b } from "./FormLista69b";
 
@@ -18,14 +19,14 @@ export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 export default async function ConfiguracionPage() {
   const perfil = await getPerfil();
   if (perfil?.rol !== "administrador") redirect("/dashboard");
-  const [limite, lista] = await Promise.all([getLimiteEfectivo(), getResumenLista69b()]);
+  const [limite, lista, politica] = await Promise.all([getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion()]);
 
   return (
     <AppShell active="/configuracion">
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Configuración del despacho"
-        descripcion="Ajusta las alertas que ve el contador al revisar facturas. Las alertas solo avisan: no bloquean ni aprueban nada. Cada cambio queda en la bitácora."
+        descripcion="Ajusta las alertas y la confirmación de lecturas. Ninguna opción aprueba facturas. Cada cambio queda en la bitácora."
       />
 
       <Tarjeta
@@ -45,6 +46,18 @@ export default async function ConfiguracionPage() {
           </strong>
         </p>
         <FormLimiteEfectivo limite={limite} />
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="Confirmación automática de lecturas"
+        descripcion="Para facturas leídas de un PDF o de una foto. Los XML no cambian."
+      >
+        <p className="m-0 text-sm text-text-muted">
+          Apagada, toda lectura de PDF o foto queda «Por confirmar». Encendida, se confirma sola cuando los datos clave
+          llegan a la confianza mínima, no falta ningún campo y la imagen tiene buena calidad. Confirmar la lectura no
+          aprueba la factura: la clasificación la sigue aprobando el contador.
+        </p>
+        <FormConfianza auto={politica.auto} umbral={politica.umbral} />
       </Tarjeta>
 
       <Tarjeta

@@ -1,0 +1,52 @@
+// T22: lectura de las facturas aprobadas para medir aciertos. RLS limita a lo que puede ver la persona.
+import { medirAciertos, type Aprobada, type FilaAciertos } from "./aciertos";
+import { elegirCategoria } from "./categorias-por-defecto";
+import { mapaClaveCategoria, mapaReglasEmisor, origenDeFactura } from "./datos";
+import { mesDeFecha } from "./formato";
+import { REGLAS_BASE } from "./reglas-base-claves";
+import { supabaseServidor } from "./supabase-servidor";
+
+type Fila = {
+  cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; emitido_en: string;
+  concepto: { id: string; clave_prod_serv: string }[];
+};
+
+// Si algo falla devuelve una lista vacía: es un dato informativo y no debe impedir abrir la página.
+export async function getAciertos(filtro: { clienteId?: string; mes?: string } = {}): Promise<FilaAciertos[]> {
+  try {
+    const supabase = await supabaseServidor();
+    const facturas: Fila[] = [];
+    for (let desde = 0; ; desde += 1000) {
+      let c = supabase.from("factura")
+        .select("cliente_id, relacion, rfc_emisor, rfc_receptor, emitido_en, concepto(id, clave_prod_serv)")
+        .eq("estado_revision", "clasificado");
+      if (filtro.clienteId) c = c.eq("cliente_id", filtro.clienteId);
+      const { data, error } = await c.order("id").range(desde, desde + 999);
+      if (error) throw new Error(error.message);
+      facturas.push(...((data ?? []) as unknown as Fila[]));
+      if ((data ?? []).length < 1000) break;
+    }
+    const delMes = filtro.mes ? facturas.filter((f) => mesDeFecha(f.emitido_en) === filtro.mes) : facturas;
+    const ids = delMes.flatMap((f) => f.concepto.map((c) => c.id));
+    const corregidos = new Set<string>();
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data, error } = await supabase.from("clasificacion_historial").select("concepto_id").in("concepto_id", ids.slice(i, i + 150));
+      if (error) throw new Error(error.message);
+      for (const h of data ?? []) corregidos.add(h.concepto_id as string);
+    }
+    const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
+    return medirAciertos(delMes.map((f): Aprobada => {
+      const deEmisor = porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor);
+      const origenes = f.concepto.map((c) => elegirCategoria({
+        clave: c.clave_prod_serv, relacion: f.relacion, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv],
+      }).origen);
+      return {
+        clienteId: f.cliente_id, mes: mesDeFecha(f.emitido_en), origen: origenDeFactura(new Set(origenes)) ?? "sin",
+        corregida: f.concepto.some((c) => corregidos.has(c.id)),
+      };
+    }));
+  } catch (e) {
+    console.error("Aciertos:", e instanceof Error ? e.message : e);
+    return [];
+  }
+}

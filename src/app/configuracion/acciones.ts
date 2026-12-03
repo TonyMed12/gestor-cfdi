@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { CRITERIO_ANOMALIAS, leerLimiteEfectivo } from "@/lib/anomalias";
 import { registrarAccion } from "@/lib/bitacora";
 import { decodificar69b, leerLista69b, URL_LISTA_69B } from "@/lib/lista-69b";
+import { politicaDelDespacho } from "@/lib/politica-confianza";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 
 type Resultado = { ok: boolean; texto: string };
@@ -47,12 +48,38 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
     .select("despacho_id");
   if (error || !data?.length) {
     console.error("guardarLimiteEfectivo:", error?.message);
-    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez, falta ejecutar supabase/37-configuracion-despacho.sql." };
+    return { ok: false, texto: "No se pudo guardar el límite. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos." };
   }
   if (anterior !== leido.limite) await anotar(sesion.supabase, { tipo: "limite_efectivo", limite: leido.limite, anterior });
   revalidatePath("/configuracion");
   revalidatePath("/bandeja");
   return { ok: true, texto: `Límite guardado: $${leido.limite.toLocaleString("es-MX", { minimumFractionDigits: 2 })}.` };
+}
+
+// T5: interruptor de confirmación automática y umbral de confianza.
+export async function guardarConfianza(datos: FormData): Promise<Resultado> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  const auto = datos.get("auto") === "on";
+  const texto = String(datos.get("umbral") ?? "").trim();
+  const umbral = Number(texto);
+  if (!/^\d{2,3}$/.test(texto) || umbral < 50 || umbral > 100) {
+    return { ok: false, texto: "La confianza mínima debe ser un número entero de 50 a 100." };
+  }
+  const antes = await politicaDelDespacho(sesion.supabase, sesion.despachoId);
+  const { data, error } = await sesion.supabase
+    .from("configuracion_despacho")
+    .upsert({ despacho_id: sesion.despachoId, confirmar_auto: auto, umbral_confianza: umbral }, { onConflict: "despacho_id" })
+    .select("despacho_id");
+  if (error || !data?.length) {
+    console.error("guardarConfianza:", error?.message);
+    return { ok: false, texto: "No se pudo guardar. Avisa a quien administra el sistema." };
+  }
+  if (antes.auto !== auto || antes.umbral !== umbral) {
+    await anotar(sesion.supabase, { tipo: "confianza", auto, umbral });
+  }
+  revalidatePath("/configuracion");
+  return { ok: true, texto: auto ? `Confirmación automática encendida al ${umbral} %.` : "Confirmación automática apagada." };
 }
 
 // Guarda la lista ya leída: reemplaza la del despacho en un solo paso (supabase/36-lista-69b.sql).
@@ -75,7 +102,7 @@ async function guardarLista(
       ok: false,
       texto: error.code === "LB001"
         ? "Solo el administrador puede importar la lista 69-B."
-        : "No se pudo guardar la lista. Si es la primera vez, falta ejecutar supabase/36-lista-69b.sql.",
+        : "No se pudo guardar la lista. Si es la primera vez que se usa: avisa a quien administra la instalación: falta actualizar la base de datos.",
     };
   }
   await anotar(sesion.supabase, { tipo: "lista_69b", origen, fecha_lista: fecha, contribuyentes: Number(data ?? lista.filas.length) });

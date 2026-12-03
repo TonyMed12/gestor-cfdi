@@ -23,6 +23,8 @@ export interface Cliente {
   razonSocial: string;
   rfc: string;
   activo?: boolean;
+  correo?: string | null; // T8
+  telefono?: string | null;
   sinLeer: number;
   porRevisar: number;
   conError: number;
@@ -62,6 +64,7 @@ export interface Sugerencia {
 
 export interface Factura {
   id: string;
+  archivoId?: string; // T5: para mostrar la confianza de la lectura
   clienteId: string;
   uuidFiscal: string;
   tipoComprobante: "I" | "E" | "T" | "P" | "N";

@@ -8,13 +8,17 @@ import { Boton } from "@/components/ui/Boton";
 import { CampoTexto, Casilla } from "@/components/ui/Campo";
 import { Insignia } from "@/components/ui/Insignia";
 import { avisar } from "@/components/ui/Toast";
+import { editarCategoria } from "@/app/categorias/acciones";
+import { BorrarCategoria } from "@/app/categorias/BorrarCategoria";
 import { nombreMes } from "@/lib/formato";
 import { actualizarCliente, guardarCategoriaCliente, reconsultarPeriodo } from "./acciones";
 
-export function EditarCliente({ clienteId, razonSocial, activo }: {
+export function EditarCliente({ clienteId, razonSocial, activo, correo, telefono }: {
   clienteId: string;
   razonSocial: string;
   activo: boolean;
+  correo?: string | null;
+  telefono?: string | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -43,6 +47,26 @@ export function EditarCliente({ clienteId, razonSocial, activo }: {
         ayuda="El RFC no se puede cambiar: con él se reconoce de quién es cada factura."
         claseCampo="w-full max-w-[520px]"
       />
+      <CampoTexto
+        id="correo-cliente"
+        name="correo"
+        type="email"
+        maxLength={200}
+        defaultValue={correo ?? ""}
+        etiqueta="Correo (opcional)"
+        ayuda="Para enviarle el aviso de documentos faltantes."
+        claseCampo="w-full max-w-[520px]"
+      />
+      <CampoTexto
+        id="telefono-cliente"
+        name="telefono"
+        inputMode="tel"
+        maxLength={30}
+        defaultValue={telefono ?? ""}
+        etiqueta="Teléfono (opcional)"
+        ayuda="De 10 a 15 dígitos. Con él, el aviso abre su chat de WhatsApp."
+        claseCampo="w-full max-w-[520px]"
+      />
       <Casilla
         name="activo"
         defaultChecked={activo}
@@ -59,8 +83,9 @@ export function EditarCliente({ clienteId, razonSocial, activo }: {
   );
 }
 
-export function CategoriasDelCliente({ clienteId, categorias }: {
+export function CategoriasDelCliente({ clienteId, categorias, delDespacho }: {
   clienteId: string;
+  delDespacho: { id: string; nombre: string }[];
   categorias: { id: string; nombre: string; deducibleDefault: boolean }[];
 }) {
   const router = useRouter();
@@ -96,6 +121,13 @@ export function CategoriasDelCliente({ clienteId, categorias }: {
               <Insignia tono={c.deducibleDefault ? "exito" : "neutro"} icono={false}>
                 {c.deducibleDefault ? "Deducible" : "No deducible"}
               </Insignia>
+              <details className="w-full">
+                <summary className="cursor-pointer text-sm font-semibold text-accent-soft-text">Editar o borrar</summary>
+                <div className="mt-2 flex flex-col gap-3">
+                  <EditarCategoriaDelCliente categoria={c} />
+                  <BorrarCategoria id={c.id} nombre={c.nombre} destinos={[...categorias, ...delDespacho]} />
+                </div>
+              </details>
             </li>
           ))}
         </ul>
@@ -117,6 +149,33 @@ export function CategoriasDelCliente({ clienteId, categorias }: {
       </form>
       <BandaResultado error={error} />
     </div>
+  );
+}
+
+function EditarCategoriaDelCliente({ categoria }: { categoria: { id: string; nombre: string; deducibleDefault: boolean } }) {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setEnviando(true);
+    const r = await editarCategoria(categoria.id, new FormData(e.currentTarget));
+    setEnviando(false);
+    if (r.error) return setError(r.error);
+    avisar("Se guardó la categoría.");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={guardar} className="flex flex-wrap items-end gap-3">
+      <CampoTexto id={`nombre-${categoria.id}`} name="nombre" required maxLength={60} defaultValue={categoria.nombre}
+        etiqueta="Nombre" claseCampo="min-w-[220px] flex-1 sm:max-w-[360px]" />
+      <Casilla name="deducible" defaultChecked={categoria.deducibleDefault} etiqueta="Deducible" />
+      <Boton type="submit" tamano="sm" cargando={enviando} textoCargando="Guardando…">Guardar cambios</Boton>
+      <BandaResultado error={error} />
+    </form>
   );
 }
 

@@ -43,7 +43,7 @@ export const venció = (acceso: AccesoEnlace) => new Date(acceso.vence_en).getTi
 // al regenerar el enlace, las sesiones anteriores dejan de valer.
 const clave = () => {
   const base = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY en .env.local");
+  if (!base) throw new Error("Falta configurar la conexión con la base de datos. Avisa a quien administra la instalación.");
   return createHash("sha256").update(`sesion-enlace:${base}`).digest();
 };
 
