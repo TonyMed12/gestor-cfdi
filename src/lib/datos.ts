@@ -800,6 +800,9 @@ export async function getResumenPeriodo(
   const porReglas = conReglasDeDeducibilidad({ cerrado: periodo.estado === "cerrado", cerradoEn: periodo.cerrado_en });
   const limiteEfectivo = await getLimiteEfectivo();
   const filas = data as unknown as FilaFacturaResumen[];
+  // CL-14: sin el script 67 la columna no existe y la consulta no devuelve nada.
+  const { data: delCliente } = await supabase.from("clientes").select("regimen_fiscal").eq("id", clienteId).maybeSingle();
+  const regimen = porReglas ? (delCliente?.regimen_fiscal as string | null | undefined) : undefined;
 
   const facturas: FacturaExportable[] = filas.map((f) => ({
     id: f.id,
@@ -823,7 +826,7 @@ export async function getResumenPeriodo(
         ? porcentajeDeducible({
             marca: f.deducible, categoria: c.categoria?.nombre, deducibleCategoria: c.categoria?.deducible_default,
             porcentajeCategoria: c.categoria?.porcentaje_deducible == null ? null : Number(c.categoria.porcentaje_deducible),
-            formaPago: f.forma_pago, usoCfdi: f.uso_cfdi, limiteEfectivo,
+            formaPago: f.forma_pago, usoCfdi: f.uso_cfdi, limiteEfectivo, regimen,
             totalEnPesos: f.moneda === "MXN" ? Number(f.total) : Number(f.total) * Number(f.tipo_cambio ?? 0),
           }).porcentaje
         : esDeducible(f.deducible, c.categoria?.deducible_default) ? 100 : 0;
@@ -931,10 +934,13 @@ export async function mapaClaveCategoria(): Promise<Map<string, string>> {
 // RFC → nombre de la categoría de la regla por emisor de este despacho.
 export async function mapaReglasEmisor(): Promise<Map<string, string>> {
   const supabase = await supabaseServidor();
-  const { data, error } = await supabase.from("regla_emisor").select("rfc, categoria(nombre)");
+  const [{ data, error }, conocidos] = await Promise.all([
+    supabase.from("regla_emisor").select("rfc, categoria(nombre)"),
+    supabase.from("emisor_conocido").select("rfc, categoria(nombre)"), // sin el script 67 no hay catálogo
+  ]);
   if (error) throw new Error(`No se pudieron leer las reglas por emisor: ${error.message}`);
   return new Map(
-    data.map((r) => [r.rfc as string, (r.categoria as unknown as { nombre: string }).nombre]),
+    [...(conocidos.data ?? []), ...data].map((r) => [r.rfc as string, (r.categoria as unknown as { nombre: string }).nombre]),
   );
 }
 

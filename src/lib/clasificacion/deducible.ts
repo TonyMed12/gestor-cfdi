@@ -2,6 +2,7 @@
 // contador. La marca de la factura (A7) gana sobre las reglas.
 import { combustibleEnEfectivo, efectivoSobreElLimite, esUsoPersonal, type Cabecera } from "./uso-cfdi.ts";
 import { CATEGORIA_NO_DEDUCIBLE } from "./tablas.ts";
+import { sinDeducciones } from "./regimen.ts";
 
 // Porcentaje inicial de las categorías que no son 100 % (los mismos del script 63).
 export const PORCENTAJE_INICIAL: Record<string, number> = {
@@ -23,9 +24,11 @@ export function porcentajeDeducible(p: Cabecera & {
   categoria?: string | null;
   deducibleCategoria?: boolean;
   porcentajeCategoria?: number | null; // el capturado en /categorias; sin él, el inicial
+  regimen?: string | null; // el capturado para el cliente (CL-14)
 }): Deducible {
   if (p.marca === true) return { porcentaje: 100, motivo: "Marcada como deducible por el contador" };
   if (p.marca === false) return { porcentaje: 0, motivo: "Marcada como no deducible por el contador" };
+  if (sinDeducciones(p.regimen)) return { porcentaje: 0, motivo: `Régimen ${p.regimen}: no admite deducciones de la actividad` };
   const categoria = p.categoria ?? undefined;
   const base = p.porcentajeCategoria ?? (categoria ? PORCENTAJE_INICIAL[categoria] : undefined) ?? 100;
   if (p.deducibleCategoria === false || base === 0) return { porcentaje: 0, motivo: "Categoría no deducible" };

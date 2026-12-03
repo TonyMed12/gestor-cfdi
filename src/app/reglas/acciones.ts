@@ -221,3 +221,37 @@ export async function confirmarReglaAprendida(rfc: string): Promise<{ error?: st
   actualizarPantallas();
   return {};
 }
+
+// CL-13: catálogo de emisores conocidos. Solo entra un RFC que alguien declara haber verificado.
+export async function guardarEmisorConocido(
+  rfc: string, nombre: string, categoriaId: string, verificado: boolean,
+): Promise<{ error?: string }> {
+  const limpio = rfc.trim().toUpperCase();
+  if (!RFC_VALIDO.test(limpio)) return { error: "El RFC no tiene un formato válido." };
+  if (!nombre.trim()) return { error: "Falta el nombre del emisor." };
+  if (!categoriaId) return { error: "Falta elegir una categoría." };
+  if (!verificado) return { error: "Antes de guardarlo, el RFC debe verificarse contra un CFDI o una constancia del emisor." };
+
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const { data: { user } } = await yo.supabase.auth.getUser();
+  const { error } = await yo.supabase.from("emisor_conocido").upsert(
+    { despacho_id: yo.despacho_id, rfc: limpio, nombre: nombre.trim(), categoria_id: categoriaId, verificado_por: user?.id, verificado_en: new Date().toISOString() },
+    { onConflict: "despacho_id,rfc" },
+  );
+  if (error) return { error: "No se pudo guardar el emisor. Si es el primero, puede faltar el script 67 en la base." };
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc: limpio, cambio: "emisor conocido guardado" });
+  actualizarPantallas();
+  return {};
+}
+
+export async function eliminarEmisorConocido(rfc: string): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const { data, error } = await yo.supabase
+    .from("emisor_conocido").delete().eq("despacho_id", yo.despacho_id).eq("rfc", rfc).select("rfc");
+  if (error || !data?.length) return { error: "No se pudo borrar el emisor." };
+  await anotarAccion(yo.supabase, "cambio_regla", { rfc, cambio: "emisor conocido borrado" });
+  actualizarPantallas();
+  return {};
+}

@@ -98,6 +98,8 @@ const PROHIBIDAS = {
   "cambiar una regla por emisor": `update public.regla_emisor set categoria_id = '${D.categoria2}' where despacho_id = '${D.despacho}'`,
   "borrar una regla por emisor": `delete from public.regla_emisor where despacho_id = '${D.despacho}'`,
   "ignorar una sugerencia de regla": `insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${D.despacho}', 'XEXX010101000', '${D.categoria}', 'ignorada')`,
+  "agregar un emisor conocido": `insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${D.despacho}', 'XEXX010101000', 'X', '${D.categoria}')`,
+  "capturar el régimen de un cliente": `update public.clientes set regimen_fiscal = '605' where id = '${D.cliente}'`,
   "crear una regla propia": `insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${D.despacho}', 'palabra', '{otra}', '${D.categoria}')`,
   "cambiar una regla propia": `update public.regla_clasificacion set activa = false where despacho_id = '${D.despacho}'`,
   "borrar una regla propia": `delete from public.regla_clasificacion where despacho_id = '${D.despacho}'`,
@@ -183,6 +185,7 @@ const ACCIONES = {
     guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor",
     probarReglaPropia: "decisor", guardarReglaPropia: "decisor", cambiarReglaPropia: "decisor", // B-18
     decidirSugerencia: "decisor", confirmarReglaAprendida: "decisor", // B-19
+    guardarEmisorConocido: "decisor", eliminarEmisorConocido: "decisor", // B-20
   },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
@@ -197,6 +200,7 @@ const ACCIONES = {
   "src/app/configuracion/acciones.ts": { // I3 y F3
     guardarConfianza: "administrador", // T5
     guardarAprobacionAutomatica: "administrador", // O-17
+    guardarRegimenCliente: "administrador", // B-20
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5

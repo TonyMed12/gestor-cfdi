@@ -91,7 +91,7 @@ async function preparar() {
   // Se pueden repetir: la bandeja y las alertas quedan como en el último.
   for (const f of ["51-bandeja-y-alertas-en-la-base", "55-prioridad-de-la-bandeja", "58-naturaleza-del-comprobante", "59-prioridad-por-alertas",
     "60-prefijos-de-clave", "61-palabras-de-la-descripcion",
-    "62-clasificacion-dudosa", "64-uso-del-cfdi"]) {
+    "62-clasificacion-dudosa", "64-uso-del-cfdi", "67-emisores-conocidos-y-regimen"]) {
     await db.exec(readFileSync(join(dir, `${f}.sql`), "utf8"));
   }
   FACTURAS = generar();

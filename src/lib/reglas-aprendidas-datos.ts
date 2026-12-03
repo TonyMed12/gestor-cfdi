@@ -14,7 +14,7 @@ const REGISTROS = 1000; // las decisiones más recientes
 
 export async function getHistorialDeReglas(): Promise<HistorialDeReglas> {
   const supabase = await supabaseServidor();
-  const [reglas, descartadas, decisiones, categorias] = await Promise.all([
+  const [reglas, descartadas, decisiones, categorias, conocidos] = await Promise.all([
     supabase.from("regla_emisor").select("rfc, origen, correcciones, categoria(nombre)").order("rfc"),
     supabase.from("regla_emisor_descartada").select("rfc, motivo, categoria(nombre)").order("fecha", { ascending: false }),
     supabase
@@ -26,6 +26,7 @@ export async function getHistorialDeReglas(): Promise<HistorialDeReglas> {
       .order("ocurrido_en", { ascending: false })
       .limit(REGISTROS),
     supabase.from("categoria").select("id, nombre").is("cliente_id", null),
+    supabase.from("emisor_conocido").select("rfc"),
   ]);
   if (reglas.error || descartadas.error || decisiones.error || categorias.error) {
     return { disponible: false, sugerencias: [], aprendidas: [], desactivadas: [] };
@@ -52,7 +53,7 @@ export async function getHistorialDeReglas(): Promise<HistorialDeReglas> {
   const idPorNombre = new Map(categorias.data.map((c) => [c.nombre as string, c.id as string]));
   const sugerencias = sugerirPorHistorial(
     aprobaciones,
-    new Set(reglas.data.map((r) => r.rfc as string)),
+    new Set([...reglas.data, ...(conocidos.data ?? [])].map((r) => r.rfc as string)),
     new Set(descartadas.data.map((d) => `${d.rfc}|${nombreDe(d.categoria)}`)),
   ).flatMap((s) => {
     const categoriaId = idPorNombre.get(s.categoria); // una categoría propia de un cliente no sirve para una regla

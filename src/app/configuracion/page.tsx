@@ -14,6 +14,8 @@ import { FormAprobacionAuto } from "./FormAprobacionAuto";
 import { FormConfianza } from "./FormConfianza";
 import { FormLimiteEfectivo } from "./FormLimiteEfectivo";
 import { FormLista69b } from "./FormLista69b";
+import { FormRegimenes } from "./FormRegimenes";
+import { getRegimenesDeClientes } from "@/lib/regimenes-datos";
 
 export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 
@@ -21,8 +23,8 @@ export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 export default async function ConfiguracionPage() {
   const perfil = await getPerfil();
   if (perfil?.rol !== "administrador") redirect("/dashboard");
-  const [limite, lista, politica, automatica] = await Promise.all([
-    getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getAprobacionAutomatica(),
+  const [limite, lista, politica, automatica, regimenes] = await Promise.all([
+    getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getAprobacionAutomatica(), getRegimenesDeClientes(),
   ]);
 
   return (
@@ -82,6 +84,17 @@ export default async function ConfiguracionPage() {
           </Aviso>
         )}
         <BotonEnlace href="/bandeja/automaticas" variante="secundario">Ver las aprobadas automáticamente</BotonEnlace>
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="Régimen fiscal de los clientes"
+        descripcion="Cambia la deducibilidad del resumen solo cuando se captura. Por validar con el contador."
+      >
+        {regimenes ? (
+          <FormRegimenes clientes={regimenes} />
+        ) : (
+          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">Esta opción necesita el script 67.</Aviso>
+        )}
       </Tarjeta>
 
       <Tarjeta

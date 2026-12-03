@@ -141,6 +141,10 @@ export function describirDetalle(
     return `${cliente ?? "Cliente"}: ${Array.isArray(detalle.cambios) ? `cambió ${detalle.cambios.join(", ")}` : "datos actualizados"}`;
   }
   // I3 y F3: cambios en /configuracion.
+  if (accion === "configuro" && detalle.tipo === "regimen_cliente") {
+    const cliente = typeof detalle.cliente_id === "string" ? clientes.get(detalle.cliente_id) : undefined;
+    return `Régimen fiscal ${detalle.regimen ? `${detalle.regimen}` : "sin capturar"}${cliente ? ` (${cliente})` : ""}`;
+  }
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {
     const pesos = (v: unknown) => (typeof v === "number" ? `$${v.toLocaleString("es-MX", { minimumFractionDigits: 2 })}` : null);
     const anterior = pesos(detalle.anterior);

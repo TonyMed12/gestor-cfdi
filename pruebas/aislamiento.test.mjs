@@ -71,6 +71,7 @@ async function preparar() {
       insert into public.clave_categoria (despacho_id, clave, categoria_id) values ('${d.despacho}', '${d.clave}', '${d.categoria}');
       insert into public.regla_clasificacion (despacho_id, tipo, palabras, categoria_id) values ('${d.despacho}', 'palabra', '{prueba}', '${d.categoria}'); -- B-18
       insert into public.regla_emisor_descartada (despacho_id, rfc, categoria_id, motivo) values ('${d.despacho}', 'XAXX010101000', '${d.categoria}', 'ignorada'); -- B-19
+      insert into public.emisor_conocido (despacho_id, rfc, nombre, categoria_id) values ('${d.despacho}', 'XAXX010101000', 'Emisor', '${d.categoria}'); -- B-20
       insert into public.sugerencia (id, factura_id, modelo, version_modelo, confianza, categoria_sugerida, explicacion)
         values ('${d.sugerencia}', '${d.factura}', 'm', '1', 90, 'Categoría', 'Porque sí');
       insert into public.bitacora (factura_id, usuario_id, accion, detalle) values ('${d.factura}', '${d.admin}', 'aprobo', '{}');
@@ -118,6 +119,7 @@ const TABLAS = {
   "public.regla_emisor": { de_b: `despacho_id = '${B.despacho}'`, columna: "rfc" },
   "public.regla_clasificacion": { de_b: `despacho_id = '${B.despacho}'`, columna: "tipo" }, // B-18
   "public.regla_emisor_descartada": { de_b: `despacho_id = '${B.despacho}'`, columna: "motivo" }, // B-19
+  "public.emisor_conocido": { de_b: `despacho_id = '${B.despacho}'`, columna: "nombre" }, // B-20
   "public.clave_categoria": { de_b: `despacho_id = '${B.despacho}'`, columna: "categoria_id" },
   "public.sugerencia": { de_b: `factura_id = '${B.factura}'`, columna: "explicacion" },
   "public.bitacora": { de_b: `usuario_id in ('${B.admin}', '${B.contador}', '${B.auxiliar}') or factura_id = '${B.factura}'`, columna: "detalle" },

@@ -7,6 +7,7 @@ import { registrarAccion } from "@/lib/bitacora";
 import { decodificar69b, leerLista69b, URL_LISTA_69B } from "@/lib/lista-69b";
 import { politicaDelDespacho } from "@/lib/politica-confianza";
 import { supabaseServidor } from "@/lib/supabase-servidor";
+import { REGIMENES } from "@/lib/clasificacion/regimen";
 
 type Resultado = { ok: boolean; texto: string };
 
@@ -170,4 +171,18 @@ export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resu
   }
   revalidatePath("/configuracion");
   return { ok: true, texto: activa ? "La aprobación automática quedó encendida." : "La aprobación automática quedó apagada." };
+}
+
+// CL-14: régimen fiscal de un cliente; vacío lo quita.
+export async function guardarRegimenCliente(clienteId: string, regimen: string): Promise<Resultado> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
+  if (regimen && !Object.hasOwn(REGIMENES, regimen)) return { ok: false, texto: "Régimen no válido." };
+  const { data, error } = await sesion.supabase
+    .from("clientes").update({ regimen_fiscal: regimen || null }).eq("id", clienteId).select("razon_social");
+  if (error || !data?.length) return { ok: false, texto: "No se pudo guardar el régimen. Puede faltar el script 67 en la base." };
+  await anotar(sesion.supabase, { tipo: "regimen_cliente", cliente_id: clienteId, regimen: regimen || null });
+  revalidatePath("/configuracion");
+  revalidatePath("/resumen");
+  return { ok: true, texto: `Régimen guardado para ${data[0].razon_social as string}.` };
 }
