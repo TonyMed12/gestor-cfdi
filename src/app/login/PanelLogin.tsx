@@ -19,7 +19,7 @@ export function PanelLogin() {
       <header className="flex items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 text-display leading-tight font-bold">Iniciar sesión</h1>
-          <p className="m-0 text-body text-text-muted">Entra con el correo y la contraseña que te dio tu despacho.</p>
+          <p className="m-0 text-body text-text-muted">Acceso con el correo y la contraseña que asigna el despacho.</p>
         </div>
         <div className="-mb-1 shrink-0">
           <MascotaFactura tapandoOjos={verContrasena} />

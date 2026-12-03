@@ -173,7 +173,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-subtitle font-semibold">Subir facturas</h2>
           <p className="m-0 text-sm text-text-muted">
-            Súbelas tú mismo desde tu equipo. Cada archivo se revisa, se guarda y se lee en el momento.
+            Carga desde el equipo. Cada archivo se revisa, se guarda y se lee en el momento.
           </p>
         </div>
         <IndicadorPasos pasos={PASOS} actual={etapa} terminado={etapa === 2 && !procesando} etiqueta="Pasos para subir facturas" />
@@ -236,7 +236,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                 Paso 2 de 3: revisa la lista
               </h3>
               <p className="m-0 text-sm text-text-muted">
-                Vas a subir {cuantos(elegidos.length)} a este cliente. Quita los que no correspondan antes de subir.
+                Se {elegidos.length === 1 ? "va" : "van"} a subir {cuantos(elegidos.length)} a este cliente. Antes de continuar se pueden quitar los que no correspondan.
               </p>
             </div>
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
@@ -312,7 +312,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                       : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
                 }
               >
-                {mal > 0 && <span>Revisa el motivo junto a cada archivo marcado con error y vuelve a intentarlo.</span>}
+                {mal > 0 && <span>El motivo aparece junto a cada archivo que no se pudo recibir; después se puede intentar de nuevo.</span>}
               </Aviso>
             )}
             {/* Siempre montada: los lectores de pantalla anuncian mejor una región que ya existía. */}
