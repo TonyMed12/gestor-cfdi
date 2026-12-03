@@ -468,7 +468,7 @@ export default async function DetalleArchivoPage({
               >
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-10 gap-y-6">
                   <Grupo titulo="Datos generales">
-                    <Dato etiqueta="Tipo de comprobante" valor={describir(TIPO_COMPROBANTE, d.tipo)} />
+                    <Dato etiqueta="Tipo de comprobante" valor={`${describir(TIPO_COMPROBANTE, d.tipo)}${relacion === "recibida" ? " (del emisor)" : ""}`} />
                     <Dato etiqueta="Serie" valor={d.serie ?? "—"} />
                     <Dato etiqueta="Folio" valor={d.folio ?? "—"} />
                     <Dato etiqueta="Fecha de emisión" valor={fechaCfdi(d.fecha)} />

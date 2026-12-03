@@ -40,7 +40,7 @@ import { AvisoPagos, TipoCambioFactura } from "./ExtrasFactura";
 const etiquetaOrigen: Record<OrigenClasificacion, string> = {
   regla: "Clave asignada a mano",
   emisor: "Regla por emisor",
-  base: "Regla base (palabra clave)",
+  base: "Regla base",
   division: "Sugerida por la clave del SAT",
   ia: "Sugerencia automática",
 };
@@ -502,7 +502,8 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
                   return (
                     <Fila key={c.id ?? `${grupo}-${i}`} interactiva={false} seleccionada={Boolean(cambio)}>
                       <Td className="align-top">
-                        <span className="block break-words">{c.descripcion}</span>
+                        {/* Una descripción muy larga va en letra chica para no estirar la fila. */}
+                        <span className={`block break-words ${c.descripcion.length > 120 ? "text-small" : ""}`}>{c.descripcion}</span>
                         <span className="block text-small text-text-muted">
                           Clave <span className="font-mono">{c.claveProdServ}</span> · Cantidad {c.cantidad}
                         </span>

@@ -53,7 +53,7 @@ const TIPOS = [
 const ORIGEN: Record<OrigenClasificacion, string> = {
   ia: "Sugerencia automática",
   emisor: "Regla por emisor",
-  base: "Regla base (palabra clave)",
+  base: "Regla base",
   regla: "Clave asignada a mano",
   division: "Sugerida por la clave del SAT",
 };
@@ -376,10 +376,12 @@ export default async function BandejaPage({
                         ) : (
                           <Insignia tono="aviso">Sin categoría</Insignia>
                         )}
-                        <span className="text-small text-text-muted">
-                          {f.origenClasificacion ? ORIGEN[f.origenClasificacion] : "Sin origen"}
-                          {f.origenClasificacion === "ia" && f.sugerencia ? ` · confianza ${f.sugerencia.confianza} %` : ""}
-                        </span>
+                        {f.origenClasificacion && (
+                          <span className="text-small text-text-muted">
+                            {ORIGEN[f.origenClasificacion]}
+                            {f.origenClasificacion === "ia" && f.sugerencia ? ` · confianza ${f.sugerencia.confianza} %` : ""}
+                          </span>
+                        )}
                       </div>
                     </Td>
                     <Td alinear="derecha" className="align-top">
