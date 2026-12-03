@@ -36,7 +36,7 @@ export default async function CategoriasPage() {
         </Tarjeta>
       ) : (
         <Aviso tono="info" titulo="Solo consulta">
-          El administrador o el contador pueden agregar y editar categorías. Este rol solo las consulta.
+          El administrador o el contador pueden agregar y editar categorías. Los demás roles solo las consultan.
         </Aviso>
       )}
 
@@ -53,7 +53,7 @@ export default async function CategoriasPage() {
             descripcion={
               puedeEditar
                 ? "La primera se agrega con el formulario superior. En un despacho nuevo, la lista inicial la carga quien administra la instalación."
-                : "El administrador o el contador deben agregar las categorías del despacho."
+                : "El administrador o el contador pueden agregar las categorías del despacho."
             }
           />
         ) : (
@@ -106,7 +106,7 @@ export default async function CategoriasPage() {
 
       {categorias.length > 0 && (
         <SiguientePaso
-          texto="Asignar estas categorías a las claves del SAT de las facturas"
+          texto="Asignación de estas categorías a las claves del SAT de las facturas"
           detalle="Así las facturas nuevas se clasifican solas."
           href="/claves"
           etiqueta="Ir a Claves del SAT"

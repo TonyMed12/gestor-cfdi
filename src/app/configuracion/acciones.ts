@@ -36,7 +36,7 @@ async function anotar(supabase: Awaited<ReturnType<typeof supabaseServidor>>, de
 // I3: límite de pagos en efectivo que dispara la alerta en la bandeja y en la revisión.
 export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
   const leido = leerLimiteEfectivo(String(datos.get("limite") ?? ""));
   if ("error" in leido) return { ok: false, texto: leido.error };
 
@@ -60,7 +60,7 @@ export async function guardarLimiteEfectivo(datos: FormData): Promise<Resultado>
 // T5: interruptor de confirmación automática y umbral de confianza.
 export async function guardarConfianza(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
   const auto = datos.get("auto") === "on";
   const texto = String(datos.get("umbral") ?? "").trim();
   const umbral = Number(texto);
@@ -94,7 +94,7 @@ async function guardarLista(
   if ("error" in lista) return { ok: false, texto: lista.error };
   const fecha = lista.fecha ?? (/^\d{4}-\d{2}-\d{2}$/.test(fechaManual) ? fechaManual : null);
   if (!fecha) {
-    return { ok: false, texto: "El archivo no indica la fecha de la lista. Debe capturarse y volver a subirse." };
+    return { ok: false, texto: "El archivo no dice de qué fecha es la lista. Es necesario indicar la fecha de la lista y subirlo de nuevo." };
   }
   const { data, error } = await sesion.supabase.rpc("reemplazar_lista_69b", { p_fecha: fecha, p_filas: lista.filas });
   if (error) {
@@ -121,9 +121,9 @@ async function guardarLista(
 // F3: el administrador sube el CSV oficial de la lista 69-B.
 export async function importarLista69b(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
   const archivo = datos.get("archivo");
-  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, texto: "Debe elegirse el archivo CSV de la lista 69-B." };
+  if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, texto: "Falta elegir el archivo CSV de la lista 69-B." };
   if (archivo.size > MAX_BYTES_LISTA) return { ok: false, texto: "El archivo pasa de 30 MB: no parece la lista 69-B." };
   return guardarLista(sesion, new Uint8Array(await archivo.arrayBuffer()), String(datos.get("fecha") ?? ""), "archivo");
 }
@@ -132,7 +132,7 @@ export async function importarLista69b(datos: FormData): Promise<Resultado> {
 // La dirección no la escribe el usuario: sale del código o de la configuración del servidor.
 export async function descargarLista69b(): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
   const url = process.env.SAT_URL_LISTA_69B || URL_LISTA_69B;
   let bytes: Uint8Array;
   try {
@@ -150,7 +150,7 @@ export async function descargarLista69b(): Promise<Resultado> {
 // O-17: interruptor y tope de la aprobación automática.
 export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resultado> {
   const sesion = await administradorActual();
-  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para esta acción." };
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No hay permiso para hacer esto." };
   const leido = leerTope(String(datos.get("tope") ?? ""));
   if ("error" in leido) return { ok: false, texto: leido.error };
   const activa = datos.get("activa") === "on";

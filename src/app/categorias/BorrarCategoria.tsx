@@ -32,7 +32,7 @@ export function BorrarCategoria({ id, nombre, destinos }: { id: string; nombre: 
   const enUso = uso ? uso.pendientes + uso.claves + uso.reglas > 0 : false;
 
   async function borrar() {
-    if (enUso && !destino) return setError("Debe elegirse a qué categoría pasa lo que la utiliza.");
+    if (enUso && !destino) return setError("Falta elegir a qué categoría pasa lo que la usa.");
     setEnviando(true);
     const r = await eliminarCategoria(id, destino || undefined);
     setEnviando(false);

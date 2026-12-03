@@ -48,6 +48,12 @@ export interface Concepto {
   categoriaGuardada?: string | null; // categoría fijada al aprobar (null = aún no aprobada)
   categoria?: string; // se calcula al leer, según la prioridad de datos.ts
   origen?: OrigenClasificacion;
+  // Motor de clasificación (CL-01): solo en facturas sin aprobar.
+  confianza?: number; // 0 a 100
+  motivo?: string;
+  dudoso?: boolean;
+  alternativas?: { categoria: string; motivo: string }[];
+  alertas?: string[];
 }
 
 export interface Sugerencia {

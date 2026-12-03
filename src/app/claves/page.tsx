@@ -46,7 +46,7 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
             etiqueta="Sugeridas sin confirmar"
             valor={porConfirmar}
             tono={porConfirmar > 0 ? "aviso" : "exito"}
-            nota={`${donde}. ${porConfirmar > 0 ? "Pueden confirmarse o cambiarse." : "Nada pendiente."}`}
+            nota={`${donde}. ${porConfirmar > 0 ? "Pendientes de confirmar o cambiar." : "Nada pendiente."}`}
           />
           {conAviso > 0 && (
             <TarjetaCifra etiqueta="Con aviso" valor={conAviso} tono="aviso" nota={`${donde}. El aviso aparece junto a la categoría.`} />
@@ -67,7 +67,7 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
 
       {!puedeEditar && (
         <Aviso tono="info" titulo="Solo consulta">
-          El administrador o el contador pueden asignar categorías a las claves. Este rol solo las consulta.
+          El administrador o el contador pueden asignar categorías a las claves. Los demás roles solo las consultan.
         </Aviso>
       )}
 
@@ -82,8 +82,8 @@ export default async function ClavesPage({ searchParams }: { searchParams: Promi
 
       {pagina.total > 0 && (
         <SiguientePaso
-          texto="Revisar las facturas ya clasificadas"
-          detalle="En la bandeja de revisión cada factura se aprueba, se corrige o se rechaza."
+          texto="Revisión de las facturas ya clasificadas"
+          detalle="En la bandeja de revisión se aprueba, corrige o rechaza cada factura."
           href="/bandeja"
           etiqueta="Ir a la bandeja de revisión"
         />

@@ -14,7 +14,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   const nombre = String(datos.get("nombre") ?? "").trim();
   const deducible = datos.get("deducible") === "on";
 
-  if (!nombre) return { error: "El nombre es obligatorio." };
+  if (!nombre) return { error: "Falta el nombre." };
   if (nombre.length > 60) return { error: "El nombre no puede pasar de 60 caracteres." };
 
   const supabase = await supabaseServidor();
@@ -42,7 +42,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   if (repetidas && repetidas.length > 0) {
     return {
       error: repetidas[0].cliente_id
-        ? "Un cliente ya tiene una categoría propia con ese nombre. Debe usarse otro nombre."
+        ? "Un cliente ya tiene una categoría propia con ese nombre. Se necesita otro nombre."
         : "Ya existe una categoría con ese nombre.",
     };
   }
@@ -85,7 +85,7 @@ const MENSAJES_BORRADO: Record<string, string> = {
   CA001: "Solo el administrador o el contador pueden cambiar categorías.",
   CA002: "No se encontró la categoría.",
   CA003: "No se puede borrar: la usan facturas aprobadas o de meses cerrados, y esas no se cambian.",
-  CA004: "La categoría está en uso: debe elegirse a cuál pasa lo que la utiliza.",
+  CA004: "La categoría está en uso: falta elegir a cuál pasa lo que la usa.",
   CA005: "Esa categoría no sirve como destino.",
 };
 const mensajeBorrado = (codigo?: string) =>

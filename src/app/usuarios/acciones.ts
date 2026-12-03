@@ -38,14 +38,14 @@ export async function crearUsuario(datos: FormData): Promise<{ error?: string }>
   const exigirDosPasos = datos.get("dos_pasos") === "on"; // G2
 
   if (!nombre || !/^\S+@\S+\.\S+$/.test(correo)) {
-    return { error: "Se requieren un nombre y un correo válido." };
+    return { error: "Se necesitan un nombre y un correo válido." };
   }
-  if (!ROLES.includes(rol)) return { error: "Debe elegirse un rol." };
+  if (!ROLES.includes(rol)) return { error: "Falta elegir un rol." };
   if (contrasena.length < 8) {
     return { error: "La contraseña temporal debe tener al menos 8 caracteres." };
   }
   if (rol === "cliente" && !UUID.test(clienteId)) {
-    return { error: "Debe elegirse a qué cliente pertenece esta cuenta del portal." };
+    return { error: "Falta elegir a qué cliente pertenece esta cuenta del portal." };
   }
 
   const sesion = await administradorActual();
@@ -99,7 +99,7 @@ export async function cambiarEstadoUsuario(
   const sesion = await administradorActual();
   if ("error" in sesion) return { error: sesion.error };
   if (id === sesion.user.id) {
-    return { error: "No es posible desactivar la cuenta propia." };
+    return { error: "La cuenta propia no se puede desactivar." };
   }
 
   // RLS limita el cambio a usuarios del mismo despacho: si no es de este despacho, no actualiza nada.

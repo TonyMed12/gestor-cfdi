@@ -39,7 +39,7 @@ export default async function ReglasPage() {
         </Tarjeta>
       ) : (
         <Aviso tono="info" titulo="Solo consulta">
-          El administrador o el contador pueden agregar y borrar reglas. Este rol solo las consulta.
+          El administrador o el contador pueden agregar y borrar reglas. Los demás roles solo las consultan.
         </Aviso>
       )}
 

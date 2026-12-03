@@ -212,7 +212,7 @@ export function CerrarPeriodo({
               </p>
             </Aviso>
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-semibold">El resumen cerrado puede seguir exportándose:</span>
+              <span className="text-sm font-semibold">El resumen cerrado se puede seguir exportando:</span>
               {botonesExportar}
             </div>
           </>
@@ -285,7 +285,7 @@ export function CerrarPeriodo({
               </div>
             ),
             puedeSeguir: satHecho || conExcepcion,
-            motivoBloqueo: servicioCaido ? "Se requiere el motivo para continuar con la consulta pendiente." : "Se requiere la consulta al SAT para continuar.",
+            motivoBloqueo: servicioCaido ? "Falta el motivo para continuar con la consulta pendiente." : "Falta consultar al SAT para continuar.",
           },
           {
             id: "pendientes",
@@ -353,7 +353,7 @@ export function CerrarPeriodo({
           {
             id: "exportar",
             titulo: "Exportar",
-            encabezado: "Copia del resumen antes del cierre",
+            encabezado: "Copia del resumen",
             descripcion:
               "Copia opcional del resumen antes del cierre; también podrá exportarse después. Cada exportación queda en la bitácora.",
             contenido: botonesExportar,
@@ -407,8 +407,8 @@ export function CerrarPeriodo({
                     titulo="Copia del resumen"
                     detalle={
                       descargados.length > 0
-                        ? `Descargaste: ${descargados.map((f) => (f === "xlsx" ? "Excel" : f.toUpperCase())).join(", ")}.`
-                        : "No se descargó ninguna copia en esta visita. Es opcional: podrá exportarse después."
+                        ? `Descargado: ${descargados.map((f) => (f === "xlsx" ? "Excel" : f.toUpperCase())).join(", ")}.`
+                        : "No se descargó ninguna copia en esta visita. Es opcional: podrás exportarlo después."
                     }
                   />
                 </ul>

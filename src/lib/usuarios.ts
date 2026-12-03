@@ -23,13 +23,13 @@ export function motivoNoCambiarRol(c: {
   clienteId: string; // solo cuenta si el rol nuevo es "cliente"
   otrosAdministradoresActivos: number; // sin contar a la persona que se cambia
 }): string | null {
-  if (!(ROLES_USUARIO as readonly string[]).includes(c.rolNuevo)) return "Debe elegirse un rol.";
+  if (!(ROLES_USUARIO as readonly string[]).includes(c.rolNuevo)) return "Falta elegir un rol.";
   if (c.rolNuevo === c.rolActual) return "La persona ya tiene ese rol.";
-  if (c.esYo) return "No es posible cambiar el rol propio. Debe solicitarse a otro administrador.";
+  if (c.esYo) return "El rol propio no se puede cambiar; lo hace otro administrador.";
   if (c.rolActual === "administrador" && c.activo && c.otrosAdministradoresActivos === 0) {
     return "El despacho se quedaría sin administrador.";
   }
-  if (c.rolNuevo === "cliente" && !c.clienteId) return "Debe elegirse a qué cliente pertenece esta cuenta del portal.";
+  if (c.rolNuevo === "cliente" && !c.clienteId) return "Falta elegir a qué cliente pertenece esta cuenta del portal.";
   return null;
 }
 

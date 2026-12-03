@@ -80,7 +80,7 @@ export function TablaClaves({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-sm font-semibold">
               {seleccion.size === 0
-                ? "Selección de varias claves para asignarles la misma categoría"
+                ? "Al marcar varias claves se les asigna la misma categoría"
                 : seleccion.size === 1
                   ? "1 clave seleccionada"
                   : `${seleccion.size} claves seleccionadas`}

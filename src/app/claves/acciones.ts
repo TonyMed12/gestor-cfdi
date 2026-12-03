@@ -65,12 +65,12 @@ export async function guardarClavesCategoria(
   categoriaId: string,
 ): Promise<{ error?: string; asignadas?: number }> {
   const unicas = [...new Set(claves)];
-  if (unicas.length === 0) return { error: "Debe seleccionarse al menos una clave." };
+  if (unicas.length === 0) return { error: "Falta seleccionar al menos una clave." };
   if (unicas.length > MAXIMO_CLAVES_EN_LOTE) {
-    return { error: `Pueden seleccionarse como máximo ${MAXIMO_CLAVES_EN_LOTE} claves a la vez.` };
+    return { error: `Se pueden seleccionar como máximo ${MAXIMO_CLAVES_EN_LOTE} claves a la vez.` };
   }
   if (!unicas.every((c) => /^\d{8}$/.test(c))) return { error: "Hay una clave del SAT no válida." };
-  if (!categoriaId) return { error: "Debe elegirse la categoría que se va a asignar." };
+  if (!categoriaId) return { error: "Falta elegir la categoría por asignar." };
 
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();

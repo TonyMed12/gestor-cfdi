@@ -226,7 +226,7 @@ export function MenuUsuario({
         alConfirmar={() => void hacer(() => cambiarEstadoUsuario(id, false), `Se desactivó a ${nombre}: ya no puede iniciar sesión.`)}
         alCancelar={cerrar}
       >
-        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y la cuenta puede reactivarse en cualquier momento.</p>
+        <p className="m-0">Ya no podrá iniciar sesión. Lo que hizo se conserva y la cuenta se puede reactivar en cualquier momento.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion
@@ -248,13 +248,13 @@ export function MenuUsuario({
       <DialogoConfirmacion
         abierto={dialogo === "exigirme"}
         titulo="¿Exigir la verificación en dos pasos a la cuenta propia?"
-        textoConfirmar="Sí, exigirla"
+        textoConfirmar="Sí, exigírmela"
         cargando={enviando}
         error={dialogo === "exigirme" ? error || undefined : undefined}
-        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Se exigirán los dos pasos.")}
+        alConfirmar={() => void hacer(() => exigirDosPasos(id, true), "Los dos pasos serán obligatorios para esta cuenta.")}
         alCancelar={cerrar}
       >
-        <p className="m-0">En la siguiente pantalla se solicitará activarla con una app de códigos en el teléfono.</p>
+        <p className="m-0">En la siguiente pantalla se pedirá activarla con una app de códigos en el teléfono.</p>
       </DialogoConfirmacion>
 
       <DialogoConfirmacion

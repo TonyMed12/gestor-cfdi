@@ -307,3 +307,17 @@ test("E8: la función solo la usa el servidor, y no acepta archivos de otro clie
   assert.equal(await codigoDe(() => como(D.admin, () => llamar(D.cliente))), "42501");
   assert.notEqual(await codigoDe(() => servidor(() => llamar(D.otroCliente))), null);
 });
+
+// Script 57: con la misma hora en varias filas, el historial no repite estados ni cambia el orden. Se fuerzan los
+// empates en muchos archivos porque el desempate anterior era por id (aleatorio) y fallaba solo a veces.
+test("E9: dos filas a la misma hora quedan en orden de llegada y sin repetirse", { skip: omitir }, async () => {
+  await preparar();
+  for (let i = 0; i < 20; i++) {
+    const archivo = await subir("xml");
+    await db.query("delete from public.archivo_historial where archivo_id = $1", [archivo]);
+    for (const estado of ["recibido", "leyendo", "leyendo", "por_revisar"]) {
+      await db.query("insert into public.archivo_historial (archivo_id, estado, ocurrido_en) values ($1, $2, '2026-01-01T00:00:00Z')", [archivo, estado]);
+    }
+    assert.deepEqual((await historialDe(archivo)).map((h) => h.estado), ["recibido", "leyendo", "por_revisar"]);
+  }
+});

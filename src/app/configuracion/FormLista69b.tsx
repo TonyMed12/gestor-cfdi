@@ -64,7 +64,7 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
           <div className="flex flex-col gap-1">
             <h3 id="lista-opcion-2" className="m-0 text-body font-semibold">Opción 2: subir el archivo</h3>
             <p className="m-0 text-sm text-text-muted">
-              Descargar a mano el archivo &quot;Listado_Completo_69-B.csv&quot; del portal del SAT y subirlo aquí.
+              El archivo &quot;Listado_Completo_69-B.csv&quot; se descarga del portal del SAT y se sube aquí.
               {urlOficial && (
                 <>
                   {" "}Dirección oficial: <span className="font-mono text-small break-all">{urlOficial}</span>
@@ -88,7 +88,7 @@ export function FormLista69b({ urlOficial }: { urlOficial?: string }) {
             type="date"
             etiqueta="Fecha de la lista"
             opcional
-            ayuda="Solo se llena si el archivo no trae su fecha (la aplicación lo indica)."
+            ayuda="Solo hace falta si el archivo no trae su fecha; en ese caso la aplicación lo avisa."
             claseCampo="w-full sm:w-[220px]"
           />
           <Boton

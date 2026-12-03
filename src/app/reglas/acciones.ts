@@ -29,14 +29,14 @@ export async function guardarReglaEmisor(
 ): Promise<{ error?: string }> {
   const limpio = rfc.trim().toUpperCase();
   if (!RFC_VALIDO.test(limpio)) return { error: "El RFC no tiene un formato válido." };
-  if (!categoriaId) return { error: "Debe elegirse una categoría." };
+  if (!categoriaId) return { error: "Falta elegir una categoría." };
 
   const yo = await personaDecisora();
   if ("error" in yo) return { error: yo.error };
   // H3: la regla aplica a todos los clientes: su categoría debe ser del despacho, no la propia de un cliente.
   const { data: delDespacho } = await yo.supabase
     .from("categoria").select("id").eq("id", categoriaId).is("cliente_id", null).maybeSingle();
-  if (!delDespacho) return { error: "Debe elegirse una categoría del despacho (no una propia de un cliente)." };
+  if (!delDespacho) return { error: "La categoría debe ser del despacho, no propia de un cliente." };
 
   const { error } = await yo.supabase
     .from("regla_emisor")

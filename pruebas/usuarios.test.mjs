@@ -15,13 +15,13 @@ test("T3: un auxiliar puede pasar a contador", () => {
 });
 
 test("T3: no se cambia el propio rol, ni queda el despacho sin administrador", () => {
-  assert.match(motivoNoCambiarRol({ ...base, esYo: true, rolActual: "administrador" }), /el rol propio/);
+  assert.match(motivoNoCambiarRol({ ...base, esYo: true, rolActual: "administrador" }), /rol propio/);
   assert.match(motivoNoCambiarRol({ ...base, rolActual: "administrador", otrosAdministradoresActivos: 0 }), /sin administrador/);
   assert.equal(motivoNoCambiarRol({ ...base, rolActual: "administrador" }), null);
 });
 
 test("T3: rol inválido, mismo rol y portal sin cliente se rechazan", () => {
-  assert.equal(motivoNoCambiarRol({ ...base, rolNuevo: "dueño" }), "Debe elegirse un rol.");
+  assert.equal(motivoNoCambiarRol({ ...base, rolNuevo: "dueño" }), "Falta elegir un rol.");
   assert.match(motivoNoCambiarRol({ ...base, rolNuevo: "auxiliar" }), /ya tiene ese rol/);
   assert.match(motivoNoCambiarRol({ ...base, rolNuevo: "cliente" }), /a qué cliente/);
   assert.equal(motivoNoCambiarRol({ ...base, rolNuevo: "cliente", clienteId: "x" }), null);
