@@ -103,12 +103,13 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
     ilustracion: "lista",
     paraQue: "Define los grupos contables con los que se clasifican las facturas.",
     pasos: [
-      "La lista inicial es una propuesta que puede modificarse.",
-      "Pueden agregarse, editarse o borrarse categorías; al borrar una en uso se elige a cuál pasan sus facturas.",
+      "Las categorías se agrupan, y cada una trae su porcentaje deducible. La lista inicial es una propuesta que puede modificarse.",
+      "Pueden agregarse, editarse o borrarse categorías y subcategorías; al borrar una en uso se elige a cuál pasan sus facturas.",
       "Las categorías propias de un cliente solo aplican a ese cliente.",
     ],
     preguntas: [
-      { pregunta: "¿Qué es una categoría deducible?", respuesta: "Es un gasto que puede restarse de los ingresos. Cada categoría trae una marca y la revisión de una factura puede cambiarla." },
+      { pregunta: "¿Qué es una categoría deducible?", respuesta: "Es un gasto que puede restarse de los ingresos. Cada categoría trae su porcentaje deducible y la revisión de una factura puede cambiarlo." },
+      { pregunta: "¿Qué es una subcategoría?", respuesta: "Una categoría que cuelga de otra, con un solo nivel. Al crearse hereda el grupo y el porcentaje deducible de la categoría de arriba." },
     ],
   },
   "/claves": {
@@ -126,15 +127,16 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
   },
   "/reglas": {
     ilustracion: "regla",
-    paraQue: "Fija que un proveedor o cliente siempre va a la misma categoría.",
+    paraQue: "Fija las reglas con las que el sistema clasifica: por proveedor o cliente, por clave y palabra, o por palabra sola.",
     pasos: [
-      "Se registra el RFC una sola vez y se elige la categoría.",
-      "Desde ese momento sus facturas se clasifican solas.",
-      "También puede crearse al corregir una factura en la revisión.",
+      "Se registra el RFC una sola vez y se elige la categoría; desde ese momento sus facturas se clasifican solas.",
+      "Con Probar se ve qué facturas ya guardadas cambiarían de categoría antes de guardar la regla.",
+      "El sistema sugiere reglas cuando un emisor se aprobó varias veces con la misma categoría; solo se crean si se aceptan.",
     ],
     preguntas: [
       { pregunta: "¿Una regla por emisor gana sobre la clave?", respuesta: "No. La clave asignada a mano gana; después sigue la regla por emisor." },
       { pregunta: "¿Qué pasa si se borra una regla?", respuesta: "Las facturas de ese emisor vuelven a clasificarse por la clave de cada concepto." },
+      { pregunta: "¿Qué es una regla aprendida?", respuesta: "Una regla que el sistema sugirió por el historial del emisor y el contador aceptó. Si se corrige dos veces, se desactiva y se avisa." },
     ],
   },
   "/usuarios": {
@@ -189,6 +191,7 @@ export const SECCIONES: Record<string, SeccionAyuda> = {
       "Se define el límite de pagos en efectivo que genera una alerta.",
       "Se carga la lista 69-B del SAT para avisar de emisores en ella.",
       "Se activan, si se desea, la confirmación automática de lecturas y la aprobación automática de facturas de bajo riesgo.",
+      "El régimen fiscal de cada cliente puede cambiar cómo se cuentan sus gastos.",
     ],
     preguntas: [
       { pregunta: "¿Qué es la lista 69-B?", respuesta: "Es una lista pública del SAT de contribuyentes con operaciones presuntamente inexistentes. El sistema avisa en la factura, como alerta para revisar y no como acusación." },
@@ -214,9 +217,11 @@ export const GENERALES: Pregunta[] = [
   {
     pregunta: "¿Con qué criterios clasifica el sistema?",
     respuesta:
-      "Primero identifica qué es el comprobante. Después prueba cuatro criterios en orden y gana el primero que aplica: la clave asignada a mano, la regla por emisor, la regla base de la clave y el grupo de la clave. El resultado trae la categoría, el motivo y un nivel de confianza, y el contador decide.",
+      "Primero identifica qué es el comprobante. Después prueba siete criterios en orden y gana el primero que aplica: la clave asignada a mano, la regla por emisor, la clave junto con una palabra de la descripción, la regla base de la clave, el uso del CFDI, el grupo de la clave y la palabra de la descripción. El resultado trae la categoría, el motivo, un nivel de confianza y el porcentaje deducible, y el contador decide.",
     diagrama: "clasificacion",
   },
+  { pregunta: "¿Qué significa que una clasificación sea dudosa?", respuesta: "Que dos criterios de confianza media o alta proponen categorías distintas, o que la descripción contradice a la regla elegida. La factura sube en la bandeja y la revisión muestra la alternativa para que el contador decida." },
+  { pregunta: "¿Qué es el porcentaje deducible?", respuesta: "La parte de un gasto que puede restarse de los ingresos. Cada categoría trae el suyo (por ejemplo, 100 % o 8.5 % en restaurantes) y puede cambiar por la forma de pago, el uso del CFDI o el régimen fiscal del cliente. Los criterios fiscales deben validarse con un contador." },
   { pregunta: "¿Para qué sirve el sistema?", respuesta: "Recibe las facturas electrónicas (CFDI) de los clientes del despacho, las lee, las valida ante el SAT, propone su clasificación y arma el resumen del mes. La decisión final es del contador." },
   { pregunta: "¿Se aprueban solas las facturas?", respuesta: "No. Ninguna clasificación queda firme sin aprobación, salvo las facturas de bajo riesgo si el administrador activó la aprobación automática, que queda apagada por omisión." },
   { pregunta: "¿Por qué el SAT dice No encontrada?", respuesta: "El SAT no tiene registrada esa factura. Es lo esperado en facturas de prueba; una factura real timbrada debe salir Vigente o Cancelada." },

@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import {
-  IconoCarpeta, IconoCheckCirculo, IconoClave, IconoDocumento, IconoEtiqueta, IconoLapiz, IconoRegla, IconoUsuarios,
-  type PropsIcono,
+  IconoBuscar, IconoCarpeta, IconoCheckCirculo, IconoClave, IconoCodigo, IconoDocumento, IconoEtiqueta, IconoLapiz, IconoRegla,
+  IconoUsuarios, type PropsIcono,
 } from "@/components/Iconos";
 
 // Diagrama de cómo clasifica el sistema cada concepto de una factura (respuesta de la ayuda «¿Con qué criterios
@@ -36,11 +36,14 @@ const CASOS = [
   { quien: "Ingreso o factura recibida", que: "Sigue con los criterios de abajo", tono: "bg-accent-soft text-accent-soft-text" },
 ];
 
-const CRITERIOS: { icono: Icono; titulo: string; texto: string; confianza: number }[] = [
-  { icono: IconoClave, titulo: "Clave asignada a mano", texto: "El contador eligió la categoría de esa clave del SAT. Siempre gana.", confianza: 100 },
-  { icono: IconoUsuarios, titulo: "Regla por emisor", texto: "El RFC del proveedor o cliente siempre va a una misma categoría.", confianza: 95 },
-  { icono: IconoEtiqueta, titulo: "Regla base de la clave", texto: "La clave exacta del SAT ya trae una categoría propuesta.", confianza: 85 },
-  { icono: IconoCarpeta, titulo: "Grupo de la clave", texto: "Los dos primeros dígitos de la clave sugieren una categoría general.", confianza: 50 },
+const CRITERIOS: { icono: Icono; titulo: string; texto: string; confianza: string }[] = [
+  { icono: IconoClave, titulo: "Clave asignada a mano", texto: "El contador eligió la categoría de esa clave del SAT. Siempre gana.", confianza: "100 %" },
+  { icono: IconoUsuarios, titulo: "Regla por emisor", texto: "El RFC del proveedor o cliente siempre va a una misma categoría.", confianza: "95 %" },
+  { icono: IconoCodigo, titulo: "Clave y palabra de la descripción", texto: "Una clave general, aclarada por una palabra del concepto.", confianza: "90 %" },
+  { icono: IconoEtiqueta, titulo: "Regla base de la clave", texto: "La clave exacta del SAT ya trae una categoría propuesta.", confianza: "85 %" },
+  { icono: IconoDocumento, titulo: "Uso del CFDI", texto: "Lo que el cliente declaró para la factura, por ejemplo una inversión.", confianza: "65 %" },
+  { icono: IconoCarpeta, titulo: "Grupo de la clave", texto: "Los primeros dígitos de la clave (clase, familia o segmento).", confianza: "50 a 70 %" },
+  { icono: IconoBuscar, titulo: "Palabra de la descripción", texto: "Solo la descripción del concepto, cuando la clave no ayuda.", confianza: "55 a 60 %" },
 ];
 
 export function DiagramaClasificacion() {
@@ -77,7 +80,7 @@ export function DiagramaClasificacion() {
                 <span className="text-small text-text-muted">{c.texto}</span>
               </span>
               <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 font-mono text-micro font-semibold text-accent-soft-text">
-                {c.confianza} %
+                {c.confianza}
               </span>
             </li>
           ))}
@@ -93,6 +96,7 @@ export function DiagramaClasificacion() {
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm text-text-muted">
           <li>La categoría, con el motivo en una línea (por ejemplo: Clave 15101505: regla base).</li>
           <li>Un nivel de confianza: el porcentaje del criterio que decidió.</li>
+          <li>El porcentaje deducible, según la categoría, la forma de pago y el régimen del cliente.</li>
           <li>La marca de dudoso, si otro criterio de confianza media propone una categoría distinta.</li>
         </ul>
       </Caja>
