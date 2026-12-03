@@ -42,13 +42,16 @@ export interface Concepto {
   claveProdServ: string;
   descripcion: string;
   cantidad: number;
-  importe: number;
+  importe: number; // antes del descuento, como viene en el CFDI
+  descuento?: number; // supabase/73
+  unidad?: string | null;
   impuestos: Impuesto[];
   id?: string;
   categoriaGuardada?: string | null; // categoría fijada al aprobar (null = aún no aprobada)
   categoria?: string; // se calcula al leer, según la prioridad de datos.ts
   origen?: OrigenClasificacion;
   // Motor de clasificación (CL-01): solo en facturas sin aprobar.
+  capa?: number | null; // la que decidió (null: ninguna)
   confianza?: number; // 0 a 100
   motivo?: string;
   dudoso?: boolean;

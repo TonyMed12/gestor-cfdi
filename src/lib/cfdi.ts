@@ -1,3 +1,4 @@
+import { esRentaDeAutomovil } from "./clasificacion/automoviles.ts";
 import { leerNomina } from "./nomina.ts";
 import { XMLParser } from "fast-xml-parser";
 import { tipoCambioDeXml } from "./tipo-cambio.ts";
@@ -15,6 +16,7 @@ export type ConceptoLeido = {
   cantidad: string;
   unidad: string | null;
   importe: string;
+  descuento?: string;
   objeto_impuesto: string | null;
   impuestos: ImpuestoLeido[];
 };
@@ -137,6 +139,10 @@ export function leerCfdi(xml: string): CfdiLeido | { error: string } {
     if (clave.length > 8 || !DINERO.test(cantidad) || !DINERO.test(importe)) {
       return { error: `Concepto con datos inválidos: ${descripcion.slice(0, 40)}` };
     }
+    const descuentoDelConcepto = attr(nodo, "Descuento");
+    if (descuentoDelConcepto !== undefined && !DINERO.test(descuentoDelConcepto)) {
+      return { error: `Descuento con formato inválido en el concepto: ${descripcion.slice(0, 40)}` };
+    }
     sumaImportes += centavos(importe);
 
     const impuestos: ImpuestoLeido[] = [];
@@ -165,8 +171,10 @@ export function leerCfdi(xml: string): CfdiLeido | { error: string } {
       clave_prod_serv: clave,
       descripcion,
       cantidad,
-      unidad: attr(nodo, "Unidad") ?? attr(nodo, "ClaveUnidad") ?? null,
+      // En el arrendamiento de automóviles la clave de unidad DAY pesa más que el texto: el tope es por día.
+      unidad: attr(nodo, "ClaveUnidad") === "DAY" && esRentaDeAutomovil(clave) ? "DAY" : attr(nodo, "Unidad") ?? attr(nodo, "ClaveUnidad") ?? null,
       importe,
+      ...(descuentoDelConcepto && { descuento: descuentoDelConcepto }), // supabase/73
       objeto_impuesto: attr(nodo, "ObjetoImp") ?? null,
       impuestos,
     });

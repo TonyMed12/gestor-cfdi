@@ -4,6 +4,7 @@ import { mensajeDevolver } from "@/lib/aprobacion-automatica";
 import { revalidatePath } from "next/cache";
 import { reglaSugerida, type ReglaOfrecida } from "@/lib/regla-sugerida";
 import { seClasifica } from "@/lib/clasificacion/naturaleza";
+import { filasDeTraza } from "@/lib/clasificacion/traza";
 import type { Factura } from "@/lib/types";
 import { registrarAccion } from "@/lib/bitacora";
 import { getCategorias, getFacturaPorId } from "@/lib/datos";
@@ -84,13 +85,14 @@ async function aprobar(
   corregidas: Record<string, string>,
   detalle: Record<string, unknown> = {},
   motivoCierre?: string,
+  leida?: Factura, // en lote ya se leyó: no se vuelve a pedir
 ): Promise<{ error?: string; requiereMotivo?: boolean }> {
   const permiso = await permisoDecidir(facturaId);
   if ("error" in permiso) return { error: permiso.error };
   const cierre = motivoSiCerrado(permiso.periodoCerrado, motivoCierre);
   if ("error" in cierre) return cierre;
 
-  const factura = await getFacturaPorId(facturaId);
+  const factura = leida ?? (await getFacturaPorId(facturaId));
   if (!factura) return { error: "No se encontró la factura." };
   // RN-06: una lectura de PDF o foto sin confirmar no se aprueba; primero se confirma en el detalle del archivo.
   if (factura.estadoRevision === "por_confirmar") {
@@ -129,11 +131,16 @@ async function aprobar(
   const admin = supabaseAdmin();
   const conceptoPorId = new Map(factura.conceptos.filter((c) => c.id).map((c) => [c.id as string, c]));
   const historial: { concepto_id: string; categoria_anterior: string | null; categoria_nueva: string; cambiado_por: string }[] = [];
-  for (const f of fijados) {
+  // Una sola escritura por categoría.
+  const porCategoria = new Map<string, string[]>();
+  for (const f of fijados) porCategoria.set(f.categoriaId, [...(porCategoria.get(f.categoriaId) ?? []), f.conceptoId]);
+  for (const [categoriaId, ids] of porCategoria) {
     const { error } = await admin
-      .from("concepto").update({ categoria_id: f.categoriaId })
-      .eq("id", f.conceptoId).eq("factura_id", facturaId);
+      .from("concepto").update({ categoria_id: categoriaId })
+      .in("id", ids).eq("factura_id", facturaId);
     if (error) return { error: mensajeErrorCierre(error) ?? "No se pudo guardar la clasificación." };
+  }
+  for (const f of fijados) {
     // Solo cuenta como reclasificación si el contador cambió la categoría que se veía.
     const anterior = conceptoPorId.get(f.conceptoId)?.categoria ?? null;
     const nueva = nombrePorId.get(f.categoriaId) ?? "";
@@ -145,6 +152,12 @@ async function aprobar(
   const { error } = await permiso.supabase
     .from("factura").update({ estado_revision: "clasificado" }).eq("id", facturaId);
   if (error) return { error: mensajeErrorCierre(error) ?? "No se pudo aprobar la factura." };
+  // Traza de la decisión (9.1). En una factura ya aprobada no hay propuesta nueva; sin el script 71 no se guarda.
+  if (factura.estadoRevision !== "clasificado") {
+    const elegidas = new Map(fijados.map((f) => [f.conceptoId, nombrePorId.get(f.categoriaId) ?? ""]));
+    const traza = filasDeTraza(factura.conceptos, elegidas);
+    if (traza.length > 0) await admin.from("clasificacion_concepto").insert(traza);
+  }
   // La vista de clientes cuenta por estado del archivo: también debe cambiar.
   await admin.from("archivo").update({ estado: "clasificado" }).eq("id", permiso.archivoId);
 
@@ -210,7 +223,7 @@ export async function aprobarFacturasEnLote(facturaIds: string[]): Promise<Resul
       });
       continue;
     }
-    const r = await aprobar(id, {}, { en_lote: true });
+    const r = await aprobar(id, {}, { en_lote: true }, undefined, factura);
     if (r.error) resultado.noAprobadas.push({ id, descripcion, motivo: r.error });
     else resultado.aprobadas.push({ id, descripcion });
   }

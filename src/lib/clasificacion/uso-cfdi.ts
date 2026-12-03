@@ -18,6 +18,28 @@ export const CATEGORIA_POR_USO: Record<string, string> = {
   I08: INVERSION_MAQUINARIA,
 };
 
+// Las del sistema con los cambios del despacho (supabase/70): null apaga ese uso.
+export function usosVigentes(delDespacho?: Record<string, string | null>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries({ ...CATEGORIA_POR_USO, ...delDespacho }).filter((par): par is [string, string] => Boolean(par[1])),
+  );
+}
+
+// Usos que el despacho puede asignar a una categoría; las deducciones personales y S01 no clasifican un gasto.
+export const USOS_EDITABLES: Record<string, string> = {
+  G01: "Adquisición de mercancías",
+  G02: "Devoluciones, descuentos o bonificaciones",
+  G03: "Gastos en general",
+  I01: "Construcciones",
+  I02: "Mobiliario y equipo de oficina",
+  I03: "Equipo de transporte",
+  I04: "Equipo de cómputo y accesorios",
+  I05: "Dados, troqueles, moldes y herramental",
+  I06: "Comunicaciones telefónicas",
+  I07: "Comunicaciones satelitales",
+  I08: "Otra maquinaria y equipo",
+};
+
 export const esUsoPersonal = (uso?: string): boolean => /^D\d\d$/.test(uso ?? "");
 
 export type Cabecera = {

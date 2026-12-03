@@ -57,7 +57,9 @@ for (const e of esperados.filter((x) => x.factura)) {
     for (const campo of CAMPOS_FACTURA) assert.deepEqual(leido.factura[campo], e.factura[campo], `factura.${campo}`);
     assert.equal(leido.conceptos.length, e.conceptos.length, "número de conceptos");
     leido.conceptos.forEach((k, i) => {
-      assert.deepEqual(Object.keys(k).sort(), [...CAMPOS_CONCEPTO].sort());
+      // El descuento solo viene en los conceptos que lo traen.
+      assert.deepEqual(Object.keys(k).sort(), [...CAMPOS_CONCEPTO, ...(e.conceptos[i].descuento ? ["descuento"] : [])].sort());
+      assert.equal(k.descuento, e.conceptos[i].descuento, `concepto ${i + 1}: descuento`);
       for (const campo of CAMPOS_CONCEPTO) assert.deepEqual(k[campo], e.conceptos[i][campo], `concepto ${i + 1}: ${campo}`);
       for (const imp of k.impuestos) assert.deepEqual(Object.keys(imp).sort(), [...CAMPOS_IMPUESTO].sort());
     });

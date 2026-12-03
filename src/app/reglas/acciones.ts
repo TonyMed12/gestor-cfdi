@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { anotarAccion } from "@/lib/bitacora";
 import { supabaseServidor } from "@/lib/supabase-servidor";
-import { cambiosPorRegla, leerPalabras, motivoDeReglaInvalida, type ReglaPropia, type TipoDeRegla } from "@/lib/clasificacion/propias";
+import { cambiosEntre, cambiosPorRegla, leerPalabras, motivoDeReglaInvalida, type Cambio, type ReglaPropia, type TipoDeRegla } from "@/lib/clasificacion/propias";
+import { motivoDeMontoInvalido, type ReglaDeMonto } from "@/lib/clasificacion/montos";
+import { esCategoriaDeIngreso } from "@/lib/clasificacion/tablas";
+import { USOS_EDITABLES } from "@/lib/clasificacion/uso-cfdi";
 import { mapaClaveCategoria, mapaReglasEmisor } from "@/lib/datos";
 import { getLimiteEfectivo } from "@/lib/configuracion-datos";
 import { REGLAS_BASE } from "@/lib/reglas-base-claves";
@@ -110,32 +113,32 @@ export type ResultadoDePrueba = {
   muestra?: { descripcion: string; clave: string; emisor: string; antes: string; despues: string }[];
 };
 
-// «Probar»: qué conceptos ya guardados cambiarían de categoría, sin guardar nada.
-export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePrueba> {
-  const p = await prepararRegla(d);
-  if ("error" in p) return { error: p.error };
+type Supabase = Awaited<ReturnType<typeof supabaseServidor>>;
 
-  const [{ data, error }, porClave, porEmisor, guardadas, limiteEfectivo, fabrica] = await Promise.all([
-    p.supabase
+// Los conceptos de las facturas más recientes, listos para clasificarlos con y sin la regla que se prueba.
+async function conceptosDePrueba(supabase: Supabase) {
+  const [{ data, error }, porClave, porEmisor, vigentes, limiteEfectivo] = await Promise.all([
+    supabase
       .from("factura")
-      .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, concepto(clave_prod_serv, descripcion)")
+      .select("relacion, tipo_comprobante, estado_revision, rfc_emisor, nombre_emisor, rfc_receptor, uso_cfdi, forma_pago, total, moneda, tipo_cambio, concepto(*)")
       .neq("estado_revision", "excluido")
       .order("emitido_en", { ascending: false })
       .limit(FACTURAS_DE_PRUEBA),
     mapaClaveCategoria(),
     mapaReglasEmisor(),
-    getReglasGuardadas(),
-    getLimiteEfectivo(),
     getReglasPropias(),
+    getLimiteEfectivo(),
   ]);
-  if (error) return { error: "No se pudieron leer los conceptos guardados." };
+  if (error) return null;
 
   const conceptos = (data as unknown as {
     relacion: "emitida" | "recibida"; tipo_comprobante: string; estado_revision: string; rfc_emisor: string;
     nombre_emisor: string; rfc_receptor: string; uso_cfdi: string; forma_pago: string; total: string; moneda: string;
-    concepto: { clave_prod_serv: string; descripcion: string }[];
-  }[]).flatMap((f) =>
-    f.concepto.map((c) => ({
+    tipo_cambio: string | null;
+    concepto: { clave_prod_serv: string; descripcion: string; importe: string; descuento?: string | null }[];
+  }[]).flatMap((f) => {
+    const cambio = f.moneda === "MXN" ? 1 : f.tipo_cambio ? Number(f.tipo_cambio) : undefined;
+    return f.concepto.map((c) => ({
       emisor: f.nombre_emisor,
       descripcion: c.descripcion,
       clave: c.clave_prod_serv,
@@ -143,15 +146,21 @@ export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePru
       entrada: {
         clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
         usoCfdi: f.uso_cfdi, formaPago: f.forma_pago, totalEnPesos: f.moneda === "MXN" ? Number(f.total) : undefined,
-        limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: (fabrica.base ?? REGLAS_BASE)[c.clave_prod_serv],
+        importeEnPesos: cambio === undefined ? undefined : (Number(c.importe) - Number(c.descuento ?? 0)) * cambio,
+        limiteEfectivo, manual: porClave.get(c.clave_prod_serv), base: (vigentes.base ?? REGLAS_BASE)[c.clave_prod_serv],
         deEmisor: porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor),
       },
-    })),
-  );
-  const cambios = cambiosPorRegla(conceptos, guardadas.filter((r) => r.activa), p.regla, fabrica);
+    }));
+  });
+  return { conceptos, vigentes };
+}
+
+type ConceptoLeido = NonNullable<Awaited<ReturnType<typeof conceptosDePrueba>>>["conceptos"][number];
+
+function resultadoDePrueba(revisadas: number, cambios: Cambio<ConceptoLeido>[]): ResultadoDePrueba {
   const pendientes = cambios.filter((c) => !c.concepto.aprobado);
   return {
-    revisadas: conceptos.length,
+    revisadas,
     pendientes: pendientes.length,
     aprobados: cambios.length - pendientes.length,
     muestra: pendientes.slice(0, MUESTRA).map(({ concepto, antes, despues }) => ({
@@ -159,6 +168,123 @@ export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePru
       antes: antes ?? "Sin clasificar", despues: despues ?? "Sin clasificar",
     })),
   };
+}
+
+const SIN_CONCEPTOS = "No se pudieron leer los conceptos guardados.";
+
+// «Probar»: qué conceptos ya guardados cambiarían de categoría, sin guardar nada.
+export async function probarReglaPropia(d: DatosDeRegla): Promise<ResultadoDePrueba> {
+  const p = await prepararRegla(d);
+  if ("error" in p) return { error: p.error };
+
+  const [leidos, guardadas] = await Promise.all([conceptosDePrueba(p.supabase), getReglasGuardadas()]);
+  if (!leidos) return { error: SIN_CONCEPTOS };
+  const cambios = cambiosPorRegla(leidos.conceptos, guardadas.filter((r) => r.activa), p.regla, leidos.vigentes);
+  return resultadoDePrueba(leidos.conceptos.length, cambios);
+}
+
+// CL-11: reglas por monto (gasto o inversión según el umbral del despacho).
+export type DatosDeMonto = { origenId: string; condicion: string; monto: string; destinoId: string };
+
+const SIN_ID = "00000000-0000-0000-0000-000000000000";
+
+async function nombreDeCategoria(supabase: Supabase, id: string): Promise<string> {
+  const { data } = await supabase.from("categoria").select("nombre").eq("id", id || SIN_ID).is("cliente_id", null).maybeSingle();
+  return (data?.nombre as string | undefined) ?? "";
+}
+
+async function prepararMonto(d: DatosDeMonto) {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error } as const;
+  if (d.condicion !== "menor" && d.condicion !== "desde") return { error: "Falta elegir la condición." } as const;
+  const [categoria, destino] = await Promise.all([nombreDeCategoria(yo.supabase, d.origenId), nombreDeCategoria(yo.supabase, d.destinoId)]);
+  const regla: ReglaDeMonto = { categoria, destino, condicion: d.condicion, monto: Number(d.monto.replace(/[$,\s]/g, "")) };
+  const motivo = motivoDeMontoInvalido(regla);
+  return motivo ? ({ error: motivo } as const) : ({ ...yo, regla } as const);
+}
+
+export async function probarReglaDeMonto(d: DatosDeMonto): Promise<ResultadoDePrueba> {
+  const p = await prepararMonto(d);
+  if ("error" in p) return { error: p.error };
+  const leidos = await conceptosDePrueba(p.supabase);
+  if (!leidos) return { error: SIN_CONCEPTOS };
+  const { conceptos, vigentes } = leidos;
+  // La regla nueva sustituye a la que tenga la misma categoría y condición.
+  const otras = (vigentes.montos ?? []).filter((r) => r.categoria !== p.regla.categoria || r.condicion !== p.regla.condicion);
+  return resultadoDePrueba(conceptos.length, cambiosEntre(conceptos, vigentes, { ...vigentes, montos: [p.regla, ...otras] }));
+}
+
+export async function guardarReglaDeMonto(d: DatosDeMonto): Promise<{ error?: string }> {
+  const p = await prepararMonto(d);
+  if ("error" in p) return { error: p.error };
+  const { regla } = p;
+  const { error } = await p.supabase.from("regla_monto").upsert(
+    { despacho_id: p.despacho_id, categoria_origen_id: d.origenId, condicion: regla.condicion, monto: regla.monto, categoria_id: d.destinoId, activa: true },
+    { onConflict: "despacho_id,categoria_origen_id,condicion" },
+  );
+  if (error) return { error: "No se pudo guardar la regla. Si es la primera, puede faltar el script 70 en la base." };
+  await anotarAccion(p.supabase, "cambio_regla", { cambio: `regla por monto guardada (${regla.categoria} a ${regla.destino})` });
+  actualizarPantallas();
+  return {};
+}
+
+export async function cambiarReglaDeMonto(id: string, cambio: "activar" | "desactivar" | "borrar"): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const tabla = yo.supabase.from("regla_monto");
+  const { data, error } = await (cambio === "borrar" ? tabla.delete() : tabla.update({ activa: cambio === "activar" }))
+    .eq("id", id).select("id");
+  if (error || !data?.length) return { error: "No se pudo cambiar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { cambio: `regla por monto: ${cambio}` });
+  actualizarPantallas();
+  return {};
+}
+
+// Reglas por uso del CFDI. categoriaId "ninguna": ese uso deja de sugerir una categoría.
+async function prepararUso(uso: string, categoriaId: string) {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error } as const;
+  if (!(uso in USOS_EDITABLES)) return { error: "Falta elegir el uso del CFDI." } as const;
+  if (categoriaId === "ninguna") return { ...yo, id: null, categoria: null } as const;
+  const categoria = await nombreDeCategoria(yo.supabase, categoriaId);
+  if (!categoria) return { error: "Falta elegir una categoría del despacho." } as const;
+  if (esCategoriaDeIngreso(categoria)) return { error: "Una regla por uso del CFDI solo admite categorías de gasto." } as const;
+  return { ...yo, id: categoriaId, categoria } as const;
+}
+
+export async function probarReglaDeUso(uso: string, categoriaId: string): Promise<ResultadoDePrueba> {
+  const p = await prepararUso(uso, categoriaId);
+  if ("error" in p) return { error: p.error };
+  const leidos = await conceptosDePrueba(p.supabase);
+  if (!leidos) return { error: SIN_CONCEPTOS };
+  const { conceptos, vigentes } = leidos;
+  const despues = { ...vigentes, usos: { ...vigentes.usos, [uso]: p.categoria } };
+  return resultadoDePrueba(conceptos.length, cambiosEntre(conceptos, vigentes, despues));
+}
+
+export async function guardarReglaDeUso(uso: string, categoriaId: string): Promise<{ error?: string }> {
+  const p = await prepararUso(uso, categoriaId);
+  if ("error" in p) return { error: p.error };
+  const { error } = await p.supabase.from("regla_uso").upsert(
+    { despacho_id: p.despacho_id, uso, categoria_id: p.id },
+    { onConflict: "despacho_id,uso" },
+  );
+  if (error) return { error: "No se pudo guardar la regla. Si es la primera, puede faltar el script 70 en la base." };
+  await anotarAccion(p.supabase, "cambio_regla", { cambio: `uso del CFDI ${uso}: ${p.categoria ?? "sin sugerencia"}` });
+  actualizarPantallas();
+  return {};
+}
+
+// Vuelve a valer la regla que trae el sistema.
+export async function restaurarReglaDeUso(uso: string): Promise<{ error?: string }> {
+  const yo = await personaDecisora();
+  if ("error" in yo) return { error: yo.error };
+  const { data, error } = await yo.supabase
+    .from("regla_uso").delete().eq("despacho_id", yo.despacho_id).eq("uso", uso).select("uso");
+  if (error || !data?.length) return { error: "No se pudo restaurar la regla." };
+  await anotarAccion(yo.supabase, "cambio_regla", { cambio: `uso del CFDI ${uso}: regla del sistema` });
+  actualizarPantallas();
+  return {};
 }
 
 function actualizarPantallas() {

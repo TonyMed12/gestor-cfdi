@@ -13,7 +13,7 @@ import { NOMBRE_APP } from "@/lib/config";
 import { TablaAciertos } from "@/components/TablaAciertos";
 import { getAciertos } from "@/lib/aciertos-datos";
 import { getFacturasConAlerta } from "@/lib/alertas-datos";
-import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
+import { getArchivosSinCliente, getClientes, getCoberturaPendiente, getPerfil } from "@/lib/datos";
 import { contarPorCliente } from "@/lib/faltantes";
 import { getFaltantes } from "@/lib/faltantes-datos";
 import type { Cliente } from "@/lib/types";
@@ -72,6 +72,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // T17: facturas por revisar con alertas o con emisor en la lista 69-B. Si falla, el tablero se muestra sin ellas.
   const alertas = await getFacturasConAlerta().catch(() => null);
   const aciertos = await getAciertos(); // T22
+  const propuestas = await getCoberturaPendiente().catch(() => null); // 9.3
   const delCliente = (lista: { clienteId: string }[], id: string) => lista.filter((f) => f.clienteId === id).length;
   // I1: la cuenta de faltantes de cada cliente sale de los detectores (src/lib/faltantes-datos.ts).
   const faltantesPorCliente = contarPorCliente(faltantes);
@@ -425,6 +426,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <span className="text-small text-text-muted">Categorías propuestas que se aprobaron sin corregir</span>
         </summary>
         <div className="border-t border-border p-4">
+      {propuestas && propuestas.conceptos > 0 && (
+        <p className="m-0 mb-3 text-sm text-text-muted">
+          Conceptos por revisar con categoría propuesta: <strong className="text-text">{propuestas.conCategoria} de {propuestas.conceptos} ({propuestas.porcentaje} %)</strong>.
+          Confianza alta: {propuestas.porNivel.alta}; media: {propuestas.porNivel.media}; baja: {propuestas.porNivel.baja}.{" "}
+          <a href="/bandeja?confianza=baja" className="font-semibold text-accent-soft-text underline">Ver las facturas de confianza baja</a>
+        </p>
+      )}
       <TablaAciertos filas={aciertos.filter((f) => f.origen === "todas").slice(0, 12)} clientes={new Map(clientes.map((c) => [c.id, c.razonSocial]))} />
         </div>
       </details>

@@ -312,6 +312,7 @@
         "cantidad": "10",
         "unidad": "H87",
         "importe": "2000.00",
+        "descuento": "200.00",
         "objeto_impuesto": "02",
         "impuestos": [
           {
@@ -361,6 +362,7 @@
         "cantidad": "1",
         "unidad": "H87",
         "importe": "3000.00",
+        "descuento": "300.00",
         "objeto_impuesto": "02",
         "impuestos": [
           {
@@ -393,6 +395,7 @@
         "cantidad": "100",
         "unidad": "H87",
         "importe": "500.00",
+        "descuento": "50.00",
         "objeto_impuesto": "02",
         "impuestos": [
           {
@@ -1287,6 +1290,7 @@
         "cantidad": "1",
         "unidad": "E48",
         "importe": "20000.00",
+        "descuento": "5000.00",
         "objeto_impuesto": "02",
         "impuestos": [
           {
@@ -1565,6 +1569,7 @@
         "cantidad": "1",
         "unidad": "ACT",
         "importe": "12000.00",
+        "descuento": "1850.00",
         "objeto_impuesto": "01",
         "impuestos": []
       }

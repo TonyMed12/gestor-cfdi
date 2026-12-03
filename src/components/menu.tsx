@@ -56,7 +56,7 @@ export const MENU: GrupoMenu[] = [
     enlaces: [
       { href: "/categorias", etiqueta: "Categorías", icono: IconoEtiqueta },
       { href: "/claves", etiqueta: "Claves del SAT", icono: IconoClave },
-      { href: "/reglas", etiqueta: "Reglas por emisor", icono: IconoRegla },
+      { href: "/reglas", etiqueta: "Reglas de clasificación", icono: IconoRegla },
     ],
   },
   {

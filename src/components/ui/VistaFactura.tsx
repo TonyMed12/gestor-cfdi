@@ -369,6 +369,7 @@ export function datosDeFactura(f: Factura): DatosVistaFactura {
       categoria: c.categoria ?? null,
     })),
     subtotal: f.subtotal,
+    descuento: f.conceptos.reduce((s, c) => s + (c.descuento ?? 0), 0),
     impuestos: [...sumas.values()],
     total: f.total,
     estadoSat: f.estadoSat,
