@@ -1,5 +1,6 @@
 // Contrato del motor de clasificación (docs/clasificacion-por-reglas.md, sección 3).
 import type { Relacion } from "./naturaleza.ts";
+import type { Cabecera } from "./uso-cfdi.ts";
 
 export type Capa = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type OrigenMotor = "mano" | "emisor" | "concepto" | "base" | "uso_cfdi" | "prefijo" | "palabra" | "historial";
@@ -22,7 +23,7 @@ export type ResultadoClasificacion = {
 // Lo que una nota de crédito hereda de la factura que corrige (herencia.ts).
 export type Herencia = { categoria: string; uuid: string; otras: string[] };
 
-export type EntradaConcepto = {
+export type EntradaConcepto = Cabecera & {
   clave: string;
   descripcion?: string; // la del concepto (capas 3 y 7)
   relacion: Relacion;

@@ -385,10 +385,11 @@ async function facturasDePagina(
   if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
   const porId = new Map((data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
   const herencias = await getHerencias(supabase, notasPendientes([...porId.values()]), porClave, porEmisor);
+  const limite = await getLimiteEfectivo();
   return enPagina.flatMap((p) => {
     const fila = porId.get(p.id);
     if (!fila) return [];
-    const factura = conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id));
+    const factura = conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id), limite);
     factura.emisorNuevo = p.emisorNuevo;
     if (p.alta) {
       factura.prioridad = "alta";
@@ -442,7 +443,7 @@ export async function getFacturasPorRevisar(
   let consulta = supabase
     .from("factura")
     .select(
-      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, estado_sat, concepto(clave_prod_serv, descripcion)${
+      `id, cliente_id, relacion, rfc_emisor, rfc_receptor, tipo_comprobante, emitido_en, total, estado_sat, uso_cfdi, concepto(clave_prod_serv, descripcion)${
         filtros.periodo ? ", periodo!inner(mes_anio)" : ""
       }`,
     )
@@ -468,7 +469,7 @@ export async function getFacturasPorRevisar(
   const soloIds = idsConAlerta ? new Set(idsConAlerta) : null;
   const ligeras = (data as unknown as {
     id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string;
-    tipo_comprobante: string; emitido_en: string; total: string; estado_sat: string | null;
+    tipo_comprobante: string; emitido_en: string; total: string; estado_sat: string | null; uso_cfdi: string;
     concepto: { clave_prod_serv: string; descripcion: string }[];
   }[]).filter((f) => !soloIds || soloIds.has(f.id));
   const contraparteDe = (f: { relacion: string; rfc_emisor: string; rfc_receptor: string }) =>
@@ -494,7 +495,7 @@ export async function getFacturasPorRevisar(
     const deEmisor = porEmisor.get(contraparteDe(f));
     const elegidas = f.concepto.map((c) =>
       clasificarConcepto({
-        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
+        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, usoCfdi: f.uso_cfdi, tipoComprobante: f.tipo_comprobante,
         manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id),
       }),
     );
@@ -953,6 +954,7 @@ function conCategoria(
   porClave: Map<string, string>,
   porEmisor: Map<string, string>,
   heredada?: Herencia, // notas de crédito: la categoría de la factura que corrigen
+  limiteEfectivo?: number,
 ): Factura {
   // En recibidas el emisor es el proveedor; en emitidas, el cliente que recibe la factura.
   const contraparte = factura.relacion === "recibida" ? factura.emisorRfc : factura.receptorRfc;
@@ -970,6 +972,10 @@ function conCategoria(
       tipoComprobante: factura.tipoComprobante,
       manual: porClave.get(c.claveProdServ),
       deEmisor,
+      usoCfdi: factura.usoCfdi,
+      formaPago: factura.formaPago,
+      totalEnPesos: factura.moneda === "MXN" ? Number(factura.total) : undefined,
+      limiteEfectivo,
       base: REGLAS_BASE[c.claveProdServ],
       heredada,
     });
@@ -1025,7 +1031,7 @@ export async function getFacturaPorId(id: string): Promise<Factura | undefined> 
   const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
   const fila = data as unknown as FilaFacturaCompleta;
   const herencias = await getHerencias(supabase, notasPendientes([fila]), porClave, porEmisor);
-  return conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id));
+  return conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id), await getLimiteEfectivo());
 }
 
 export type Categoria = {

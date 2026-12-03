@@ -14,7 +14,7 @@ export {
 // El origen que ya muestran las pantallas. Las reglas de naturaleza (nómina, nota de crédito) cuentan como regla base.
 export function origenDeResultado(r: ResultadoClasificacion): OrigenClasificacion | undefined {
   if (!r.categoria) return undefined;
-  return r.origen === "mano" ? "regla" : r.origen === "emisor" ? "emisor" : r.origen === "prefijo" || r.origen === "palabra" ? "division" : "base";
+  return r.origen === "mano" ? "regla" : r.origen === "emisor" ? "emisor" : r.origen === "prefijo" || r.origen === "palabra" || r.origen === "uso_cfdi" ? "division" : "base";
 }
 
 // Elige la categoría de un concepto, en este orden:

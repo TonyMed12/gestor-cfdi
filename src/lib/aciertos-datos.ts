@@ -9,7 +9,7 @@ import { REGLAS_BASE } from "./reglas-base-claves";
 import { supabaseServidor } from "./supabase-servidor";
 
 type Fila = {
-  id: string; cliente_id: string; tipo_comprobante: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; emitido_en: string;
+  id: string; cliente_id: string; tipo_comprobante: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; emitido_en: string; uso_cfdi: string;
   concepto: { id: string; clave_prod_serv: string; descripcion: string }[];
 };
 
@@ -20,7 +20,7 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
     const facturas: Fila[] = [];
     for (let desde = 0; ; desde += 1000) {
       let c = supabase.from("factura")
-        .select("id, cliente_id, tipo_comprobante, relacion, rfc_emisor, rfc_receptor, emitido_en, concepto(id, clave_prod_serv, descripcion)")
+        .select("id, cliente_id, tipo_comprobante, relacion, rfc_emisor, rfc_receptor, emitido_en, uso_cfdi, concepto(id, clave_prod_serv, descripcion)")
         .eq("estado_revision", "clasificado");
       if (filtro.clienteId) c = c.eq("cliente_id", filtro.clienteId);
       const { data, error } = await c.order("id").range(desde, desde + 999);
@@ -43,7 +43,7 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
     return medirAciertos(delMes.map((f): Aprobada => {
       const deEmisor = porEmisor.get(f.relacion === "recibida" ? f.rfc_emisor : f.rfc_receptor);
       const origenes = f.concepto.map((c) => elegirCategoria({
-        clave: c.clave_prod_serv, descripcion: c.descripcion, relacion: f.relacion, tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv],
+        clave: c.clave_prod_serv, descripcion: c.descripcion, usoCfdi: f.uso_cfdi, relacion: f.relacion, tipoComprobante: f.tipo_comprobante, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv],
       }).origen);
       return {
         clienteId: f.cliente_id, mes: mesDeFecha(f.emitido_en), origen: origenDeFactura(new Set(origenes)) ?? "sin",

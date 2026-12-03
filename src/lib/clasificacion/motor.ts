@@ -1,9 +1,9 @@
 // Motor de clasificación por capas, sin dependencias de Next ni de la base (CL-01 y CL-04).
 // Decide la primera capa que aplica, de la más específica a la más general, y compara con las demás.
-// Capas que faltan por construir: 5 (uso del CFDI).
 import { naturaleza, type Lado } from "./naturaleza.ts";
 import { palabrasSolas, reglasDeConcepto } from "./palabras.ts";
 import { CATEGORIA_NO_DEDUCIBLE, categoriaDeIngresoDeClave, esCategoriaDeIngreso, prefijoDeClave } from "./tablas.ts";
+import { alertasDeCabecera, CATEGORIA_POR_USO } from "./uso-cfdi.ts";
 import type { Capa, EntradaConcepto, OrigenMotor, ResultadoClasificacion } from "./tipos.ts";
 
 const CONFIANZA_DECENTE = 65; // desde aquí, una categoría distinta vuelve dudoso el resultado
@@ -23,6 +23,9 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
     probar(h.categoria, 3, "concepto", 90, `Clave ${e.clave} y «${h.palabra}» en la descripción`, "la descripción");
   }
   probar(e.base, 4, "base", 85, `Clave ${e.clave}: regla base`, "la regla base");
+  if (e.usoCfdi) {
+    probar(CATEGORIA_POR_USO[e.usoCfdi], 5, "uso_cfdi", 65, `Uso del CFDI ${e.usoCfdi} declarado por el receptor`, "el uso del CFDI");
+  }
   if (lado === "ingreso") {
     probar(categoriaDeIngresoDeClave(e.clave), 6, "prefijo", 50, `Segmento ${e.clave.slice(0, 2)} de la clave ${e.clave}`, "el segmento");
   } else {
@@ -37,7 +40,7 @@ function candidatas(e: EntradaConcepto, lado: Lado): Candidata[] {
 }
 
 // «La clave» o «la descripción»: de dónde sale cada propuesta, para explicar una duda.
-const fuente = (c: Candidata) => (c.capa === 3 || c.capa === 7 ? "la descripción" : "la clave");
+const fuente = (c: Candidata) => (c.capa === 3 || c.capa === 7 ? "la descripción" : c.capa === 5 ? "el uso del CFDI" : "la clave");
 
 // Sección 5: dudoso si otra capa de confianza 65 o más propone otra categoría, o si la descripción contradice a la
 // regla elegida y ninguna palabra la respalda. Devuelve la propuesta que causa la duda.
@@ -82,6 +85,7 @@ export function clasificarConcepto(e: EntradaConcepto): ResultadoClasificacion {
     : [];
 
   const [primera, ...resto] = candidatas(e, n.lado);
+  if (n.lado === "gasto") alertas.push(...alertasDeCabecera(e, primera?.categoria));
   if (!primera) {
     return { ...base, alertas, capa: null, confianza: 0, motivo: `Ninguna regla aplica a la clave ${e.clave}`, deducible: deducibilidad(undefined, n.lado) };
   }
