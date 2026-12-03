@@ -408,7 +408,7 @@ export function CerrarPeriodo({
                     detalle={
                       descargados.length > 0
                         ? `Descargado: ${descargados.map((f) => (f === "xlsx" ? "Excel" : f.toUpperCase())).join(", ")}.`
-                        : "No se descargó ninguna copia en esta visita. Es opcional: podrás exportarlo después."
+                        : "No se descargó ninguna copia en esta visita. Es opcional: podrá exportarse después."
                     }
                   />
                 </ul>
