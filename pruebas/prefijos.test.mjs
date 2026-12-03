@@ -21,8 +21,9 @@ test("un prefijo sin sugerencia corta la búsqueda en los niveles superiores", (
   assert.equal(gasto("84131701").categoria, undefined);
 });
 
-test("las inversiones y los segmentos sin categoría propia no se sugieren como gasto", () => {
-  for (const clave of ["25101501", "95101501", "56101501", "85101501", "01010101"]) assert.equal(categoriaSugeridaDeClave(clave), null, clave);
+test("las inversiones tienen su categoría y lo que no encaja en ninguna queda sin sugerencia", () => {
+  assert.deepEqual(["25101501", "95101501", "56101501"].map(categoriaSugeridaDeClave), ["Equipo de transporte", "Inversión en inmuebles", "Mobiliario y equipo"]);
+  for (const clave of ["53101501", "84101501", "01010101"]) assert.equal(categoriaSugeridaDeClave(clave), null, clave);
 });
 
 test("una clase distinta de la regla base vuelve dudoso el resultado; un segmento distinto, no", () => {
@@ -34,7 +35,7 @@ test("una clase distinta de la regla base vuelve dudoso el resultado; un segment
 });
 
 test("todas las categorías de los prefijos están en las listas iniciales", () => {
-  const sql = ["10-categorias-iniciales", "58-naturaleza-del-comprobante"]
+  const sql = ["10-categorias-iniciales", "58-naturaleza-del-comprobante", "63-categorias-en-grupos"]
     .map((f) => readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8")).join("\n");
   for (const categoria of new Set(Object.values(PREFIJOS).filter(Boolean))) assert.ok(sql.includes(`'${categoria}'`), categoria);
 });

@@ -1028,19 +1028,32 @@ export async function getFacturaPorId(id: string): Promise<Factura | undefined> 
   return conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id));
 }
 
-export type Categoria = { id: string; nombre: string; deducibleDefault: boolean };
+export type Categoria = {
+  id: string; nombre: string; deducibleDefault: boolean;
+  grupo?: string | null; porcentajeDeducible?: number | null; esInversion?: boolean; // supabase/63
+};
 
 // Categorías del despacho (no las de un cliente en particular).
 // Categorías del despacho; con clienteId, también las propias de ese cliente.
 export async function getCategorias(clienteId?: string): Promise<Categoria[]> {
   const supabase = await supabaseServidor();
-  const { data, error } = await supabase
+  const leer = (columnas: string) => supabase
     .from("categoria")
-    .select("id, nombre, deducible_default")
+    .select(columnas)
     .or(clienteId ? `cliente_id.is.null,cliente_id.eq.${clienteId}` : "cliente_id.is.null")
     .order("nombre");
+  let respuesta = await leer("id, nombre, deducible_default, grupo, porcentaje_deducible, es_inversion");
+  // Sin el script 63 esas columnas no existen todavía.
+  if (respuesta.error?.code === "42703") respuesta = await leer("id, nombre, deducible_default");
+  const { data, error } = respuesta;
   if (error) throw new Error(`No se pudieron leer las categorías: ${error.message}`);
-  return data.map((c) => ({ id: c.id, nombre: c.nombre, deducibleDefault: c.deducible_default }));
+  return (data as unknown as {
+    id: string; nombre: string; deducible_default: boolean;
+    grupo?: string | null; porcentaje_deducible?: string | number | null; es_inversion?: boolean;
+  }[]).map((c) => ({
+    id: c.id, nombre: c.nombre, deducibleDefault: c.deducible_default, grupo: c.grupo,
+    porcentajeDeducible: c.porcentaje_deducible == null ? null : Number(c.porcentaje_deducible), esInversion: c.es_inversion,
+  }));
 }
 
 // porDefecto: la categoría viene de una sugerencia automática (regla base o división) y el contador aún no la eligió.

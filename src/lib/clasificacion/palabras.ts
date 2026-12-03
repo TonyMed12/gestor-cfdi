@@ -15,7 +15,7 @@ const MANTENIMIENTO = "Mantenimiento y reparaciones";
 const PUBLICIDAD = "Publicidad y marketing";
 const RENTA = "Renta de local o equipo";
 const SERVICIOS = "Servicios (luz, agua, internet, teléfono)";
-const TRANSPORTE = "Combustible, viáticos y transporte";
+const VIATICOS = "Viáticos y transporte";
 const NO_ES_RENTA = ["licencia", "software", "suscripcion"];
 
 // Capa 3: clave genérica y palabra a la vez.
@@ -29,11 +29,13 @@ export const REGLAS_DE_CONCEPTO: ReglaDeTexto[] = [
 
 // Capa 7: la palabra sola. Si dos reglas aplican, gana la primera de la lista y la otra queda como alternativa.
 export const DICCIONARIO: ReglaDeTexto[] = [
-  { palabras: ["gasolina", "magna", "premium", "diesel", "combustible"], excluye: ["suscripcion", "plan", "filtro"], categoria: TRANSPORTE },
-  { palabras: ["caseta", "peaje", "tag", "telepeaje"], categoria: TRANSPORTE },
-  { palabras: ["hotel", "hospedaje", "habitacion", "estancia"], categoria: TRANSPORTE },
-  { palabras: ["restaurante", "alimentos", "comida", "desayuno", "cena", "consumo", "catering"], excluye: ["energia", "electrico", "agua", "gas"], categoria: TRANSPORTE },
-  { palabras: ["paqueteria", "mensajeria", "envio", "guia"], categoria: TRANSPORTE },
+  { palabras: ["gasolina", "magna", "premium", "diesel", "combustible"], excluye: ["suscripcion", "plan", "filtro"], categoria: "Combustible" },
+  { palabras: ["caseta", "peaje", "tag", "telepeaje"], categoria: VIATICOS },
+  { palabras: ["hotel", "hospedaje", "habitacion", "estancia"], categoria: "Hospedaje" },
+  { palabras: ["restaurante", "alimentos", "comida", "desayuno", "cena", "consumo", "catering"], excluye: ["energia", "electrico", "agua", "gas"], categoria: "Alimentos y restaurantes" },
+  { palabras: ["paqueteria", "mensajeria", "envio", "guia"], categoria: "Fletes y paquetería" },
+  { palabras: ["curso", "capacitacion", "diplomado", "colegiatura"], categoria: "Capacitación" },
+  { palabras: ["predial", "tenencia", "pago de derechos", "licencia de funcionamiento"], categoria: "Impuestos y derechos" },
   { palabras: ["telefonia", "celular", "plan de datos", "internet", "fibra optica"], categoria: SERVICIOS },
   { palabras: ["energia electrica", "suministro electrico", "kwh", "agua potable", "drenaje", "alcantarillado", "gas lp", "gas natural"], categoria: SERVICIOS },
   { palabras: ["renta", "arrendamiento", "alquiler"], excluye: NO_ES_RENTA, categoria: RENTA },
@@ -42,7 +44,8 @@ export const DICCIONARIO: ReglaDeTexto[] = [
   { palabras: ["poliza de seguro", "seguro", "prima de seguro"], excluye: ["social"], categoria: "Seguros" },
   { palabras: ["comision", "comisiones", "manejo de cuenta", "anualidad", "terminal punto de venta"], excluye: ["software", "licencia", "suscripcion", "ventas"], categoria: "Comisiones bancarias" },
   { palabras: ["publicidad", "anuncio", "campana", "lona", "espectacular", "impresion"], categoria: PUBLICIDAD },
-  { palabras: ["mantenimiento", "reparacion", "refaccion", "refacciones", "afinacion", "limpieza", "jabon", "cloro", "desinfectante"], categoria: MANTENIMIENTO },
+  { palabras: ["mantenimiento", "reparacion", "refaccion", "refacciones", "afinacion"], categoria: MANTENIMIENTO },
+  { palabras: ["limpieza", "jabon", "cloro", "desinfectante"], categoria: "Limpieza y mantenimiento de oficinas" },
   { palabras: ["papel", "toner", "cartucho", "folder", "pluma", "engrapadora"], categoria: "Gastos de oficina y papelería" },
   { palabras: ["multa", "recargo", "donativo"], categoria: "Gastos no deducibles" },
 ];

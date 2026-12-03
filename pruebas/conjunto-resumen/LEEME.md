@@ -47,7 +47,7 @@ Once facturas CFDI 4.0 **inventadas** de octubre de 2026 para el cliente de ejem
 | 6 Maíz | Compras de mercancía o insumos (división 50) | 5,000 | 5,000 | 0 | 0 | Tasa 0 %: no genera IVA |
 | 3 Papelería | Gastos de oficina y papelería (regla base) | 4,000 | 4,000 | 640 | 640 | 240 + 400 |
 | 11 Internet (USD) | Servicios (luz, agua, internet, teléfono) (regla base) | 1,850 | 1,850 | 296 | 296 | 100 USD × 18.50 = 1,850; IVA 16 USD × 18.50 = 296 |
-| 5 Restaurante | Combustible, viáticos y transporte (división 90) | 800 | 0 | 128 | 0 | Marcada no deducible |
+| 5 Restaurante | Alimentos y restaurantes (clase 9010) | 800 | 0 | 128 | 0 | Marcada no deducible |
 | **Total** | | **33,650** | **32,850** | 3,624 | **3,496** | |
 
 - Retenciones por enterar (las hizo el cliente en la renta): 1,000 + 1,066.67 = **2,066.67**

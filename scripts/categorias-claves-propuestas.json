@@ -438,37 +438,37 @@
  {
   "clave": "15101504",
   "descripcion": "Combustible de aviación",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
   "clave": "15101505",
   "descripcion": "Combustible diésel",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
   "clave": "15101509",
   "descripcion": "Combustible marítimo",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
   "clave": "15101513",
   "descripcion": "Combustible diésel para uso fuera de carretera",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
   "clave": "15101514",
   "descripcion": "Gasolina regular menor a 91 octanos",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
   "clave": "15101515",
   "descripcion": "Gasolina premium mayor o igual a 91 octanos",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Combustible",
   "origen": "palabra clave"
  },
  {
@@ -2602,7 +2602,7 @@
  {
   "clave": "90111504",
   "descripcion": "Servicios de alquiler de cabañas",
-  "categoria": "Combustible, viáticos y transporte",
+  "categoria": "Hospedaje",
   "origen": "revisión A2",
   "categoria_anterior": "Renta de local o equipo",
   "motivo": "Alquiler de cabañas: hospedaje (viáticos), no renta de local."

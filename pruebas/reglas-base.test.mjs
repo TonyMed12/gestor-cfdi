@@ -6,15 +6,16 @@ import { REGLAS_BASE } from "../src/lib/reglas-base-claves.ts";
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), "utf8");
 const fuente = JSON.parse(leer("../scripts/categorias-claves-propuestas.json"));
-// Nombres de la lista inicial de categorías (10-categorias-iniciales.sql).
-const iniciales = new Set([...leer("../supabase/10-categorias-iniciales.sql").matchAll(/\('([^']+)',\s*(?:true|false)\)/g)].map((m) => m[1]));
+// Nombres de las listas iniciales de categorías (10-categorias-iniciales.sql y 63-categorias-en-grupos.sql).
+const iniciales = new Set(["10-categorias-iniciales", "63-categorias-en-grupos"].flatMap((f) =>
+  [...leer(`../supabase/${f}.sql`).matchAll(/\('([^']+)',\s*(?:true|false)[,)]/g)].map((m) => m[1])));
 
 test("reglas-base-claves.ts coincide con el JSON (se genera con scripts/generar-reglas-base.mjs)", () => {
   assert.deepEqual(REGLAS_BASE, Object.fromEntries(fuente.map((r) => [r.clave, r.categoria])));
 });
 
 test("cada regla usa una categoría de gasto que existe en la lista inicial", () => {
-  assert.equal(iniciales.size, 15);
+  assert.equal(iniciales.size, 31);
   for (const [clave, categoria] of Object.entries(REGLAS_BASE)) {
     assert.ok(iniciales.has(categoria), `${clave}: "${categoria}" no está en 10-categorias-iniciales.sql`);
     assert.equal(esCategoriaDeIngreso(categoria), false, `${clave}: "${categoria}" es de ingreso`);
@@ -35,7 +36,7 @@ test("casos corregidos: el papel industrial, de empaque o de laboratorio no es p
   assert.equal(REGLAS_BASE["14122107"], "Compras de mercancía o insumos"); // papel base corrugado
   assert.equal(REGLAS_BASE["48102108"], "Compras de mercancía o insumos"); // papel aluminio para alimentos
   assert.equal(REGLAS_BASE["81112500"], "Equipo de cómputo y software"); // arrendamiento de licencias
-  assert.equal(REGLAS_BASE["90111504"], "Combustible, viáticos y transporte"); // alquiler de cabañas
+  assert.equal(REGLAS_BASE["90111504"], "Hospedaje"); // alquiler de cabañas
   assert.equal(REGLAS_BASE["14111507"], "Gastos de oficina y papelería"); // papel para impresora: se queda
 });
 

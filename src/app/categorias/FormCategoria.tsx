@@ -50,6 +50,18 @@ export function FormCategoria({ categoria }: { categoria?: Categoria }) {
           defaultChecked={categoria ? categoria.deducibleDefault : true}
           etiqueta="Deducible por defecto"
         />
+        {categoria?.porcentajeDeducible != null && <input type="hidden" name="teniaPorcentaje" value="si" />}
+        <CampoTexto
+          id={`porcentaje-${id}`}
+          name="porcentaje"
+          etiqueta="Porcentaje deducible"
+          opcional
+          inputMode="decimal"
+          maxLength={6}
+          defaultValue={categoria?.porcentajeDeducible ?? ""}
+          placeholder="100"
+          claseCampo="w-[180px]"
+        />
         <Boton
           type="submit"
           cargando={enviando}

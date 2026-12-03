@@ -57,15 +57,16 @@ export default async function CategoriasPage() {
             }
           />
         ) : (
-          <Tabla etiqueta="Categorías del despacho" minAncho={560}>
+          <Tabla etiqueta="Categorías del despacho" minAncho={680}>
             <thead>
               <tr>
                 <Th>Categoría</Th>
+                <Th>Grupo</Th>
                 <Th>Deducible por defecto</Th>
               </tr>
             </thead>
             <tbody>
-              {categorias.map((c) => (
+              {[...categorias].sort((a, b) => (a.grupo ?? "~").localeCompare(b.grupo ?? "~", "es") || a.nombre.localeCompare(b.nombre, "es")).map((c) => (
                 <Fila key={c.id}>
                   <Td className="font-semibold">
                     {puedeEditar ? (
@@ -91,9 +92,14 @@ export default async function CategoriasPage() {
                     )}
                   </Td>
                   <Td className="align-top">
+                    <span className="flex min-h-10 items-center text-sm text-text-muted">
+                      {c.grupo ?? "Sin grupo"}{c.esInversion ? " · inversión" : ""}
+                    </span>
+                  </Td>
+                  <Td className="align-top">
                     <span className="flex min-h-10 items-center">
                       <Insignia tono={c.deducibleDefault ? "exito" : "neutro"}>
-                        {c.deducibleDefault ? "Sí, deducible" : "No deducible"}
+                        {!c.deducibleDefault ? "No deducible" : c.porcentajeDeducible != null && c.porcentajeDeducible < 100 ? `Deducible al ${c.porcentajeDeducible} %` : "Sí, deducible"}
                       </Insignia>
                     </span>
                   </Td>

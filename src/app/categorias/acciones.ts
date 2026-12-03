@@ -17,6 +17,12 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   if (!nombre) return { error: "Falta el nombre." };
   if (nombre.length > 60) return { error: "El nombre no puede pasar de 60 caracteres." };
 
+  // B-17: vacío = según la casilla (100 o 0). La columna solo se escribe si se captura o si ya tenía valor (script 63).
+  const textoPorcentaje = String(datos.get("porcentaje") ?? "").trim().replace(",", ".").replace("%", "");
+  const porcentaje = textoPorcentaje === "" ? null : Number(textoPorcentaje);
+  if (porcentaje !== null && !(porcentaje >= 0 && porcentaje <= 100)) return { error: "El porcentaje deducible va de 0 a 100." };
+  const extra = porcentaje !== null || datos.get("teniaPorcentaje") === "si" ? { porcentaje_deducible: porcentaje } : {};
+
   const supabase = await supabaseServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "La sesión venció. Es necesario iniciar sesión de nuevo." };
@@ -50,7 +56,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   if (id) {
     const { data, error } = await supabase
       .from("categoria")
-      .update({ nombre, deducible_default: deducible })
+      .update({ nombre, deducible_default: deducible, ...extra })
       .eq("id", id)
       .is("cliente_id", null)
       .select("id");
@@ -59,7 +65,7 @@ export async function guardarCategoria(datos: FormData): Promise<{ error?: strin
   } else {
     const { error } = await supabase
       .from("categoria")
-      .insert({ despacho_id: yo.despacho_id, nombre, deducible_default: deducible });
+      .insert({ despacho_id: yo.despacho_id, nombre, deducible_default: deducible, ...extra });
     if (error) return { error: error.code === "CT001" ? "Ya existe una categoría con ese nombre." : "No se pudo crear la categoría." };
   }
 

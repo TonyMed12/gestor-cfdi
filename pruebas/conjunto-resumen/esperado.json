@@ -16,7 +16,7 @@
     { "tipo": "Gasto", "categoria": "Compras de mercancía o insumos", "facturas": 1, "importe": 5000, "gastoDeducible": 5000, "ivaTrasladado": 0, "ivaAcreditable": 0, "iepsTrasladado": 0, "isrRetenido": 0, "ivaRetenido": 0 },
     { "tipo": "Gasto", "categoria": "Gastos de oficina y papelería", "facturas": 1, "importe": 4000, "gastoDeducible": 4000, "ivaTrasladado": 640, "ivaAcreditable": 640, "iepsTrasladado": 0, "isrRetenido": 0, "ivaRetenido": 0 },
     { "tipo": "Gasto", "categoria": "Servicios (luz, agua, internet, teléfono)", "facturas": 1, "importe": 1850, "gastoDeducible": 1850, "ivaTrasladado": 296, "ivaAcreditable": 296, "iepsTrasladado": 0, "isrRetenido": 0, "ivaRetenido": 0 },
-    { "tipo": "Gasto", "categoria": "Combustible, viáticos y transporte", "facturas": 1, "importe": 800, "gastoDeducible": 0, "ivaTrasladado": 128, "ivaAcreditable": 0, "iepsTrasladado": 0, "isrRetenido": 0, "ivaRetenido": 0 }
+    { "tipo": "Gasto", "categoria": "Alimentos y restaurantes", "facturas": 1, "importe": 800, "gastoDeducible": 0, "ivaTrasladado": 128, "ivaAcreditable": 0, "iepsTrasladado": 0, "isrRetenido": 0, "ivaRetenido": 0 }
   ],
   "incluidas": 8,
   "excluidas": {
