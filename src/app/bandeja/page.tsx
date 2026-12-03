@@ -222,13 +222,13 @@ export default async function BandejaPage({
 
       {primera && (
         <section
-          aria-label="Empieza por esta factura"
+          aria-label="Factura de mayor prioridad"
           className="flex flex-wrap items-center gap-5 rounded-card border border-border bg-surface p-5 shadow-card"
         >
           <VistaFactura factura={datosDeFactura(primera)} tamano="miniatura" />
           <div className="flex min-w-[240px] flex-1 flex-col gap-2">
             <span className="text-micro font-semibold tracking-wide text-accent-soft-text uppercase">
-              {filtros.orden === "prioridad" ? "Empieza por esta: es la más urgente" : "Empieza por esta: es la primera de la lista"}
+              {filtros.orden === "prioridad" ? "Prioridad urgente" : "Primera de la lista"}
             </span>
             <h2 className="m-0 text-subtitle font-semibold break-words">{contraparte(primera).nombre}</h2>
             <p className="m-0 text-sm text-text-muted">
