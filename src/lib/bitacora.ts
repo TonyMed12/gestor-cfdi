@@ -11,7 +11,9 @@ export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerr
   | "edito_cliente" // T8 (supabase/47-contacto-del-cliente.sql)
   | "reconsulto_sat" | "reintento_lectura" | "genero_enlace" // T15 (supabase/48-bitacora-mas-acciones.sql)
   | "cambio_categoria" | "cambio_clave" | "cambio_regla" | "creo_usuario"
-  | "quito_app_codigos" | "cambio_dos_pasos"; // O-06 (supabase/53-bitacora-dos-pasos.sql)
+  | "quito_app_codigos" | "cambio_dos_pasos"
+  | "aprobo_automaticamente" | "devolvio_a_revision" // O-17 (supabase/56-aprobacion-automatica.sql)
+  ; // O-06 (supabase/53-bitacora-dos-pasos.sql)
 
 // Lo mínimo del cliente de Supabase que usa la bitácora: así se prueba contra una base de prueba (M6).
 type ClienteBitacora = Pick<SupabaseClient, "from">;

@@ -1,5 +1,6 @@
 "use server";
 
+import { leerTope } from "@/lib/aprobacion-automatica";
 import { revalidatePath } from "next/cache";
 import { CRITERIO_ANOMALIAS, leerLimiteEfectivo } from "@/lib/anomalias";
 import { registrarAccion } from "@/lib/bitacora";
@@ -144,4 +145,29 @@ export async function descargarLista69b(): Promise<Resultado> {
   }
   if (bytes.length > MAX_BYTES_LISTA) return { ok: false, texto: "Lo que se descargó pasa de 30 MB: no parece la lista 69-B." };
   return guardarLista(sesion, bytes, "", "descarga");
+}
+
+// O-17: interruptor y tope de la aprobación automática.
+export async function guardarAprobacionAutomatica(datos: FormData): Promise<Resultado> {
+  const sesion = await administradorActual();
+  if ("error" in sesion) return { ok: false, texto: sesion.error ?? "No tienes permiso para esto." };
+  const leido = leerTope(String(datos.get("tope") ?? ""));
+  if ("error" in leido) return { ok: false, texto: leido.error };
+  const activa = datos.get("activa") === "on";
+  // Primero la bitácora: encender la aprobación automática nunca queda sin registro.
+  try {
+    await registrarAccion(sesion.supabase, "configuro", { tipo: "aprobacion_auto", activa, tope: leido.tope });
+  } catch {
+    return { ok: false, texto: "No se pudo anotar en la bitácora, así que no se cambió nada." };
+  }
+  const { data, error } = await sesion.supabase
+    .from("configuracion_despacho")
+    .upsert({ despacho_id: sesion.despachoId, aprobar_auto: activa, tope_auto: leido.tope }, { onConflict: "despacho_id" })
+    .select("despacho_id");
+  if (error || !data?.length) {
+    console.error("guardarAprobacionAutomatica:", error?.message);
+    return { ok: false, texto: "No se pudo guardar. Si es la primera vez que se usa, falta actualizar la base de datos (script 56)." };
+  }
+  revalidatePath("/configuracion");
+  return { ok: true, texto: activa ? "La aprobación automática quedó encendida." : "La aprobación automática quedó apagada." };
 }

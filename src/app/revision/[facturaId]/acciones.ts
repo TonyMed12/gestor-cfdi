@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeDevolver } from "@/lib/aprobacion-automatica";
 import { revalidatePath } from "next/cache";
 import { reglaSugerida, type ReglaOfrecida } from "@/lib/regla-sugerida";
 import type { Factura } from "@/lib/types";
@@ -279,6 +280,21 @@ export async function rechazarFactura(
     .update({ estado: "error", motivo_error: `Rechazada: ${texto}` }).eq("id", permiso.archivoId);
 
   revalidatePath("/bandeja");
+  revalidatePath(`/revision/${facturaId}`);
+  revalidatePath("/resumen");
+  return {};
+}
+
+// O-17: regresa a "Por revisar" una factura aprobada automáticamente. La base comprueba permiso, motivo, que sea
+// automática y que el periodo esté abierto, y anota la bitácora.
+export async function devolverARevision(facturaId: string, motivo: string): Promise<{ error?: string }> {
+  const rol = await rolEnSesion();
+  if (rol !== "administrador" && rol !== "contador") return { error: mensajeDevolver("42501") };
+  const supabase = await supabaseServidor();
+  const { error } = await supabase.rpc("devolver_a_revision", { p_factura: facturaId, p_motivo: motivo });
+  if (error) return { error: mensajeDevolver(error.code) };
+  revalidatePath("/bandeja");
+  revalidatePath("/bandeja/automaticas");
   revalidatePath(`/revision/${facturaId}`);
   revalidatePath("/resumen");
   return {};

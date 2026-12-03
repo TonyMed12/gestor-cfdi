@@ -1,3 +1,4 @@
+import { getAutomaticas } from "@/lib/automaticas-datos";
 import { TablaAciertos } from "@/components/TablaAciertos";
 import { getAciertos } from "@/lib/aciertos-datos";
 import { estimacionIva } from "@/lib/iva";
@@ -180,6 +181,7 @@ export default async function ResumenPage({
   const aciertos = await getAciertos({ clienteId: cliente.id, mes: periodo.mesAnio }); // T22
   const horasSat = horasVigenciaSat(process.env.SAT_VIGENCIA_HORAS); // O-14
   const satPendientes = periodo.estado === "abierto" ? await getSinConsultaSat(periodo.id, horasSat) : 0;
+  const automaticas = await getAutomaticas({ periodoId: periodo.id, limite: 1 }); // O-17
   const iva = estimacionIva(totales.ivaTrasladado, totales.ivaAcreditable); // T25
   // O-16: las tres cifras del estado del periodo suman todas sus facturas (las pendientes aún no están en el resumen).
   const otrasFuera = Math.max(0, excluidas.length - pendientes);
@@ -233,6 +235,15 @@ export default async function ResumenPage({
           <p className="m-0">
             Su resumen quedó fijo. Cambiar una de sus facturas pide un motivo, que queda en la bitácora. El resumen puede seguir exportándose.
           </p>
+        </Aviso>
+      )}
+      {automaticas.total > 0 && (
+        <Aviso
+          tono="info"
+          titulo={automaticas.total === 1 ? "1 factura aprobada automáticamente" : `${automaticas.total} facturas aprobadas automáticamente`}
+          accion={<BotonEnlace href={`/bandeja/automaticas?cliente=${cliente.id}`} variante="secundario" tamano="sm">Ver cuáles</BotonEnlace>}
+        >
+          <p className="m-0">Cuentan en estas cifras igual que las aprobadas por una persona.</p>
         </Aviso>
       )}
       {!abierto && pendientes > 0 && (

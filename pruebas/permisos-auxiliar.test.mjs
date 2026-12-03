@@ -177,7 +177,7 @@ const ACCIONES = {
   "src/app/reglas/acciones.ts": { guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor" },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {
-    aprobarFactura: "decisor", aprobarFacturasEnLote: "decisor", guardarDeducible: "decisor", rechazarFactura: "decisor",
+    aprobarFactura: "decisor", aprobarFacturasEnLote: "decisor", guardarDeducible: "decisor", rechazarFactura: "decisor", devolverARevision: "decisor", // O-17
   },
   "src/app/usuarios/acciones.ts": {
     crearUsuario: "administrador", cambiarEstadoUsuario: "administrador",
@@ -187,6 +187,7 @@ const ACCIONES = {
   "src/app/clientes/[clienteId]/faltantes/acciones.ts": { registrarAviso: "decisor" }, // I2
   "src/app/configuracion/acciones.ts": { // I3 y F3
     guardarConfianza: "administrador", // T5
+    guardarAprobacionAutomatica: "administrador", // O-17
     guardarLimiteEfectivo: "administrador", importarLista69b: "administrador", descargarLista69b: "administrador",
   },
   "src/app/clientes/[clienteId]/datos/acciones.ts": { eliminarDatosCliente: "administrador", reintentarBorradoArchivos: "administrador" }, // D5

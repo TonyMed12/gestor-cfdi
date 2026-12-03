@@ -1,5 +1,7 @@
 "use server";
 
+import { criterioDeAprobacion } from "@/lib/aprobacion-automatica";
+import { faltaLaFuncion } from "@/lib/bandeja-parametros";
 import { MOTIVO_CANCELADA } from "@/lib/cancelada";
 import { revalidatePath } from "next/cache";
 import {
@@ -130,6 +132,15 @@ async function anotarConfirmacionAutomatica(admin: SupabaseClient, archivoId: st
   if (error) console.error("Confirmación automática sin registro en bitácora:", error.message);
 }
 
+async function aprobarSiCumple(facturaId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin().rpc("aprobar_factura_automatica", { p_factura: facturaId, p_criterio: criterioDeAprobacion() });
+  if (error) {
+    if (!faltaLaFuncion(error.code)) console.error("Aprobación automática:", error.message);
+    return false;
+  }
+  return (data as { aprobada?: boolean } | null)?.aprobada === true;
+}
+
 async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lectura> {
   // Pasa de "recibido" a "leyendo"; si otro proceso ya lo tomó, no se procesa dos veces.
   const { data: archivo } = await supabase
@@ -233,11 +244,13 @@ async function leerXml(supabase: SupabaseClient, archivoId: string): Promise<Lec
       .eq("uuid_relacionado", factura.uuid_fiscal).in("factura_id", (propias ?? []).map((p) => p.id));
   }
   await registrarHistorial(archivoId, exclusion ? "error" : "por_revisar", exclusion ?? undefined);
+  // O-17: la base decide si se aprueba sola (interruptor y condiciones). Si falla, queda por revisar.
+  const sola = !exclusion && creada ? await aprobarSiCumple(creada.id) : false;
 
   revalidatePath(`/clientes/${archivo.cliente_id}`);
   if (exclusion) return { ok: false, texto: `Leída, pero excluida: ${exclusion}` };
   const estadoSat = sat ? ESTADO_SAT[sat].texto : "sin consultar";
-  return { ok: true, texto: `Leído y guardado: ${factura.rfc_emisor} → ${factura.rfc_receptor} · ${dinero(factura.total, factura.moneda)} · SAT: ${estadoSat}` };
+  return { ok: true, texto: `Leído y guardado: ${factura.rfc_emisor} → ${factura.rfc_receptor} · ${dinero(factura.total, factura.moneda)} · SAT: ${estadoSat}${sola ? " · aprobada automáticamente" : ""}` };
 }
 
 // Vuelve a preguntar al SAT por una factura ya leída (por ejemplo, si no respondió o si pudo cancelarse después).

@@ -1,4 +1,5 @@
 // T22: lectura de las facturas aprobadas para medir aciertos. RLS limita a lo que puede ver la persona.
+import { getAutomaticas } from "./automaticas-datos";
 import { medirAciertos, type Aprobada, type FilaAciertos } from "./aciertos";
 import { elegirCategoria } from "./categorias-por-defecto";
 import { mapaClaveCategoria, mapaReglasEmisor, origenDeFactura } from "./datos";
@@ -7,7 +8,7 @@ import { REGLAS_BASE } from "./reglas-base-claves";
 import { supabaseServidor } from "./supabase-servidor";
 
 type Fila = {
-  cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; emitido_en: string;
+  id: string; cliente_id: string; relacion: "emitida" | "recibida"; rfc_emisor: string; rfc_receptor: string; emitido_en: string;
   concepto: { id: string; clave_prod_serv: string }[];
 };
 
@@ -18,7 +19,7 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
     const facturas: Fila[] = [];
     for (let desde = 0; ; desde += 1000) {
       let c = supabase.from("factura")
-        .select("cliente_id, relacion, rfc_emisor, rfc_receptor, emitido_en, concepto(id, clave_prod_serv)")
+        .select("id, cliente_id, relacion, rfc_emisor, rfc_receptor, emitido_en, concepto(id, clave_prod_serv)")
         .eq("estado_revision", "clasificado");
       if (filtro.clienteId) c = c.eq("cliente_id", filtro.clienteId);
       const { data, error } = await c.order("id").range(desde, desde + 999);
@@ -26,7 +27,9 @@ export async function getAciertos(filtro: { clienteId?: string; mes?: string } =
       facturas.push(...((data ?? []) as unknown as Fila[]));
       if ((data ?? []).length < 1000) break;
     }
-    const delMes = filtro.mes ? facturas.filter((f) => mesDeFecha(f.emitido_en) === filtro.mes) : facturas;
+    // O-17: se mide lo que aprobó una persona; las aprobadas automáticamente no cuentan.
+    const solas = new Set((await getAutomaticas({ clienteId: filtro.clienteId, limite: 1000 })).facturas.map((f) => f.id));
+    const delMes = facturas.filter((f) => !solas.has(f.id) && (!filtro.mes || mesDeFecha(f.emitido_en) === filtro.mes));
     const ids = delMes.flatMap((f) => f.concepto.map((c) => c.id));
     const corregidos = new Set<string>();
     for (let i = 0; i < ids.length; i += 150) {

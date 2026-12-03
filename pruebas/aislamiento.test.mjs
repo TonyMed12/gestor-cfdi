@@ -369,7 +369,8 @@ test("G1: las funciones que un usuario puede llamar no revelan datos de B", { sk
   // H1: cliente_asignado (¿la persona en sesión atiende a ese cliente?). G8: mi_cliente_portal, portal_archivos y
   // portal_cliente (solo responden sobre el cliente de la cuenta del portal en sesión; pruebas/acceso-base.test.mjs).
   // E6: corregir_lectura y confirmar_lectura no devuelven datos; revisan rol y despacho (pruebas/correccion-lectura.test.mjs).
-  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "eliminar_categoria", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente", "uso_categoria"];
+  const revisadas = ["cliente_asignado", "cliente_es_mio", "concepto_es_mio", "confirmar_archivos_eliminados", "confirmar_lectura", "corregir_lectura", "devolver_a_revision", "eliminar_categoria", "eliminar_datos_cliente", "es_admin", "es_decisor", "es_personal", "factura_es_mia", "mi_cliente_portal", "mi_despacho", "mi_rol", "portal_archivos", "portal_cliente", "uso_categoria"];
+  // O-17: devolver_a_revision no devuelve datos; revisa rol y despacho antes de tocar nada (pruebas/aprobacion-automatica.test.mjs).
   // T16: uso_categoria y eliminar_categoria revisan rol y despacho (pruebas/categorias-borrar.test.mjs).
   assert.deepEqual(r.rows.map((x) => x.proname), revisadas, "Función con permisos del dueño sin revisar");
   const respuestas = await como(DESPACHOS.A.admin, async () => (await db.query(`select
@@ -382,7 +383,7 @@ test("G1: cada uso de la clave de servicio (que salta RLS) está revisado en doc
   // La clave de servicio salta RLS: cada uso debe comprobar antes, con la sesión del usuario, que el dato es suyo.
   // Si cambia este conteo, revisa el uso nuevo y actualiza docs/17-aislamiento-entre-despachos.md y esta lista.
   const revisados = {
-    "src/app/clientes/[clienteId]/acciones.ts": 13, // +1 en G8: subirPorPortal, tras preguntar a la base quién es (portal_cliente)
+    "src/app/clientes/[clienteId]/acciones.ts": 14, // +1 en G8: subirPorPortal; +1 en O-17: aprobarSiCumple, solo tras guardar una factura ya autorizada; la base comprueba todo
     "src/app/clientes/[clienteId]/subida.ts": 1, // G3: solo para dejar constancia del archivo rechazado
     "src/app/clientes/[clienteId]/datos/acciones.ts": 2, // D5: archivos y cuentas del portal de un cliente ya eliminado; las rutas y cuentas las entrega la base
     // J1: src/app/enviar/[token]/acciones.ts ya no la usa; el contador de intentos pasó a src/lib/enlace.ts.

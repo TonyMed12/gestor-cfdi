@@ -1,5 +1,6 @@
 // Configuración del despacho (I3) y lista 69-B (F3): lectura desde la base, con la sesión de la persona (RLS).
 // Si falta ejecutar los scripts 36 o 37, se usan los valores por defecto en lugar de romper la bandeja.
+import { TOPE_AUTO_POR_OMISION } from "./aprobacion-automatica";
 import { CRITERIO_ANOMALIAS } from "./anomalias";
 import { POLITICA_POR_OMISION, type PoliticaConfirmacion } from "./confianza";
 import type { Coincidencia69b } from "./lista-69b";
@@ -39,4 +40,12 @@ export async function buscarEn69b(rfc: string): Promise<Coincidencia69b | null> 
     .from("lista_69b").select("rfc, nombre, situacion, fecha_lista").eq("rfc", rfc.trim().toUpperCase()).maybeSingle();
   if (error || !data) return null;
   return { rfc: data.rfc, nombre: data.nombre, situacion: data.situacion, fechaLista: data.fecha_lista };
+}
+
+// O-17: interruptor de aprobación automática. Sin el script 56, o si falla la lectura, está apagado.
+export async function getAprobacionAutomatica(): Promise<{ activa: boolean; tope: number; disponible: boolean }> {
+  const supabase = await supabaseServidor();
+  const { data, error } = await supabase.from("configuracion_despacho").select("aprobar_auto, tope_auto").maybeSingle();
+  if (error || !data) return { activa: false, tope: TOPE_AUTO_POR_OMISION, disponible: !error };
+  return { activa: data.aprobar_auto === true, tope: Number(data.tope_auto), disponible: true };
 }

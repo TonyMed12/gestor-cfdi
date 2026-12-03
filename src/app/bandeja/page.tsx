@@ -166,7 +166,8 @@ export default async function BandejaPage({
       <EncabezadoPagina
         contexto={`${perfil?.despacho || "Todos los clientes"} · ${mesEnCurso()}`}
         titulo="Bandeja de revisión"
-        descripcion="Revisión de cada factura leída para aprobarla, corregirla o rechazarla. Ninguna clasificación queda firme sin aprobación."
+        descripcion="Revisión de cada factura leída para aprobarla, corregirla o rechazarla."
+        acciones={<BotonEnlace href="/bandeja/automaticas" variante="secundario">Aprobadas automáticamente</BotonEnlace>}
       />
 
       <RecorridoProceso actual="revisar" enlaces={{ resumir: urlResumen, cerrar: urlResumen }} />

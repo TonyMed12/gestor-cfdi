@@ -2,13 +2,15 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Aviso } from "@/components/ui/Aviso";
 import { Ayuda, AyudaTermino } from "@/components/ui/Ayuda";
+import { BotonEnlace } from "@/components/ui/Boton";
 import { EncabezadoPagina } from "@/components/ui/Pagina";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { NOMBRE_APP } from "@/lib/config";
-import { getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
+import { getAprobacionAutomatica, getLimiteEfectivo, getPoliticaConfirmacion, getResumenLista69b } from "@/lib/configuracion-datos";
 import { getPerfil } from "@/lib/datos";
 import { fechaEnPalabras } from "@/lib/faltantes";
 import { URL_LISTA_69B } from "@/lib/lista-69b";
+import { FormAprobacionAuto } from "./FormAprobacionAuto";
 import { FormConfianza } from "./FormConfianza";
 import { FormLimiteEfectivo } from "./FormLimiteEfectivo";
 import { FormLista69b } from "./FormLista69b";
@@ -19,14 +21,16 @@ export const metadata = { title: `Configuración · ${NOMBRE_APP}` };
 export default async function ConfiguracionPage() {
   const perfil = await getPerfil();
   if (perfil?.rol !== "administrador") redirect("/dashboard");
-  const [limite, lista, politica] = await Promise.all([getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion()]);
+  const [limite, lista, politica, automatica] = await Promise.all([
+    getLimiteEfectivo(), getResumenLista69b(), getPoliticaConfirmacion(), getAprobacionAutomatica(),
+  ]);
 
   return (
     <AppShell active="/configuracion">
       <EncabezadoPagina
         contexto={perfil.despacho}
         titulo="Configuración del despacho"
-        descripcion="Ajustes de las alertas y de la confirmación de lecturas. Ninguna opción aprueba facturas; cada cambio queda registrado en la bitácora."
+        descripcion="Ajustes de las alertas, la confirmación de lecturas y la aprobación automática. Cada cambio queda registrado en la bitácora."
       />
 
       <Tarjeta
@@ -58,6 +62,26 @@ export default async function ConfiguracionPage() {
           aprueba la factura: la clasificación la sigue aprobando el contador.
         </p>
         <FormConfianza auto={politica.auto} umbral={politica.umbral} />
+      </Tarjeta>
+
+      <Tarjeta
+        titulo="Aprobación automática de facturas"
+        descripcion="Aprueba sin revisión individual las facturas de bajo riesgo. Apagada por omisión."
+      >
+        <p className="m-0 text-sm text-text-muted">
+          Una factura se aprueba sola únicamente si cumple todo: es un XML de ingreso, está vigente ante el SAT, todas sus
+          categorías vienen de una clave asignada a mano o de una regla por emisor, no tiene alertas (monto atípico,
+          repetida, efectivo sobre el límite, lista 69-B, PPD sin complemento o falta de tipo de cambio), su periodo está
+          abierto y no pasa del tope. Cada una queda en la bitácora y puede devolverse a revisión.
+        </p>
+        {automatica.disponible ? (
+          <FormAprobacionAuto activa={automatica.activa} tope={automatica.tope} />
+        ) : (
+          <Aviso tono="aviso" titulo="Falta actualizar la base de datos">
+            Esta opción necesita el script 56. Mientras no se ejecute, ninguna factura se aprueba sola.
+          </Aviso>
+        )}
+        <BotonEnlace href="/bandeja/automaticas" variante="secundario">Ver las aprobadas automáticamente</BotonEnlace>
       </Tarjeta>
 
       <Tarjeta

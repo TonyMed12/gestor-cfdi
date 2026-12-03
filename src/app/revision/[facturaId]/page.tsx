@@ -1,3 +1,5 @@
+import { getAprobadaAutomaticamente } from "@/lib/automaticas-datos";
+import { AprobadaAutomaticamente } from "./AprobadaAutomaticamente";
 import { notFound } from "next/navigation";
 import { siguienteEnBandeja } from "@/lib/atajos-revision";
 import { NOMBRE_APP } from "@/lib/config";
@@ -61,6 +63,8 @@ export default async function RevisionPage({
     getFacturasPorRevisar(),
   ]);
   factura.pagos = pagos;
+  const automaticaEn = await getAprobadaAutomaticamente(factura.id); // O-17
+  const puedeDevolver = (perfil?.rol === "administrador" || perfil?.rol === "contador") && !factura.periodoCerrado;
   const siguienteId = siguienteEnBandeja(pendientes.ids, factura.id);
 
   return (
@@ -71,6 +75,7 @@ export default async function RevisionPage({
       puedeDecidir={perfil?.rol === "administrador" || perfil?.rol === "contador"}
       avisos={
         <>
+          {automaticaEn && <AprobadaAutomaticamente facturaId={factura.id} en={automaticaEn} puedeDevolver={puedeDevolver} />}
           <AvisosFactura factura={factura} />
           {factura.tipoComprobante === "N" && <TarjetaNomina facturaId={factura.id} />}
         </>

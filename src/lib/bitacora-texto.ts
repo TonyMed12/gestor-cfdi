@@ -29,6 +29,8 @@ export const ACCIONES: Record<string, string> = {
   cambio_clave: "Cambió la categoría de claves del SAT",
   cambio_regla: "Cambió una regla por emisor",
   creo_usuario: "Creó un usuario",
+  aprobo_automaticamente: "Aprobación automática", // O-17
+  devolvio_a_revision: "Devolvió una factura a revisión",
   quito_app_codigos: "Quitó la app de códigos de una persona", // O-06
   cambio_dos_pasos: "Cambió la verificación en dos pasos",
 };
@@ -106,6 +108,15 @@ export function describirDetalle(
   }
   // T3: administración de usuarios. El detalle nunca lleva la contraseña.
   if (accion === "restablecio_contrasena") return `Contraseña temporal nueva para ${String(detalle.nombre ?? "una persona")}`;
+  // O-17: aprobación automática, su interruptor y la devolución a revisión.
+  const enPesos = (v: unknown) => (typeof v === "number" ? `$${v.toLocaleString("es-MX", { minimumFractionDigits: 2 })}` : "sin dato");
+  if (accion === "aprobo_automaticamente") {
+    return `El sistema aprobó la factura${de}: ${enPesos(detalle.total_pesos)}, dentro del tope de ${enPesos(detalle.tope)}`;
+  }
+  if (accion === "devolvio_a_revision") return `Regresó a "Por revisar"${de} · Motivo: ${String(detalle.motivo ?? "sin dato")}`;
+  if (accion === "configuro" && detalle.tipo === "aprobacion_auto") {
+    return `Aprobación automática ${detalle.activa === true ? "encendida" : "apagada"} · tope ${enPesos(detalle.tope)}`;
+  }
   if (accion === "quito_app_codigos") return `Se quitó la app de códigos de ${String(detalle.nombre ?? "una persona")}`;
   if (accion === "cambio_dos_pasos") {
     return `${String(detalle.nombre ?? "Una persona")}: verificación en dos pasos ${detalle.exigir === true ? "obligatoria" : "opcional"}`;
