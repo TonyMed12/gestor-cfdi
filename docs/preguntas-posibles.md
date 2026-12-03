@@ -171,4 +171,16 @@ El sistema marca como prioritarias las facturas de un emisor que aún no tenía 
 **¿Por qué el SAT dice «No encontrada» en las facturas de prueba?**
 Porque están inventadas: el SAT no las conoce. En una factura real timbrada debe salir «Vigente» o «Cancelada».
 
+**¿El objetivo es que el contador solo apruebe o que se aprueben solas?**
+El objetivo es que el contador solo apruebe: el sistema hace todo el trabajo previo (recibir, leer, validar, proponer) y el contador decide. Hoy cada factura la aprueba una persona (una por una o en lote) y no se aprueban solas, porque el documento de requisitos exige la aprobación de un contador. Lo que sí es automático es confirmar la lectura de un PDF o foto cuando su confianza supera el umbral. La aprobación automática de la clasificación se plantea como una mejora futura con condiciones estrictas.
+
+**¿Por qué pide confirmación al aprobar?**
+Porque una factura aprobada queda fija: ya no se puede corregir sin motivo y entra al resumen. La confirmación evita aprobar por error.
+
+**¿Qué pasa al rechazar una factura?**
+Se pide un motivo (hasta 200 caracteres). La factura sale de la clasificación y del resumen, se conserva con su motivo y queda en la bitácora.
+
+**¿Qué pasa al corregir una categoría?**
+Se guarda el cambio con quién, cuándo y de qué a qué, y se ofrece crear una regla para ese emisor; la regla solo se crea si el contador la acepta.
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->

@@ -13,6 +13,24 @@ Estados: **Pendiente** (anotada, sin aplicar) · **Decisión** (falta que el due
 
 ---
 
+## 0. Objetivo del proyecto y nivel de automatización
+
+**Objetivo:** que el contador **solo apruebe**: el sistema recibe, lee, valida, propone y ordena; el contador interviene únicamente para decidir (revisión por excepción). Hoy el contador aprueba o corrige **cada factura** (o varias en lote); ninguna factura se aprueba sola. Esa es la regla RN-05 del documento de requisitos («ninguna sugerencia se vuelve definitiva sin aprobación de una persona con rol de contador»). El mismo documento deja como **pregunta abierta** si se permite aceptar automáticamente las sugerencias de muy alta confianza.
+
+Niveles de automatización:
+
+| Nivel | Qué hace el sistema | Estado |
+|---|---|---|
+| 0 | Nada: captura manual | Es lo que el proyecto reemplaza |
+| 1 | Lee y valida; el contador aprueba cada factura o un lote | **Hecho** (aprobar, corregir, rechazar, aprobar en lote) |
+| 2 | Confirma solo la **lectura** de un PDF o foto cuando todos sus campos superan el umbral (90 %) | **Hecho** (interruptor de confianza, T5; por probar) |
+| 3 | **Aprueba solo la clasificación** cuando se cumplen condiciones estrictas | **Sin hacer: requiere decisión D-03** |
+| 4 | Sugiere con inteligencia artificial lo que las reglas no resuelven | Pospuesto |
+
+**Propuesta para el nivel 3 (si el dueño lo autoriza):** interruptor del administrador, apagado por omisión, que apruebe solas únicamente las facturas que cumplan **todas**: XML (no PDF ni foto), estado SAT vigente, categoría por clave asignada a mano o regla por emisor (nunca por sugerencia de división), sin alertas (monto atípico, repetida, efectivo, 69-B, emisor nuevo), periodo abierto y monto menor a un tope configurable. Cada aprobación automática queda en la bitácora marcada como automática, se muestra «Aprobada automáticamente» en pantalla y el contador puede revisarla por muestreo y corregirla mientras el periodo esté abierto. El resto sigue pasando por el contador.
+
+---
+
 ## 1. Observaciones del dueño
 
 ### O-01. Botones: animaciones y transiciones suaves, con colores que se distingan
@@ -67,6 +85,41 @@ Estados: **Pendiente** (anotada, sin aplicar) · **Decisión** (falta que el due
 - **Cambio a realizar:** sustituirlo por una frase formal y corta (propuesta en O-02): «Resumen del trabajo pendiente con las facturas de los clientes y orden sugerido para atenderlo.»
 - **Criterio a cumplir:** una sola oración de menos de 20 palabras, sin repetir el nombre de la pantalla, mismo tamaño y color que el resto de las indicaciones.
 
+### O-05. Tablero: «Qué hacer hoy» se ve muy tenue y no se distingue que lleva prioridad
+- **Estado:** Pendiente.
+- **Dónde:** `src/app/dashboard/page.tsx`, la tarjeta «Qué hacer hoy» (usa `<Tarjeta>` con fondo y borde iguales a los de las demás tarjetas).
+- **Observación:** al abrir el tablero no se ve que «Qué hacer hoy» es lo primero que hay que atender; tiene el mismo peso visual que el resto.
+- **Cambio a realizar:** destacar la tarjeta con un borde o franja del color de acento (`accent`), fondo `accent-tint`, título más grande (`text-title`) y un indicador de prioridad (por ejemplo, «Prioridad 1» en la primera tarea y los números en círculos rellenos con el color de su urgencia: error, aviso o información). El botón de la primera tarea pasa a variante `primario` y los demás quedan `secundario`.
+- **Criterio a cumplir:** a primera vista (sin leer) se identifica «Qué hacer hoy» como el bloque principal y la primera tarea como la más urgente; solo hay un botón primario en el bloque; contraste del texto de al menos 4.5:1; mismos tamaños de la escala del sistema.
+
+### O-06. Registrar en la bitácora «quitar la app de códigos» y «exigir o dejar opcionales los dos pasos» (antes C-03)
+- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Dónde:** `src/app/usuarios/acciones.ts` (`restablecerDosPasos`, `exigirDosPasos`), `src/lib/bitacora.ts`, `src/lib/bitacora-texto.ts` y un script nuevo de `supabase/` que amplíe el tipo `accion_bitacora`.
+- **Observación:** esas dos acciones bajan la seguridad de una cuenta y no dejan rastro, a diferencia de restablecer contraseña y cambiar rol.
+- **Cambio a realizar:** registrar ambas en la bitácora, con la persona afectada y quién las hizo, antes de ejecutar el cambio (como se hace con la contraseña). Agregar los textos legibles y los filtros de la bitácora.
+- **Criterio a cumplir:** cada acción aparece en la bitácora con fecha, administrador y persona afectada; si la bitácora no puede registrarla, la acción no se hace; el filtro por acción de la bitácora las incluye; hay prueba automática de permisos (solo administrador).
+
+### O-07. Facturas canceladas contadas como «Con error» (antes C-04)
+- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Dónde:** `src/app/dashboard/page.tsx` (tarjeta «Con error» y la tarea «Resuelve N archivos con error»), `src/app/clientes/[clienteId]/page.tsx` (filtro `estado=error`, lista y «Siguiente paso»), `src/lib/datos.ts` (cómo se asigna el estado).
+- **Observación:** los 3 archivos «Con error» de AGRO CONCENTRADORA ALCANTAR son XML bien leídos de facturas **canceladas ante el SAT**. El tablero dice «No se pudieron leer» y el siguiente paso sugiere «Reintentar» o pedir el archivo de nuevo, que no aplica.
+- **Cambio a realizar:** mostrar las canceladas con su propio estado («Cancelada ante el SAT»; tono aviso o neutro), no contarlas en «Con error» y limitar «Con error» a fallos reales de lectura. Separar el texto de ayuda según el motivo.
+- **Criterio a cumplir:** una factura cancelada no aumenta la cifra «Con error» ni genera la tarea «Resuelve archivos con error»; su insignia dice «Cancelada»; el texto no pide reintentar ni reenviar; el filtro de la ficha permite ver las canceladas aparte.
+
+### O-08. Contradicción «SAT: Sin consultar» y «Cancelada ante el SAT» (antes C-05)
+- **Estado:** Pendiente. **Confirmada por el dueño.**
+- **Dónde:** lista de archivos de la ficha del cliente (insignia `SAT:`) y el dato guardado de estado SAT de esas facturas.
+- **Observación:** el mismo archivo muestra «SAT: Sin consultar» y, a la vez, «Cancelada ante el SAT».
+- **Cambio a realizar:** que la insignia refleje el estado guardado (cancelada) y, si la cancelación vino de otra fuente, que se indique cuál; si el dato falta, completarlo al reconsultar.
+- **Criterio a cumplir:** la insignia SAT y el motivo del archivo nunca se contradicen.
+
+### O-09. Descripciones de las tarjetas y títulos de sección: más serias, igualmente entendibles
+- **Estado:** Decisión (voz, ver D-01) y Pendiente. Se resuelve junto con O-02.
+- **Dónde:** el texto bajo el título de cada tarjeta y de cada sección (`<Tarjeta descripcion=…>` y encabezados numerados). Ejemplo citado: pantalla de revisión, `src/app/revision/[facturaId]/RevisionClient.tsx`, sección «3. Tu decisión» con la descripción «Aprueba si todo está bien, corrige las categorías o rechaza la factura.».
+- **Observación:** el tono es coloquial y se dirige al lector con «tú» («Tu decisión»). Se pide un registro más serio y claro. Se **interpretó** que el título «3. Tu decisión» debe pasar a «3. Decisión sobre la factura», como en la pantalla de resultado, que ya dice «3. Decisión»; confirmar si se quería otro título.
+- **Cambio a realizar:** reescribir los títulos y descripciones de tarjetas con el mismo criterio de O-02. Propuesta para este ejemplo: título «3. Decisión sobre la factura»; descripción «Apruebe la clasificación si es correcta, corrija las categorías o rechace la factura.» (o, impersonal: «Aprobación de la clasificación, corrección de las categorías o rechazo de la factura.»).
+- **Criterio a cumplir:** el título de la sección es el mismo antes y después de decidir; ningún título usa «Tu»; descripciones de una o dos oraciones; mismos tamaños y colores.
+
 ---
 
 ## 2. Decisiones pendientes
@@ -74,6 +127,8 @@ Estados: **Pendiente** (anotada, sin aplicar) · **Decisión** (falta que el due
 | Id | Tema | Opciones |
 |---|---|---|
 | D-01 | Voz de los textos de la aplicación | **Impersonal** («Alta de las personas del despacho…»), **usted** («Dé de alta…») o mantener **tú**. Hoy casi todo el sistema trata de «tú». Elegir una y aplicarla en pantallas, avisos, diálogos y manual |
+| D-03 | **Nivel 3 de automatización** (aprobar solas las facturas que cumplan condiciones estrictas) | **Sí**, con el interruptor y las condiciones de la sección 0; **no** (el contador siempre aprueba cada una, como pide RN-05); o **después**, junto con la IA. Hoy no existe |
+| D-04 | Confirmaciones al aprobar y rechazar | Hoy aprobar abre un diálogo de confirmación y rechazar pide un motivo y luego otro diálogo. Si el objetivo es que el contador «solo apruebe», puede restar rapidez: dejar el diálogo solo para rechazar y ofrecer «Deshacer» al aprobar, o mantenerlo porque una factura aprobada ya no se puede corregir |
 | D-02 | Etiquetas de dos pasos en la lista de usuarios | Hoy: **Obligatorios** / **Opcionales**. El texto original de la petición llegó cortado; confirmar si se quería otra cosa |
 
 ---
@@ -85,15 +140,20 @@ Estados: **Pendiente** (anotada, sin aplicar) · **Decisión** (falta que el due
 | C-01 | Todas las pantallas con indicación de encabezado | Ver O-02 | Ver O-02 | Ver O-02 |
 | C-02 | Panel angosto del navegador | En pantallas chicas las tablas se desplazan de lado y el menú «Acciones» queda cerca del borde | Revisar en celular cuando se retome el diseño móvil (hoy fuera de alcance) | Ninguna tabla oculta su columna de acciones sin que se note |
 
-| C-03 | `src/app/usuarios/acciones.ts` (`restablecerDosPasos`, `exigirDosPasos`) | Quitar la app de códigos a una cuenta, o dejar de exigirle los dos pasos, baja la seguridad de esa cuenta y **no queda registrado en la bitácora** (sí quedan restablecer contraseña y cambiar rol) | Registrar ambas acciones en la bitácora con la persona afectada y quién las hizo (valores nuevos de `accion_bitacora`, script 52, y texto en `src/lib/bitacora-texto.ts`) | Cada una aparece en la bitácora con su fecha, el administrador y la persona; la lista de filtros de la bitácora incluye las acciones nuevas |
+| C-03 | Confirmada por el dueño: ver O-06 | | | |
 
-| C-04 | Tablero (`src/app/dashboard/page.tsx`, tarea «Resuelve N archivos con error» y tarjeta «Con error»), ficha del cliente (`src/app/clientes/[clienteId]/page.tsx`, filtro `estado=error`) y el «Siguiente paso» de esa ficha | Los 3 archivos «Con error» de AGRO CONCENTRADORA ALCANTAR no tienen un fallo de lectura: son XML bien leídos de facturas **canceladas ante el SAT**. Aun así el tablero dice «No se pudieron leer» y el siguiente paso sugiere «Reintentar» o «pídeselo de nuevo al cliente», que no aplica | Mostrar las canceladas con su propio estado («Cancelada ante el SAT», tono aviso o neutro) y no contarlas en «Con error»; limitar «Con error» a fallos reales de lectura; separar el texto del siguiente paso según el motivo | Una factura cancelada no aumenta la cifra «Con error» ni genera la tarea «Resuelve archivos con error»; su insignia dice «Cancelada»; el texto de ayuda no pide reintentar ni reenviar |
-| C-05 | Lista de archivos de la ficha del cliente (insignia `SAT:`) | Esos mismos archivos muestran «SAT: Sin consultar» y, a la vez, «Cancelada ante el SAT». Se contradicen: si ya se sabe que está cancelada, la consulta se hizo | Que la insignia SAT refleje el estado guardado (cancelada) o, si la cancelación vino de otra fuente, que lo diga | La insignia SAT y el motivo nunca se contradicen para el mismo archivo |
+| C-04 | Confirmada por el dueño: ver O-07 | | | |
+| C-05 | Confirmada por el dueño: ver O-08 | | | |
 
 | C-06 | Resultado de la subida de archivos (`src/app/clientes/[clienteId]/SubirArchivos.tsx`, paso 3 «Resultado») | Cada archivo dice «Leído y guardado: …» y, al lado, una etiqueta «Recibido». Dos estados distintos para lo mismo; «Recibido» sugiere que aún no se lee | Mostrar la etiqueta de estado real del archivo después de leerlo (por ejemplo «Leído» o «Por revisar») | La etiqueta y el texto del archivo nunca se contradicen y no cambian de tamaño ni de color |
 | C-07 | Bandeja de revisión (`src/app/bandeja/page.tsx` y la prioridad en `src/lib/datos.ts`) | Las 3 facturas del cliente nuevo salen con «Prioridad alta: Primera factura de este proveedor». Con un cliente nuevo todo es «alta», así que «Empieza por esta: es la más urgente» pierde sentido | Que «primera factura de este proveedor» sea una alerta informativa y no suba la prioridad; reservar «alta» para cancelada, monto atípico, 69-B o efectivo sobre el límite. Decidir el criterio con el contador | En un cliente nuevo no todas las facturas son «alta»; el orden por prioridad distingue casos realmente urgentes |
 | C-08 | Vista de la factura (`src/components/ui/VistaFactura.tsx`) y miniatura de la bandeja | La factura de un gasto recibido muestra «INGRESO» / «CFDI · INGRESO» porque es el tipo de comprobante del emisor. Quien revisa puede entender que es un ingreso del cliente, cuando es un gasto | Rotular «Tipo de comprobante: Ingreso (del emisor)» o mostrar primero «Gasto del cliente» y dejar el tipo del CFDI como dato secundario | No hay una palabra «Ingreso» sola junto a una factura recibida; la relación con el cliente se lee de un vistazo |
 | C-09 | Pantalla de revisión (`src/app/revision/[facturaId]/RevisionClient.tsx`) | Los botones de decisión («3. Tu decisión») quedan al final de una pantalla larga; hay que bajar mucho tras comparar el documento. Revisar en pantalla de escritorio, donde puede que ya queden a la vista | Si en escritorio quedan lejos, fijar una barra de decisión (aprobar, corregir, rechazar y atajos) visible al pie o en una columna lateral | En un escritorio de 1080 px, los tres botones están visibles sin desplazarse al revisar una factura de 2 a 3 conceptos |
+
+| C-10 | Selector de corrección de la revisión (`src/app/revision/[facturaId]/RevisionClient.tsx`) | En una factura **recibida** (gasto) la lista de categorías ofrece también «Otros ingresos», «Servicios prestados» y «Ventas de bienes» | Mostrar solo categorías de gasto en facturas recibidas y solo de ingreso en las emitidas (como ya lo hace la clasificación automática) | Al corregir una factura recibida no aparece ninguna categoría de ingreso, y viceversa |
+| C-11 | Revisión y Reglas (`RevisionClient.tsx`, `src/app/reglas/page.tsx`) | En ancho angosto, el botón «Crear la regla: siempre a «Gastos no deducibles»» se recorta, la tabla de corrección se desplaza de lado y el botón «Borrar» de una regla queda fuera de pantalla | Hacer que esos botones se ajusten en varias líneas y que la acción de cada regla quede visible. Verificar también en escritorio | Ningún botón de acción queda fuera de la pantalla ni con el texto cortado en 1024 px de ancho |
+| C-12 | Resultado de rechazar (`RevisionClient.tsx`) y «Excluidas del resumen» (`src/app/resumen/page.tsx`) | El motivo sale con doble punto («…flujo..») y, en el resumen, la frase «Excluida del resumen: motivo» aparece repetida | Quitar el punto sobrante y mostrar el motivo una sola vez | El motivo aparece una vez y sin puntuación duplicada |
+| C-13 | Aprobar y rechazar (`RevisionClient.tsx`) | **Probado en pantalla con 3 facturas de Prueba 1:** aprobar (con diálogo), corregir y aprobar (con regla ofrecida y creada), y rechazar (con motivo y diálogo) funcionan; el resumen de octubre dio gastos 4,800, deducibles 4,000 e IVA acreditable 640, como se esperaba. El atajo `R` no abrió el motivo en la prueba automática; falta probar los atajos con teclado real | Probar `A`, `C`, `R`, `N` y `?` con teclado físico | Cada atajo hace lo indicado y no actúa dentro de campos de texto |
 
 ---
 
