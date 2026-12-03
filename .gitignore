@@ -41,3 +41,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Documentos: solo se versiona el archivo de observaciones; lo demás de docs/ se queda local
+/docs/*
+!/docs/observaciones-revision.md

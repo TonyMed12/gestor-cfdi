@@ -140,7 +140,7 @@ Niveles de automatización:
 - **Estado:** Pendiente.
 - **Dónde:** textos de pantalla, exportaciones y bitácora. Hay unas **181 líneas en 84 archivos** de `src/` con « ». Los que más tienen: `src/app/clientes/[clienteId]/archivos/[archivoId]/page.tsx` (15), `src/app/revision/[facturaId]/RevisionClient.tsx` (13), `src/lib/pdf-resumen.ts` (8), `src/lib/exportar-resumen.ts` (6), `src/components/ui/Asistente.tsx` (6), `CorregirLectura.tsx` (5), `src/app/bandeja/page.tsx` (5), `src/lib/bitacora-texto.ts` (4), `VistaFactura.tsx` (4), `Boton.tsx` (4), `src/app/entrada/ArchivoSinCliente.tsx` (4) y `src/app/clientes/[clienteId]/page.tsx` (4).
 - **Observación:** el sistema usa comillas angulares («Honorarios y servicios profesionales»). Se pidió usar comillas dobles.
-- **Cambio a realizar:** reemplazar cada « y » por comillas dobles rectas `"`: `Categoría propuesta: «Honorarios y servicios profesionales»` pasa a `Categoría propuesta: "Honorarios y servicios profesionales"`. En JSX usar `&quot;` o `{'"'}` para no romper la regla de lint de entidades sin escapar; en cadenas de código, escaparlas. Si se prefiere la comilla tipográfica curva (“ ”), decirlo antes de aplicar. Actualizar las pruebas que comparan textos y el manual de usuario.
+- **Cambio a realizar:** reemplazar cada « y » por comillas dobles rectas `"`: `Categoría propuesta: «Honorarios y servicios profesionales»` pasa a `Categoría propuesta: "Honorarios y servicios profesionales"`. En JSX usar `&quot;` o `{'"'}` para no romper la regla de lint de entidades sin escapar; en cadenas de código, escaparlas. Si se prefiere la comilla tipográfica curva (“ ”), decirlo antes de aplicar. Actualizar las pruebas que comparan textos.
 - **Criterio a cumplir:** `grep -rn "«\|»" src` no devuelve resultados; ningún texto queda con una sola comilla; `tsc`, `eslint`, las pruebas y la compilación pasan; las exportaciones (PDF, Excel, CSV) y la bitácora también muestran las comillas nuevas.
 
 ### O-13. Subcategorías y grupos: que se distinga dónde termina una y empieza otra
@@ -265,7 +265,7 @@ El número es una estimación para orientar el trabajo, no una medición: se act
 ## 3.3 Inteligencia artificial: tiempo y opciones gratuitas (respuesta del 2 de diciembre)
 
 **Tiempo estimado** (un desarrollador, sin contar el repaso del contador):
-- **Prueba de concepto:** de 8 a 12 horas. Interruptor de IA, sugerir la categoría de los conceptos sin regla con confianza y explicación, tabla de trazabilidad, rótulo «Sugerencia de IA» en bandeja y revisión, límite de llamadas y pruebas con respuestas simuladas (tareas IA1 a IA3, IA5 y IA6 de `docs/53-prompt-tareas-pendientes.md`).
+- **Prueba de concepto:** de 8 a 12 horas. Interruptor de IA, sugerir la categoría de los conceptos sin regla con confianza y explicación, tabla de trazabilidad, rótulo «Sugerencia de IA» en bandeja y revisión, límite de llamadas y pruebas con respuestas simuladas (el detalle de esas tareas está en el commit `1e25f06` del historial de git, archivo `docs/53-prompt-tareas-pendientes.md`).
 - **Completa:** de 20 a 25 horas. Agrega el tratamiento fiscal sugerido (deducible, IVA, retenciones), control de costos por cliente, medición de aceptación y documento de privacidad (IA4, IA7 y IA8).
 - **Recomendación:** no meterla antes de la entrega del 4 de diciembre. Corregir primero las observaciones y presentar la IA como la fase siguiente ya diseñada.
 
