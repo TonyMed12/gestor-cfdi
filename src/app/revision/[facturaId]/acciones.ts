@@ -3,6 +3,7 @@
 import { mensajeDevolver } from "@/lib/aprobacion-automatica";
 import { revalidatePath } from "next/cache";
 import { reglaSugerida, type ReglaOfrecida } from "@/lib/regla-sugerida";
+import { seClasifica } from "@/lib/clasificacion/naturaleza";
 import type { Factura } from "@/lib/types";
 import { registrarAccion } from "@/lib/bitacora";
 import { getCategorias, getFacturaPorId } from "@/lib/datos";
@@ -107,7 +108,7 @@ async function aprobar(
   // Todos los conceptos deben tener categoría antes de aprobar. Solo se escriben los de esta factura.
   const fijados: { conceptoId: string; categoriaId: string }[] = [];
   for (const c of factura.conceptos) {
-    if (!c.id) continue;
+    if (!c.id || !seClasifica(factura.tipoComprobante)) continue; // pagos y traslados: se aprueban sin categoría
     const categoriaId = corregidas[c.id] ?? (c.categoria ? idPorNombre.get(c.categoria) : undefined);
     if (!categoriaId) return { error: `Falta la categoría del concepto "${c.descripcion}".` };
     fijados.push({ conceptoId: c.id, categoriaId });
@@ -200,7 +201,7 @@ export async function aprobarFacturasEnLote(facturaIds: string[]): Promise<Resul
       });
       continue;
     }
-    const sinCategoria = factura.conceptos.filter((c) => !c.categoria).length;
+    const sinCategoria = seClasifica(factura.tipoComprobante) ? factura.conceptos.filter((c) => !c.categoria).length : 0;
     if (sinCategoria > 0) {
       resultado.noAprobadas.push({
         id,

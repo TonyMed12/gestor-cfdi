@@ -7,9 +7,14 @@ import {
   categoriaDeIngresoDeClave,
   categoriaSugeridaDeClave,
   elegirCategoria,
+  origenDeResultado,
   esCategoriaDeIngreso,
 } from "./categorias-por-defecto";
 import { REGLAS_BASE } from "./reglas-base-claves";
+import { categoriaHeredada } from "./clasificacion/herencia";
+import { clasificarConcepto } from "./clasificacion/motor";
+import { seClasifica } from "./clasificacion/naturaleza";
+import type { Herencia } from "./clasificacion/tipos";
 import { faltaLaFuncion, filtrosParaLaBase, reglasParaLaBase } from "./bandeja-parametros";
 import { getFacturasConAlerta } from "./alertas-datos";
 import { formasDeFragmento, type BusquedaUuid } from "./busqueda.ts";
@@ -379,10 +384,11 @@ async function facturasDePagina(
   const { data, error } = await supabase.from("factura").select(SELECCION_FACTURA).in("id", enPagina.map((p) => p.id));
   if (error) throw new Error(`No se pudieron leer las facturas: ${error.message}`);
   const porId = new Map((data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, f]));
+  const herencias = await getHerencias(supabase, notasPendientes([...porId.values()]), porClave, porEmisor);
   return enPagina.flatMap((p) => {
     const fila = porId.get(p.id);
     if (!fila) return [];
-    const factura = conCategoria(aFactura(fila), porClave, porEmisor);
+    const factura = conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id));
     factura.emisorNuevo = p.emisorNuevo;
     if (p.alta) {
       factura.prioridad = "alta";
@@ -475,6 +481,8 @@ export async function getFacturasPorRevisar(
     conteoPorContraparte(supabase, ligeras.map((f) => ({ relacion: f.relacion, rfc: contraparteDe(f) }))),
   ]);
 
+  const herencias = await getHerencias(supabase, notasPendientes(ligeras), porClave, porEmisor);
+
   // 3) Prioridad (RF-31) de todas: primero lo que bloquea el resumen, luego lo que conviene mirar.
   type Prioridad = {
     id: string; alta: boolean; motivo?: string; emisorNuevo: boolean; origen?: OrigenClasificacion;
@@ -483,9 +491,13 @@ export async function getFacturasPorRevisar(
   const prioridades: Prioridad[] = ligeras.map((f) => {
     const deEmisor = porEmisor.get(contraparteDe(f));
     const elegidas = f.concepto.map((c) =>
-      elegirCategoria({ clave: c.clave_prod_serv, relacion: f.relacion, manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv] }),
+      elegirCategoria({
+        clave: c.clave_prod_serv, relacion: f.relacion, tipoComprobante: f.tipo_comprobante,
+        manual: porClave.get(c.clave_prod_serv), deEmisor, base: REGLAS_BASE[c.clave_prod_serv], heredada: herencias.get(f.id),
+      }),
     );
-    const sinCategoria = elegidas.some((e) => !e.categoria);
+    // Los pagos y traslados no se clasifican: no les falta categoría.
+    const sinCategoria = seClasifica(f.tipo_comprobante) && elegidas.some((e) => !e.categoria);
     const emisorNuevo = conteo.get(`${f.cliente_id}|${f.relacion}|${contraparteDe(f)}`) === 1;
     return {
       id: f.id,
@@ -895,6 +907,38 @@ export async function mapaReglasEmisor(): Promise<Map<string, string>> {
   );
 }
 
+// Lo que cada nota de crédito pendiente hereda de las facturas que corrige (relación 01 ya enlazada en el
+// repositorio). Si la consulta falla, la nota se clasifica como una factura normal.
+async function getHerencias(
+  supabase: Awaited<ReturnType<typeof supabaseServidor>>,
+  notas: string[],
+  porClave: Map<string, string>,
+  porEmisor: Map<string, string>,
+): Promise<Map<string, Herencia>> {
+  const herencias = new Map<string, Herencia>();
+  for (let i = 0; i < notas.length; i += 150) {
+    const { data: relaciones, error } = await supabase
+      .from("factura_relacion").select("factura_id, factura_relacionada_id")
+      .in("factura_id", notas.slice(i, i + 150)).eq("tipo_relacion", "01").not("factura_relacionada_id", "is", null);
+    if (error || !relaciones?.length) continue;
+    const { data, error: errorOriginales } = await supabase
+      .from("factura").select(SELECCION_FACTURA).in("id", relaciones.map((r) => r.factura_relacionada_id as string));
+    if (errorOriginales) continue;
+    const originales = new Map(
+      (data as unknown as FilaFacturaCompleta[]).map((f) => [f.id, conCategoria(aFactura(f), porClave, porEmisor)]),
+    );
+    for (const nota of new Set(relaciones.map((r) => r.factura_id as string))) {
+      const suyas = relaciones.flatMap((r) => (r.factura_id === nota ? (originales.get(r.factura_relacionada_id as string) ?? []) : []));
+      const herencia = categoriaHeredada(suyas.flatMap((f) => f.conceptos), suyas.map((f) => f.uuidFiscal).join(", "));
+      if (herencia) herencias.set(nota, herencia);
+    }
+  }
+  return herencias;
+}
+
+const notasPendientes = (filas: { id: string; tipo_comprobante: string; estado_revision?: string }[]) =>
+  filas.filter((f) => f.tipo_comprobante === "E" && f.estado_revision !== "clasificado").map((f) => f.id);
+
 // Cada concepto se clasifica solo, con el orden de elegirCategoria (categorias-por-defecto.ts):
 // clave asignada a mano, regla por emisor, regla base, sugerencia por la clave y sin clasificar,
 // tomando solo categorías de ingreso en emitidas y de gasto en recibidas.
@@ -902,6 +946,7 @@ function conCategoria(
   factura: Factura,
   porClave: Map<string, string>,
   porEmisor: Map<string, string>,
+  heredada?: Herencia, // notas de crédito: la categoría de la factura que corrigen
 ): Factura {
   // En recibidas el emisor es el proveedor; en emitidas, el cliente que recibe la factura.
   const contraparte = factura.relacion === "recibida" ? factura.emisorRfc : factura.receptorRfc;
@@ -912,20 +957,26 @@ function conCategoria(
     if (factura.estadoRevision === "clasificado") {
       return { ...c, categoria: c.categoriaGuardada ?? undefined, origen: undefined };
     }
-    const { categoria, origen } = elegirCategoria({
+    const r = clasificarConcepto({
       clave: c.claveProdServ,
       relacion: factura.relacion,
+      tipoComprobante: factura.tipoComprobante,
       manual: porClave.get(c.claveProdServ),
       deEmisor,
       base: REGLAS_BASE[c.claveProdServ],
+      heredada,
     });
-    return { ...c, categoria, origen };
+    return {
+      ...c, categoria: r.categoria, origen: origenDeResultado(r),
+      confianza: r.confianza, motivo: r.motivo, dudoso: r.dudoso, alternativas: r.alternativas, alertas: r.alertas,
+    };
   });
 
   const sinCategoria = factura.conceptos.filter((c) => !c.categoria).length;
   const nombres = new Set(factura.conceptos.flatMap((c) => (c.categoria ? [c.categoria] : [])));
-  factura.categoriaPropuesta =
-    nombres.size === 0
+  factura.categoriaPropuesta = !seClasifica(factura.tipoComprobante)
+    ? "No se clasifica"
+    : nombres.size === 0
       ? "Sin clasificar"
       : sinCategoria > 0
         ? `Faltan ${sinCategoria} de ${factura.conceptos.length} conceptos`
@@ -964,7 +1015,9 @@ export async function getFacturaPorId(id: string): Promise<Factura | undefined> 
   if (error) throw new Error(`No se pudo leer la factura: ${error.message}`);
   if (!data) return undefined;
   const [porClave, porEmisor] = await Promise.all([mapaClaveCategoria(), mapaReglasEmisor()]);
-  return conCategoria(aFactura(data as unknown as FilaFacturaCompleta), porClave, porEmisor);
+  const fila = data as unknown as FilaFacturaCompleta;
+  const herencias = await getHerencias(supabase, notasPendientes([fila]), porClave, porEmisor);
+  return conCategoria(aFactura(fila), porClave, porEmisor, herencias.get(fila.id));
 }
 
 export type Categoria = { id: string; nombre: string; deducibleDefault: boolean };
