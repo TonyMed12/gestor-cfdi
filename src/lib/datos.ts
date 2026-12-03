@@ -1002,15 +1002,24 @@ export async function getEnlaceEnvio(clienteId: string): Promise<{ token: string
 }
 
 // Facturas de la bandeja de entrada cuyo RFC no coincide con ningún cliente (RF-01).
-export async function getArchivosSinCliente(): Promise<{ id: string; nombre: string; motivo: string; recibido: string }[]> {
+export type ArchivoDeEntrada = { id: string; nombre: string; motivo: string; recibido: string };
+
+// T4: los descartados no salen aquí; se consultan con `descartados`.
+export async function getArchivosSinCliente(descartados = false): Promise<ArchivoDeEntrada[]> {
   const supabase = await supabaseServidor();
-  const { data, error } = await supabase
+  const base = () => supabase
     .from("archivo")
     .select("id, ruta_original, motivo_error, recibido_en")
     .is("cliente_id", null)
     .order("recibido_en", { ascending: false });
+  let { data, error } = await (descartados
+    ? supabase.from("archivo").select("id, ruta_original, motivo_error:motivo_descarte, recibido_en")
+      .is("cliente_id", null).not("descartado_en", "is", null).order("descartado_en", { ascending: false })
+    : base().is("descartado_en", null));
+  // Base sin el script 45: todavía no hay descartes.
+  if (error?.code === "42703") ({ data, error } = descartados ? { data: [], error: null } : await base());
   if (error) throw new Error(`No se pudo leer la bandeja de entrada: ${error.message}`);
-  return data.map((a) => ({
+  return (data ?? []).map((a) => ({
     id: a.id,
     nombre: a.ruta_original.split("/").pop() ?? a.ruta_original,
     motivo: a.motivo_error ?? "",

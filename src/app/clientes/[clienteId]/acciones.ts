@@ -560,8 +560,8 @@ async function guardarSinCliente(
   const { data: repetido } = await admin
     .from("archivo").select("id")
     .eq("despacho_id", despachoId).is("cliente_id", null).eq("huella_sha256", huella)
-    .maybeSingle();
-  if (repetido) return { texto: "Ya está en la bandeja de entrada", bien: false };
+    .limit(1).maybeSingle();
+  if (repetido) return { texto: "Ya está en la bandeja de entrada (en «Sin cliente» o en «Descartados»)", bien: false };
 
   const id = crypto.randomUUID();
   const ruta = `entrada/${despachoId}/${id}/${nombreSeguro(nombre)}`;

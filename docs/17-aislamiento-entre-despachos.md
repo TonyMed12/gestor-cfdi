@@ -67,6 +67,7 @@ Además se reforzó `getEnlaceEnvio` (`src/lib/datos.ts`). Lee el token del enla
 | Página del enlace | `enviar/[token]/page.tsx` | Sí, al leer el nombre del cliente | Solo el cliente de ese token |
 | `aprobarFactura`, `aprobarFacturasEnLote`, `rechazarFactura` | `revision/[facturaId]/acciones.ts` | Sí, al fijar categorías y marcar el archivo | Primero leen la factura con la sesión (RLS); las categorías se validan contra las del despacho |
 | `guardarDeducible` | igual | No | RLS con la sesión |
+| `asignarArchivo`, `descartarArchivo`, `urlArchivoEntrada` (T4) | `entrada/acciones.ts` | Sí: mover, marcar o firmar un archivo sin cliente | Antes leen el archivo con la sesión y exigen que sea del despacho; asignar y descartar, solo administrador y contador |
 | `crearUsuario` | `usuarios/acciones.ts` | Sí, al crear la cuenta | Solo el administrador; la fila del usuario se inserta con la sesión, en su despacho (RLS) |
 | `restablecerContrasena` (T3) | `usuarios/acciones.ts` | Sí, al poner la contraseña temporal | Solo el administrador; antes lee a la persona con la sesión y su despacho (RLS) |
 | `cambiarRolUsuario` (T3) | `usuarios/acciones.ts` | No | Solo el administrador; RLS con la sesión |

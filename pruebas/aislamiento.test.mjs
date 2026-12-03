@@ -386,6 +386,7 @@ test("G1: cada uso de la clave de servicio (que salta RLS) está revisado en doc
     "src/app/enviar/[token]/page.tsx": 1,
     "src/app/revision/[facturaId]/acciones.ts": 2,
     "src/app/usuarios/acciones.ts": 4, // +1 en G2: restablecer el segundo factor; +1 en T3: contraseña temporal. Ambos tras comprobar que la persona es del despacho
+    "src/app/entrada/acciones.ts": 3, // T4: asignar, descartar y consultar un archivo sin cliente, tras comprobar rol y despacho con la sesión
     "src/lib/datos.ts": 1,
     "src/lib/enlace.ts": 5, // buscarAcceso, los intentos por IP (G6) y el contador de intentos del enlace (J1)
     "src/app/api/correo/entrante/route.ts": 1, // J2: webhook de correo; valida el secreto antes de usarla

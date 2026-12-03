@@ -171,6 +171,7 @@ const ACCIONES = {
   "src/app/clientes/[clienteId]/acciones-relleno.ts": { completarDatosDesdeXml: "decisor" }, // L7 y C9
   "src/app/revision/[facturaId]/acciones-tipo-cambio.ts": { capturarTipoCambio: "decisor" }, // L7
   "src/app/enviar/[token]/acciones.ts": { desbloquearEnlace: "enlace" },
+  "src/app/entrada/acciones.ts": { asignarArchivo: "decisor", descartarArchivo: "decisor", urlArchivoEntrada: "personal" }, // T4
   "src/app/reglas/acciones.ts": { guardarReglaEmisor: "decisor", eliminarReglaEmisor: "decisor" },
   "src/app/resumen/acciones.ts": { cerrarPeriodo: "decisor" },
   "src/app/revision/[facturaId]/acciones.ts": {

@@ -15,6 +15,8 @@ export const ACCIONES: Record<string, string> = {
   elimino_cliente: "Eliminó los datos de un cliente", // D5
   restablecio_contrasena: "Restableció una contraseña", // T3
   cambio_rol: "Cambió el rol de una persona", // T3
+  asigno_archivo: "Asignó un archivo sin cliente", // T4
+  descarto_archivo: "Descartó un archivo sin cliente", // T4
 };
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
@@ -58,6 +60,11 @@ export function describirDetalle(
     const rol = (r: unknown) => NOMBRE_ROL[String(r)] ?? "sin dato";
     return `${String(detalle.nombre ?? "Una persona")}: de ${rol(detalle.rol_anterior)} a ${rol(detalle.rol_nuevo)}`;
   }
+  // T4: archivos de la bandeja de entrada.
+  if (accion === "asigno_archivo") {
+    return `${String(detalle.archivo ?? "Archivo")}${cliente ? ` → ${cliente}` : ""}${typeof detalle.resultado === "string" ? ` · ${detalle.resultado}` : ""}`;
+  }
+  if (accion === "descarto_archivo") return `${String(detalle.archivo ?? "Archivo")} · Motivo: ${String(detalle.motivo ?? "sin dato")}`;
   // I3 y F3: cambios en /configuracion.
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {
     const pesos = (v: unknown) => (typeof v === "number" ? `$${v.toLocaleString("es-MX", { minimumFractionDigits: 2 })}` : null);

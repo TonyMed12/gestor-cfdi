@@ -7,8 +7,9 @@ import { RecorridoProceso, SiguientePaso } from "@/components/ui/Recorrido";
 import { Tarjeta } from "@/components/ui/Tarjeta";
 import { TarjetaArchivo } from "@/components/ui/TarjetaArchivo";
 import { NOMBRE_APP } from "@/lib/config";
-import { getArchivosSinCliente, getPerfil } from "@/lib/datos";
+import { getArchivosSinCliente, getClientes, getPerfil } from "@/lib/datos";
 import { subirAEntrada } from "@/app/clientes/[clienteId]/acciones";
+import { AccionesSinCliente } from "./ArchivoSinCliente";
 
 export const metadata = { title: `Bandeja de entrada · ${NOMBRE_APP}` };
 
@@ -16,7 +17,12 @@ const fecha = (iso: string) =>
   new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function EntradaPage() {
-  const [perfil, sinCliente] = await Promise.all([getPerfil(), getArchivosSinCliente()]);
+  const [perfil, sinCliente, descartados, todos] = await Promise.all([
+    getPerfil(), getArchivosSinCliente(), getArchivosSinCliente(true), getClientes(),
+  ]);
+  // T4: el auxiliar ve la lista, pero asignar y descartar es de administrador y contador.
+  const decide = perfil?.rol === "administrador" || perfil?.rol === "contador";
+  const clientes = todos.filter((c) => c.activo !== false);
 
   return (
     <AppShell active="/entrada">
@@ -63,6 +69,7 @@ export default async function EntradaPage() {
                     estado="sin_cliente"
                     detalle={`Recibido el ${fecha(a.recibido)}`}
                     aviso={a.motivo || undefined}
+                    acciones={<AccionesSinCliente id={a.id} nombre={a.nombre} clientes={clientes} decide={decide} />}
                   />
                 </li>
               ))}
@@ -70,6 +77,30 @@ export default async function EntradaPage() {
           </>
         )}
       </Tarjeta>
+
+      {descartados.length > 0 && (
+        <Tarjeta
+          titulo={`Descartados (${descartados.length})`}
+          descripcion="Archivos sin cliente que alguien descartó. No se borran."
+          relleno={false}
+        >
+          <details className="px-5 py-3">
+            <summary className="cursor-pointer text-sm font-semibold">Ver los descartados</summary>
+            <ul className="m-0 flex list-none flex-col divide-y divide-border-row p-0">
+              {descartados.map((a) => (
+                <li key={a.id}>
+                  <TarjetaArchivo
+                    nombre={a.nombre}
+                    detalle={`Recibido el ${fecha(a.recibido)}`}
+                    aviso={a.motivo ? `Descartado: ${a.motivo}` : undefined}
+                    acciones={<AccionesSinCliente id={a.id} nombre={a.nombre} clientes={[]} decide={false} descartado />}
+                  />
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Tarjeta>
+      )}
 
       <SiguientePaso
         texto="Revisa las facturas que ya se leyeron"

@@ -5,7 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // "elimino_cliente" es de D5 (supabase/39-eliminar-datos-y-retencion.sql): la escribe la base al eliminar.
 export type AccionBitacora = "subio" | "corrigio" | "aprobo" | "exporto" | "cerro_periodo" | "elimino_cliente"
   | "aviso_cliente" | "configuro" // I2 e I3/F3 (supabase/38-aviso-al-cliente.sql)
-  | "restablecio_contrasena" | "cambio_rol"; // T3 (supabase/44-bitacora-usuarios.sql)
+  | "restablecio_contrasena" | "cambio_rol" // T3 (supabase/44-bitacora-usuarios.sql)
+  | "asigno_archivo" | "descarto_archivo"; // T4 (supabase/45-archivos-sin-cliente.sql)
 
 // Lo mínimo del cliente de Supabase que usa la bitácora: así se prueba contra una base de prueba (M6).
 type ClienteBitacora = Pick<SupabaseClient, "from">;
