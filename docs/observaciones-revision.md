@@ -9,7 +9,7 @@ Reglas que valen para todas las observaciones:
 - Las animaciones respetan «reducir movimiento» (la regla ya está en `globals.css`).
 - Cada cambio pasa `npx tsc --noEmit`, `npx eslint src pruebas`, `npm test` y `npm run build`.
 
-Estados: **Pendiente** (anotada, sin aplicar) · **Decisión** (falta que el dueño elija) · **Aplicada**.
+Estados: **Pendiente** (anotada, sin aplicar) · **Aplicada**. Las decisiones del dueño están en la sección 2.
 
 ---
 
@@ -46,7 +46,7 @@ Niveles de automatización:
 - **Criterio a cumplir:** en cada variante se distinguen a simple vista los cinco estados; la transición dura entre 150 y 200 ms; no hay cambio de tamaño ni salto de diseño; con «reducir movimiento» no hay animación; la altura mínima sigue siendo 40, 44 o 48 px según el tamaño; el contraste del texto es de al menos 4.5:1 en todos los estados.
 
 ### O-02. Indicaciones bajo el título de cada pantalla: más formales y entendibles para cualquier persona
-- **Estado:** Decisión (falta elegir la voz; ver D-01) y Pendiente.
+- **Estado:** Pendiente. Voz decidida: **impersonal** (D-01).
 - **Dónde:** la propiedad `descripcion` de `<EncabezadoPagina>` en cada pantalla (`src/app/**/page.tsx`). Ejemplo citado: `src/app/usuarios/page.tsx`, hoy «Aquí das de alta a las personas de tu despacho y decides qué hace cada una y qué clientes ve.».
 - **Observación:** el tono es demasiado coloquial («tu despacho», «Aquí das de alta…»). Debe ser más formal, sin perder claridad para quien no sabe de contabilidad ni de sistemas.
 - **Cambio a realizar:** reescribir todas las indicaciones de encabezado con un registro formal y sencillo: frases cortas, sin tecnicismos, sin diminutivos ni modismos, una o dos oraciones. Propuestas (impersonales, para no depender de la decisión D-01):
@@ -114,7 +114,7 @@ Niveles de automatización:
 - **Criterio a cumplir:** la insignia SAT y el motivo del archivo nunca se contradicen.
 
 ### O-09. Descripciones de las tarjetas y títulos de sección: más serias, igualmente entendibles
-- **Estado:** Decisión (voz, ver D-01) y Pendiente. Se resuelve junto con O-02.
+- **Estado:** Pendiente. Voz decidida: **impersonal** (D-01). Se resuelve junto con O-02.
 - **Dónde:** el texto bajo el título de cada tarjeta y de cada sección (`<Tarjeta descripcion=…>` y encabezados numerados). Ejemplo citado: pantalla de revisión, `src/app/revision/[facturaId]/RevisionClient.tsx`, sección «3. Tu decisión» con la descripción «Aprueba si todo está bien, corrige las categorías o rechaza la factura.».
 - **Observación:** el tono es coloquial y se dirige al lector con «tú» («Tu decisión»). Se pide un registro más serio y claro. Se **interpretó** que el título «3. Tu decisión» debe pasar a «3. Decisión sobre la factura», como en la pantalla de resultado, que ya dice «3. Decisión»; confirmar si se quería otro título.
 - **Cambio a realizar:** reescribir los títulos y descripciones de tarjetas con el mismo criterio de O-02. Propuesta para este ejemplo: título «3. Decisión sobre la factura»; descripción «Apruebe la clasificación si es correcta, corrija las categorías o rechace la factura.» (o, impersonal: «Aprobación de la clasificación, corrección de las categorías o rechazo de la factura.»).
@@ -158,7 +158,7 @@ Niveles de automatización:
 - **Criterio a cumplir:** sin consulta reciente no se puede cerrar (ni llamando directamente a la acción); con el servicio caído, el cierre con excepción exige motivo y queda registrado; la bitácora muestra la consulta y, en su caso, la excepción; hay pruebas automáticas de ambos caminos.
 
 ### O-15. Mensajes urgentes como ventana emergente
-- **Estado:** Pendiente. Ver decisión D-05.
+- **Estado:** Pendiente. Decisión D-05: componente propio sobre `<dialog>`.
 - **Dónde:** mensajes bloqueantes como «Faltan 7 facturas por revisar: apruébalas o recházalas antes de cerrar» (`src/lib/cierre.ts`, líneas 27 y 45), el aviso «Quedan 7 facturas por revisar en octubre 2026» del resumen (`src/app/resumen/page.tsx`), el paso 2 de `src/app/resumen/CerrarPeriodo.tsx`, y otros que impiden continuar (sesión vencida, servicio del SAT caído, error al guardar).
 - **Observación:** esos mensajes salen como un recuadro dentro de la página y pasan desapercibidos.
 - **Cambio a realizar:** crear un componente `DialogoAviso` (ventana modal estilo SweetAlert, con el mismo patrón de `DialogoConfirmacion`: `<dialog>` nativo, foco atrapado, Esc para cerrar) con ícono según el tono, título, una o dos frases y un botón principal con la acción (por ejemplo «Ver en la bandeja»). Se abre solo al intentar una acción bloqueada y al entrar a un paso que no se puede cumplir. El aviso en la página se conserva como recordatorio. Los avisos informativos siguen siendo en línea o breves (toast).
