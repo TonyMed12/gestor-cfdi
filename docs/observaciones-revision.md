@@ -120,6 +120,57 @@ Niveles de automatización:
 - **Cambio a realizar:** reescribir los títulos y descripciones de tarjetas con el mismo criterio de O-02. Propuesta para este ejemplo: título «3. Decisión sobre la factura»; descripción «Apruebe la clasificación si es correcta, corrija las categorías o rechace la factura.» (o, impersonal: «Aprobación de la clasificación, corrección de las categorías o rechazo de la factura.»).
 - **Criterio a cumplir:** el título de la sección es el mismo antes y después de decidir; ningún título usa «Tu»; descripciones de una o dos oraciones; mismos tamaños y colores.
 
+### Paréntesis del 2 de diciembre (noche)
+
+### O-10. Ficha del cliente, tarjeta «Por categoría»: texto más específico
+- **Estado:** Pendiente.
+- **Dónde:** `src/app/clientes/[clienteId]/page.tsx` (línea 290, `descripcion` de la tarjeta «Por categoría»). Texto actual: «Solo facturas aprobadas, de todos los periodos. Es una versión preliminar: los totales de cada mes están en el resumen del periodo.»
+- **Observación:** el texto es vago («versión preliminar») y no dice qué se suma, qué se deja fuera ni dónde están las cifras oficiales.
+- **Cambio a realizar:** reescribirlo diciendo qué contiene y qué no. Propuesta: «Suma por categoría de las facturas aprobadas de este cliente en todos sus meses, antes de impuestos. No incluye las pendientes, rechazadas ni canceladas. Los totales oficiales de cada mes están en el resumen del periodo.»
+- **Criterio a cumplir:** el texto responde qué se suma, qué se excluye y dónde ver los totales de un mes; el enlace «Ver el resumen» queda junto a él; mismo tamaño y color (`text-body`, `text-text-muted`).
+
+### O-11. Bandeja: «Empieza por esta: es la más urgente» por un rótulo formal
+- **Estado:** Pendiente.
+- **Dónde:** `src/app/bandeja/page.tsx` (línea 231, la tarjeta destacada de la primera factura; también su `aria-label` «Empieza por esta factura» en la línea 225).
+- **Observación:** el texto es coloquial.
+- **Cambio a realizar:** «Prioridad urgente» cuando el orden es por prioridad. Cuando el orden lo elige la persona, en lugar de «Empieza por esta: es la primera de la lista», usar «Primera de la lista». El `aria-label` pasa a «Factura de mayor prioridad».
+- **Criterio a cumplir:** los rótulos coinciden con los pedidos, mantienen el estilo `text-micro` en mayúsculas con color `accent-soft-text`, y no aparece «Empieza por esta» en ninguna pantalla.
+
+### O-12. Comillas: cambiar «…» por "…" en todo el sistema
+- **Estado:** Pendiente.
+- **Dónde:** textos de pantalla, exportaciones y bitácora. Hay unas **181 líneas en 84 archivos** de `src/` con « ». Los que más tienen: `src/app/clientes/[clienteId]/archivos/[archivoId]/page.tsx` (15), `src/app/revision/[facturaId]/RevisionClient.tsx` (13), `src/lib/pdf-resumen.ts` (8), `src/lib/exportar-resumen.ts` (6), `src/components/ui/Asistente.tsx` (6), `CorregirLectura.tsx` (5), `src/app/bandeja/page.tsx` (5), `src/lib/bitacora-texto.ts` (4), `VistaFactura.tsx` (4), `Boton.tsx` (4), `src/app/entrada/ArchivoSinCliente.tsx` (4) y `src/app/clientes/[clienteId]/page.tsx` (4).
+- **Observación:** el sistema usa comillas angulares («Honorarios y servicios profesionales»). Se pidió usar comillas dobles.
+- **Cambio a realizar:** reemplazar cada « y » por comillas dobles rectas `"`: `Categoría propuesta: «Honorarios y servicios profesionales»` pasa a `Categoría propuesta: "Honorarios y servicios profesionales"`. En JSX usar `&quot;` o `{'"'}` para no romper la regla de lint de entidades sin escapar; en cadenas de código, escaparlas. Si se prefiere la comilla tipográfica curva (“ ”), decirlo antes de aplicar. Actualizar las pruebas que comparan textos y el manual de usuario.
+- **Criterio a cumplir:** `grep -rn "«\|»" src` no devuelve resultados; ningún texto queda con una sola comilla; `tsc`, `eslint`, las pruebas y la compilación pasan; las exportaciones (PDF, Excel, CSV) y la bitácora también muestran las comillas nuevas.
+
+### O-13. Subcategorías y grupos: que se distinga dónde termina una y empieza otra
+- **Estado:** Pendiente. **Confirmar pantalla:** se entendió que se refiere a las listas agrupadas por categoría o por motivo.
+- **Dónde:** (1) `src/app/resumen/page.tsx`, «Totales por categoría» (el detalle de facturas de cada categoría) y «Excluidas del resumen», donde los grupos «Pendiente de aprobar · 7 facturas» y «Excluida del resumen: Cancelada ante el SAT · 3 facturas» quedan pegados, sin separación; (2) `src/app/revision/[facturaId]/RevisionClient.tsx`, «Conceptos de la factura y su categoría»; (3) `src/app/clientes/[clienteId]/page.tsx`, «Por categoría».
+- **Observación:** al leer, no se nota dónde acaba un grupo y empieza el siguiente.
+- **Cambio a realizar:** darle a cada grupo una cabecera propia (nombre y conteo en una insignia), un borde o fondo suave que lo encierre, separación vertical de 16 a 24 px entre grupos y filas con separador fino. Usar solo `border-border`, `surface-muted` y el acento del sistema.
+- **Criterio a cumplir:** en cada una de esas pantallas se identifica a simple vista el inicio y el final de cada grupo; las filas de un grupo no se mezclan con las del siguiente; sin cambios de tamaño de letra ni colores nuevos.
+
+### O-14. Cerrar un periodo: la consulta al SAT debe ser obligatoria
+- **Estado:** Pendiente. **Decisión recomendada:** sí, obligatoria.
+- **Dónde:** `src/app/resumen/CerrarPeriodo.tsx` (paso 1; la casilla «Continuar sin consultar ahora», línea 258), `src/lib/cierre.ts`, la acción de servidor que cierra y la función de base de datos de `supabase/22-cierre-de-periodo.sql`.
+- **Observación:** hoy se puede cerrar «sin consultar» marcando una casilla. Una factura cancelada después del cierre rompe un resumen ya fijo (RN-01, RF-22).
+- **Cambio a realizar:** quitar la casilla. El cierre exige que todas las facturas incluidas tengan una consulta al SAT con menos de 24 horas (valor configurable) y se valida **en el servidor** (y, de ser posible, en la función de base de datos), no solo en pantalla. Única excepción: si el servicio del SAT falla tras los reintentos, se permite «Cerrar con la consulta pendiente» pidiendo un motivo de al menos 5 letras, que se guarda en la bitácora y en el registro del cierre.
+- **Criterio a cumplir:** sin consulta reciente no se puede cerrar (ni llamando directamente a la acción); con el servicio caído, el cierre con excepción exige motivo y queda registrado; la bitácora muestra la consulta y, en su caso, la excepción; hay pruebas automáticas de ambos caminos.
+
+### O-15. Mensajes urgentes como ventana emergente
+- **Estado:** Pendiente. Ver decisión D-05.
+- **Dónde:** mensajes bloqueantes como «Faltan 7 facturas por revisar: apruébalas o recházalas antes de cerrar» (`src/lib/cierre.ts`, líneas 27 y 45), el aviso «Quedan 7 facturas por revisar en octubre 2026» del resumen (`src/app/resumen/page.tsx`), el paso 2 de `src/app/resumen/CerrarPeriodo.tsx`, y otros que impiden continuar (sesión vencida, servicio del SAT caído, error al guardar).
+- **Observación:** esos mensajes salen como un recuadro dentro de la página y pasan desapercibidos.
+- **Cambio a realizar:** crear un componente `DialogoAviso` (ventana modal estilo SweetAlert, con el mismo patrón de `DialogoConfirmacion`: `<dialog>` nativo, foco atrapado, Esc para cerrar) con ícono según el tono, título, una o dos frases y un botón principal con la acción (por ejemplo «Ver en la bandeja»). Se abre solo al intentar una acción bloqueada y al entrar a un paso que no se puede cumplir. El aviso en la página se conserva como recordatorio. Los avisos informativos siguen siendo en línea o breves (toast).
+- **Criterio a cumplir:** al intentar cerrar con pendientes aparece la ventana con la cifra exacta, un botón que lleva a resolverlas y otro para cerrar; no se puede pasar por alto; accesible con teclado y lector de pantalla; mismos tamaños y colores del sistema.
+
+### O-16. Resumen del periodo: ordenar la pantalla para que cuente una historia (y cantidades verificadas)
+- **Estado:** Pendiente.
+- **Dónde:** `src/app/resumen/page.tsx` (captura del dueño: AGRO CONCENTRADORA ALCANTAR, octubre 2026).
+- **Observación:** la pantalla no tiene un hilo claro. Hoy el orden es: selector, aviso de pendientes, cifras, estimación de IVA, aciertos, totales por categoría, excluidas, exportar y cerrar, y las ayudas «¿Qué significa cada cifra?» quedan sueltas. **Las cantidades sí coinciden** (ver V-01).
+- **Cambio a realizar:** ordenar así: (1) selector de cliente y periodo con el estado «Abierto» o «Cerrado»; (2) tres tarjetas del estado del periodo: incluidas, pendientes y excluidas; (3) cifras del periodo; (4) totales por categoría; (5) facturas que quedan fuera, agrupadas (O-13); (6) estimación de IVA (secundaria); (7) aciertos de categorías, plegados; (8) exportar; (9) cerrar el periodo. El aviso de pendientes sale como ventana (O-15) y se conserva en línea. Las ayudas de cada cifra van junto a la cifra.
+- **Criterio a cumplir:** de arriba abajo se lee: qué periodo, en qué estado, cuánto suma, de dónde sale, qué quedó fuera, cómo exportarlo y cómo cerrarlo; las tres tarjetas de estado suman el total de facturas del periodo; sin colores ni tamaños nuevos.
+
 ---
 
 ## 2. Decisiones pendientes
@@ -129,6 +180,8 @@ Niveles de automatización:
 | D-01 | Voz de los textos de la aplicación | **Impersonal** («Alta de las personas del despacho…»), **usted** («Dé de alta…») o mantener **tú**. Hoy casi todo el sistema trata de «tú». Elegir una y aplicarla en pantallas, avisos, diálogos y manual |
 | D-03 | **Nivel 3 de automatización** (aprobar solas las facturas que cumplan condiciones estrictas) | **Sí**, con el interruptor y las condiciones de la sección 0; **no** (el contador siempre aprueba cada una, como pide RN-05); o **después**, junto con la IA. Hoy no existe |
 | D-04 | Confirmaciones al aprobar y rechazar | Hoy aprobar abre un diálogo de confirmación y rechazar pide un motivo y luego otro diálogo. Si el objetivo es que el contador «solo apruebe», puede restar rapidez: dejar el diálogo solo para rechazar y ofrecer «Deshacer» al aprobar, o mantenerlo porque una factura aprobada ya no se puede corregir |
+| D-05 | Ventana de avisos urgentes (O-15) | **Componente propio** sobre `<dialog>` (recomendado: sin dependencia nueva, mismos colores y accesible) o la biblioteca SweetAlert2 (más rápida, pero agrega una dependencia y hay que ajustarle colores y tamaños) |
+| D-06 | Inteligencia artificial (ver sección 5) | Dejarla para después de la entrega (recomendado), hacer solo una prueba de concepto acotada, o implementarla completa |
 | D-02 | Etiquetas de dos pasos en la lista de usuarios | Hoy: **Obligatorios** / **Opcionales**. El texto original de la petición llegó cortado; confirmar si se quería otra cosa |
 
 ---
@@ -188,6 +241,8 @@ Niveles de automatización:
 | Verificación en dos pasos | Pendiente | Alta y reto con una cuenta real (requiere TOTP activo en Supabase) |
 | Atajos de teclado | Pendiente | Probar con teclado físico |
 
+**V-01. Cantidades del resumen verificadas (AGRO CONCENTRADORA ALCANTAR, octubre 2026):** 12 facturas = 2 incluidas + 7 pendientes + 3 canceladas ante el SAT (7 + 3 = 10 excluidas). Gastos $151,695.00 = $151,195.00 (Compras de mercancía) + $500.00 (Honorarios). IVA acreditable $80.00 = IVA de la factura de honorarios; la de mercancía va a tasa 0 %. Gastos deducibles $151,695.00 (ambas categorías son deducibles). Estimación preliminar: $0.00 − $80.00 = −$80.00. La tarjeta «Por categoría» de la ficha del cliente muestra las mismas dos filas. **Todo coincide.** Aparece además una factura de JOSE GUADALUPE MARTINEZ TINAJERO por $20,301.00 como pendiente y otra igual como cancelada: podría ser una sustitución; revisar con el contador si es un caso de «factura repetida con otro UUID».
+
 ---
 
 ## 3.2 Cobertura estimada (2 de diciembre, noche)
@@ -207,8 +262,31 @@ El número es una estimación para orientar el trabajo, no una medición: se act
 
 ---
 
-## 4. Prompt para aplicar todo al final
+## 3.3 Inteligencia artificial: tiempo y opciones gratuitas (respuesta del 2 de diciembre)
 
-> Eres un desarrollador que continúa un proyecto existente (Next.js 16, Supabase, Tailwind 4) en `main` actualizado. Aplica **todas** las observaciones del archivo `docs/observaciones-revision.md` que estén en estado «Pendiente», en una rama `diseno/observaciones`, con un commit por observación y **sin coautoría**. No hagas `push`.
-> Reglas: conserva los tamaños (escala `text-display` a `text-micro`, alturas de botón de 40, 44 y 48 px) y los colores de los tokens de `src/app/globals.css`; no agregues colores sueltos; solo modo claro y pantalla de PC; respeta `prefers-reduced-motion`; los textos en español de México, formales y comprensibles según la decisión D-01.
-> Para cada observación cumple el criterio escrito en el archivo y verifica en pantalla (`npm run dev`) antes de marcarla como «Aplicada». Al terminar corre `npx tsc --noEmit`, `npx eslint src pruebas`, `npm test` y `npm run build`, y entrega una tabla con cada observación, el archivo cambiado y el resultado de su criterio.
+**Tiempo estimado** (un desarrollador, sin contar el repaso del contador):
+- **Prueba de concepto:** de 8 a 12 horas. Interruptor de IA, sugerir la categoría de los conceptos sin regla con confianza y explicación, tabla de trazabilidad, rótulo «Sugerencia de IA» en bandeja y revisión, límite de llamadas y pruebas con respuestas simuladas (tareas IA1 a IA3, IA5 y IA6 de `docs/53-prompt-tareas-pendientes.md`).
+- **Completa:** de 20 a 25 horas. Agrega el tratamiento fiscal sugerido (deducible, IVA, retenciones), control de costos por cliente, medición de aceptación y documento de privacidad (IA4, IA7 y IA8).
+- **Recomendación:** no meterla antes de la entrega del 4 de diciembre. Corregir primero las observaciones y presentar la IA como la fase siguiente ya diseñada.
+
+**Opciones sin costo** (los límites cambian; confirmar en cada proveedor antes de usarlos):
+- **Google Gemini API, capa gratuita:** límites por proyecto y por día que no están garantizados. Las condiciones de la capa gratuita indican que Google puede usar los datos para mejorar sus productos y que personas pueden revisarlos, por lo que **no es apta para facturas reales** (choca con RNF-13); sirve con datos ficticios.
+- **Groq, capa gratuita:** sin tarjeta, con límites por minuto y por día que varían por modelo y que hay que consultar en su consola.
+- **Modelo local (por ejemplo Ollama):** gratis y privado, pero corre en una computadora propia: no funciona en Vercel y es más lento.
+- **API de pago con condiciones de no entrenamiento:** la opción correcta para datos reales (RNF-13). No es gratuita.
+
+**Condiciones comunes:** la clave solo en el servidor, manejo del error 429 por límite de uso (volver a las reglas sin fallar), y enviar solo concepto, clave del SAT, unidad e importe, sin RFC, nombres ni folios.
+
+---
+
+## 4. Prompt para aplicar todo al final (listo para entregar)
+
+> Eres un desarrollador que continúa un proyecto existente: lector y clasificador de facturas (CFDI) para despachos contables en México (Next.js 16, React 19, TypeScript, Tailwind 4, Supabase). Trabajas sobre `main` actualizado, en una rama `diseno/observaciones`, con **un commit por observación** y **sin coautoría** (`Co-Authored-By`) en ningún commit. No hagas `push`.
+>
+> **Qué aplicar.** Todas las observaciones de este archivo: **O-01 a O-16** (del dueño) y **C-01 a C-18** (detectadas al revisar), salvo las que digan «Decisión». Los cambios de base de datos van en scripts nuevos de `supabase/` numerados desde el 52, repetibles sin error y con su prueba.
+>
+> **Decisiones por omisión** (si el dueño no indica otra cosa): D-01 voz **impersonal**; D-02 etiquetas «Obligatorios» y «Opcionales»; D-03 **no** implementar la aprobación automática (nivel 3); D-04 **mantener** las confirmaciones al aprobar y rechazar; D-05 componente propio sobre `<dialog>`, sin SweetAlert2; D-06 **no** integrar IA.
+>
+> **Reglas.** Conserva los tamaños de la escala del sistema (`text-display` a `text-micro`) y las alturas de botón (40, 44 y 48 px). Usa solo los colores de los tokens de `src/app/globals.css`. Solo modo claro y pantalla de PC. Respeta `prefers-reduced-motion`. Textos en español de México. No agregues dependencias sin avisar.
+>
+> **Cómo.** Para cada observación cumple el criterio escrito y verifícalo en pantalla (`npm run dev`) con una cuenta de administrador antes de marcarla «Aplicada»; las de base de datos se prueban con una base de pruebas. Al terminar corre `npx tsc --noEmit`, `npx eslint src pruebas`, `npm test` y `npm run build`, y entrega una tabla con cada observación, los archivos cambiados y el resultado de su criterio, más la lista de lo que no se pudo hacer y por qué.

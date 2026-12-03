@@ -198,4 +198,10 @@ Llega como pendiente y el resumen cerrado no cambia. Para aprobarla, corregirla 
 **¿Cómo se reparte una factura que llega sin elegir cliente?**
 Por el RFC: si el emisor o el receptor es un cliente del despacho, va a su repositorio. Si no coincide con ninguno, queda en «Sin cliente» hasta que el administrador o el contador la asigne (se comprueba que el RFC corresponda) o la descarte con un motivo; descartar no borra el archivo.
 
+**¿Se podría integrar inteligencia artificial? ¿Cuánto tardaría y habría una opción gratuita?**
+Sí. Una prueba de concepto (sugerir la categoría de los conceptos que las reglas no resuelven, con confianza y explicación) tomaría de 8 a 12 horas y una versión completa de 20 a 25. Hay opciones gratuitas con límites (por ejemplo la capa gratuita de Gemini o de Groq, o un modelo local), pero las gratuitas no garantizan que los datos no se usen para entrenar, así que con facturas reales haría falta un proveedor de pago con condiciones de no entrenamiento (RNF-13). En todos los casos el contador sigue aprobando y el sistema vuelve a las reglas si la IA falla o se agota el límite.
+
+**¿Por qué la consulta al SAT debe hacerse antes de cerrar?**
+Porque una factura cancelada después del cierre cambiaría un resumen que ya quedó fijo. Consultar justo antes de cerrar garantiza que las canceladas ya salieron del resumen.
+
 <!-- Agregar aquí las preguntas nuevas que vayan saliendo durante la revisión. -->
