@@ -5,6 +5,7 @@ import type { ResultadoEnvio } from "@/app/clientes/[clienteId]/acciones";
 import { IconoAlerta, IconoCerrar, IconoCheckCirculo, IconoErrorCirculo, IconoMas, IconoSubir } from "@/components/Iconos";
 import { Aviso } from "@/components/ui/Aviso";
 import { Boton, clasesBoton } from "@/components/ui/Boton";
+import { quedoExcluida, seRecibio } from "@/components/resultado-subida";
 import { IndicadorPasos } from "@/components/ui/Pasos";
 import { IconoArchivo } from "@/components/ui/TarjetaArchivo";
 
@@ -104,9 +105,10 @@ export function SubidorXml({
   const previos = pasosPrevios.length;
   const total = previos + PASOS.length;
 
-  const bien = resultados.filter((r) => r.bien).length;
+  const bien = resultados.filter(seRecibio).length;
   const mal = resultados.length - bien;
   const sinCliente = resultados.filter((r) => r.sinCliente).length;
+  const excluidas = resultados.filter((r) => quedoExcluida(r.texto)).length;
 
   return (
     <section
@@ -220,7 +222,7 @@ export function SubidorXml({
               <p className="m-0 text-sm text-text-muted">Esto pasó con cada archivo.</p>
             </div>
             <Aviso
-              tono={mal === 0 ? (sinCliente > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
+              tono={mal === 0 ? (sinCliente + excluidas > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
               resultado
               titulo={
                 mal === 0
@@ -231,6 +233,7 @@ export function SubidorXml({
               }
             >
               {mal > 0 && <span>Cada archivo marcado con error indica el motivo y puede volver a enviarse.</span>}
+              {excluidas > 0 && <span className="block">{excluidas === 1 ? "1 quedó" : `${excluidas} quedaron`} fuera de los resúmenes; el motivo aparece junto al archivo.</span>}
               {sinCliente > 0 && (
                 <span>
                   {sinCliente === 1 ? "1 quedó sin cliente" : `${sinCliente} quedaron sin cliente`}.{" "}
@@ -241,13 +244,13 @@ export function SubidorXml({
             <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
               {resultados.map((r, i) => (
                 <li key={i} className="flex items-start gap-3 px-3 py-2.5">
-                  <span className={`mt-0.5 ${r.sinCliente ? "text-warn-text" : r.bien ? "text-success-text" : "text-danger-text"}`}>
-                    {r.sinCliente ? <IconoAlerta size={18} /> : r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
+                  <span className={`mt-0.5 ${r.sinCliente || quedoExcluida(r.texto) ? "text-warn-text" : r.bien ? "text-success-text" : "text-danger-text"}`}>
+                    {r.sinCliente || quedoExcluida(r.texto) ? <IconoAlerta size={18} /> : r.bien ? <IconoCheckCirculo size={18} /> : <IconoErrorCirculo size={18} />}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col text-sm">
                     <span className="font-semibold break-all">{r.nombre}</span>
-                    <span className={r.bien ? "text-text-muted" : "font-medium text-danger-text"}>
-                      <span className="sr-only">{r.bien ? "Recibido: " : "Error: "}</span>
+                    <span className={seRecibio(r) ? "text-text-muted" : "font-medium text-danger-text"}>
+                      <span className="sr-only">{quedoExcluida(r.texto) ? "Recibido, excluida: " : r.bien ? "Recibido: " : "Error: "}</span>
                       {r.texto}
                     </span>
                   </span>

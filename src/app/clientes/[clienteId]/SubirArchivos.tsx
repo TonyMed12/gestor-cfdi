@@ -1,6 +1,5 @@
 "use client";
 
-import { etiquetaDeSubida } from "@/lib/estado-de-subida";
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconoCerrar, IconoFlechaDerecha, IconoGirando, IconoMas, IconoSubir } from "@/components/Iconos";
@@ -8,6 +7,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { Insignia } from "@/components/ui/Insignia";
 import { IndicadorPasos } from "@/components/ui/Pasos";
+import { etiquetaDeResultado, quedoExcluida, seRecibio } from "@/components/resultado-subida";
 import { IconoArchivo, TarjetaArchivo } from "@/components/ui/TarjetaArchivo";
 import { extraerZip, MAX_BYTES, MAX_ZIP_BYTES, type ArchivoLeido } from "@/lib/archivos";
 import { registrarAccion } from "@/lib/bitacora";
@@ -160,8 +160,9 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
     procesar(elegidos);
   }
 
-  const bien = resultados.filter((r) => r.bien).length;
+  const bien = resultados.filter(seRecibio).length;
   const mal = resultados.length - bien;
+  const excluidas = resultados.filter((r) => quedoExcluida(r.texto)).length;
 
   return (
     <section
@@ -302,7 +303,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
               </Aviso>
             ) : (
               <Aviso
-                tono={mal === 0 ? "exito" : bien === 0 ? "error" : "aviso"}
+                tono={mal === 0 ? (excluidas > 0 ? "aviso" : "exito") : bien === 0 ? "error" : "aviso"}
                 resultado
                 titulo={
                   mal === 0
@@ -312,6 +313,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                       : `Se ${bien === 1 ? "recibió" : "recibieron"} ${cuantos(bien)} y ${mal === 1 ? "1 no se pudo recibir" : `${mal} no se pudieron recibir`}.`
                 }
               >
+                {excluidas > 0 && <span className="block">{excluidas === 1 ? "1 quedó" : `${excluidas} quedaron`} fuera de los resúmenes; el motivo aparece junto al archivo.</span>}
                 {mal > 0 && <span>El motivo aparece junto a cada archivo que no se pudo recibir; después se puede intentar de nuevo.</span>}
               </Aviso>
             )}
@@ -327,7 +329,7 @@ export function SubirArchivos({ clienteId }: { clienteId: string }) {
                     nombre={r.nombre}
                     detalle={r.bien ? r.texto : undefined}
                     aviso={r.bien ? undefined : r.texto}
-                    acciones={<Insignia tono={etiquetaDeSubida(r.bien, r.texto, r.tipo).tono}>{etiquetaDeSubida(r.bien, r.texto, r.tipo).texto}</Insignia>}
+                    acciones={<Insignia tono={etiquetaDeResultado(r.bien, r.texto, r.tipo).tono}>{etiquetaDeResultado(r.bien, r.texto, r.tipo).texto}</Insignia>}
                   />
                 </li>
               ))}
