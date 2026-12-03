@@ -8,6 +8,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { AyudaTermino } from "@/components/ui/Ayuda";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { CampoTexto } from "@/components/ui/Campo";
+import { leerContacto } from "@/lib/contacto";
 import { supabase } from "@/lib/supabase";
 
 // El mismo formato que pedía el campo del formulario anterior: RFC de 12 o 13 caracteres.
@@ -23,14 +24,18 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
   const [vuelta, setVuelta] = useState(0); // cambia para empezar un alta nueva desde el paso 1
   const [razon, setRazon] = useState("");
   const [rfc, setRfc] = useState("");
-  const [errores, setErrores] = useState<{ razon?: string; rfc?: string }>({});
+  const [correo, setCorreo] = useState(""); // T8: opcionales
+  const [telefono, setTelefono] = useState("");
+  const [errores, setErrores] = useState<{ razon?: string; rfc?: string; contacto?: string }>({});
   const [creado, setCreado] = useState<Creado | null>(null);
 
   function revisarDatos() {
-    const nuevos: { razon?: string; rfc?: string } = {};
+    const nuevos: { razon?: string; rfc?: string; contacto?: string } = {};
     if (!razon.trim()) nuevos.razon = "Escribe la razón social o el nombre del cliente.";
     if (!rfc.trim()) nuevos.rfc = "Escribe el RFC del cliente.";
     else if (!FORMATO_RFC.test(rfc.trim())) nuevos.rfc = "El RFC debe tener 12 o 13 caracteres, sin espacios ni guiones.";
+    const contacto = leerContacto(correo, telefono);
+    if ("error" in contacto) nuevos.contacto = contacto.error;
     setErrores(nuevos);
     return Object.keys(nuevos).length === 0;
   }
@@ -38,7 +43,13 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
   async function crear(): Promise<string | true> {
     const razonSocial = razon.trim();
     const rfcCliente = rfc.trim().toUpperCase();
-    const { error } = await supabase.from("clientes").insert({ razon_social: razonSocial, rfc: rfcCliente });
+    const contacto = leerContacto(correo, telefono);
+    if ("error" in contacto) return contacto.error;
+    const { error } = await supabase.from("clientes").insert({
+      razon_social: razonSocial, rfc: rfcCliente,
+      ...(contacto.correo ? { correo: contacto.correo } : {}),
+      ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
+    });
     if (error) {
       return error.code === "23505"
         ? "Ya tienes un cliente con ese RFC. Búscalo en la lista de abajo."
@@ -149,6 +160,31 @@ export function NuevoClienteForm({ abiertoAlEntrar = false }: { abiertoAlEntrar?
                 maxLength={13}
                 autoComplete="off"
                 className="font-mono uppercase"
+                claseCampo="w-full sm:w-[240px]"
+              />
+              <CampoTexto
+                id="correo"
+                name="correo"
+                type="email"
+                etiqueta="Correo (opcional)"
+                ayuda="Para avisarle de documentos faltantes."
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                error={errores.contacto}
+                maxLength={200}
+                autoComplete="off"
+                claseCampo="min-w-[240px] flex-1"
+              />
+              <CampoTexto
+                id="telefono"
+                name="telefono"
+                etiqueta="Teléfono (opcional)"
+                ayuda="De 10 a 15 dígitos."
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+                inputMode="tel"
+                maxLength={30}
+                autoComplete="off"
                 claseCampo="w-full sm:w-[240px]"
               />
             </div>

@@ -370,7 +370,13 @@ export default async function ClienteDetallePage({
         (puedeEditar ? (
           <>
             <Tarjeta titulo="Datos del cliente" descripcion="Su nombre y si sigue recibiendo facturas.">
-              <EditarCliente clienteId={cliente.id} razonSocial={cliente.razonSocial} activo={cliente.activo ?? true} />
+              <EditarCliente
+                clienteId={cliente.id}
+                razonSocial={cliente.razonSocial}
+                activo={cliente.activo ?? true}
+                correo={cliente.correo}
+                telefono={cliente.telefono}
+              />
             </Tarjeta>
 
             <Tarjeta

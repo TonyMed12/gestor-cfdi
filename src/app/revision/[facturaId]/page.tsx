@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { siguienteEnBandeja } from "@/lib/atajos-revision";
 import { NOMBRE_APP } from "@/lib/config";
 import { getCategorias, getFacturaPorId, getFacturasPorRevisar, getHistorialClasificacion, getPerfil } from "@/lib/datos";
 import { getPagosParaRevision } from "@/lib/datos-pagos";
@@ -49,18 +50,17 @@ export default async function RevisionPage({
   const { facturaId } = await params;
   const factura = esUuid(facturaId) ? await getFacturaPorId(facturaId) : undefined;
   if (!factura) notFound();
-  const decidida = factura.estadoRevision === "clasificado" || factura.estadoRevision === "excluido";
   const [categorias, historial, perfil, pagos, original, pendientes] = await Promise.all([
     getCategorias(factura.clienteId),
     getHistorialClasificacion(factura.conceptos.flatMap((c) => (c.id ? [c.id] : []))),
     getPerfil(),
     getPagosParaRevision(factura), // C9: complementos de pago de una factura PPD
     archivoOriginal(factura.id),
-    // Solo después de decidir: cuál es la siguiente factura de la bandeja (misma lista y orden que /bandeja).
-    decidida ? getFacturasPorRevisar() : undefined,
+    // Cuál es la siguiente factura de la bandeja (misma lista y orden que /bandeja).
+    getFacturasPorRevisar(),
   ]);
   factura.pagos = pagos;
-  const siguiente = pendientes?.facturas.find((f) => f.id !== factura.id);
+  const siguienteId = siguienteEnBandeja(pendientes.ids, factura.id);
 
   return (
     <RevisionClient
@@ -72,7 +72,7 @@ export default async function RevisionPage({
       original={
         original ? { tipo: original.tipo, nombre: original.nombre, obtenerUrl: urlArchivo.bind(null, original.ruta) } : undefined
       }
-      pendientes={pendientes ? { total: pendientes.pagina.total, siguienteId: siguiente?.id } : undefined}
+      pendientes={{ total: pendientes.pagina.total, siguienteId }}
     />
   );
 }

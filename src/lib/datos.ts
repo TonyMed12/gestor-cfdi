@@ -229,7 +229,10 @@ export async function getCliente(id: string): Promise<Cliente | undefined> {
     .select("id, razon_social, rfc, activo")
     .eq("id", id)
     .maybeSingle();
-  return data ? { ...aCliente(data), activo: data.activo } : undefined;
+  if (!data) return undefined;
+  // T8: aparte, para que una base sin el script 47 siga abriendo la ficha.
+  const { data: contacto } = await supabase.from("clientes").select("correo, telefono").eq("id", id).maybeSingle();
+  return { ...aCliente(data), activo: data.activo, correo: contacto?.correo ?? null, telefono: contacto?.telefono ?? null };
 }
 
 // Facturas leídas de la base, con sus conceptos e impuestos (RLS limita a tu despacho).
@@ -330,7 +333,7 @@ const aFactura = (f: FilaFacturaCompleta): Factura => ({
   ),
 });
 
-export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number; porRegla: number };
+export type PaginaBandeja = { facturas: Factura[]; pagina: Pagina; porIa: number; porRegla: number; ids: string[] };
 
 // Bandeja de revisión (RF-31) paginada de 10 en 10 (B4), con los filtros generales y el orden de B2 (RF-08).
 // Los filtros se aplican en la base; el orden por prioridad se calcula aquí sobre las que coinciden.
@@ -432,6 +435,7 @@ export async function getFacturasPorRevisar(
   return {
     facturas,
     pagina,
+    ids: ordenadas.map((p) => p.id), // T9: el orden completo, para saber cuál sigue
     porIa: prioridades.filter((p) => p.origen === "ia").length,
     porRegla: prioridades.filter((p) => p.origen === "regla" || p.origen === "emisor" || p.origen === "base").length,
   };

@@ -11,10 +11,12 @@ import { avisar } from "@/components/ui/Toast";
 import { nombreMes } from "@/lib/formato";
 import { actualizarCliente, guardarCategoriaCliente, reconsultarPeriodo } from "./acciones";
 
-export function EditarCliente({ clienteId, razonSocial, activo }: {
+export function EditarCliente({ clienteId, razonSocial, activo, correo, telefono }: {
   clienteId: string;
   razonSocial: string;
   activo: boolean;
+  correo?: string | null;
+  telefono?: string | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -41,6 +43,26 @@ export function EditarCliente({ clienteId, razonSocial, activo }: {
         defaultValue={razonSocial}
         etiqueta="Razón social"
         ayuda="El RFC no se puede cambiar: con él se reconoce de quién es cada factura."
+        claseCampo="w-full max-w-[520px]"
+      />
+      <CampoTexto
+        id="correo-cliente"
+        name="correo"
+        type="email"
+        maxLength={200}
+        defaultValue={correo ?? ""}
+        etiqueta="Correo (opcional)"
+        ayuda="Para enviarle el aviso de documentos faltantes."
+        claseCampo="w-full max-w-[520px]"
+      />
+      <CampoTexto
+        id="telefono-cliente"
+        name="telefono"
+        inputMode="tel"
+        maxLength={30}
+        defaultValue={telefono ?? ""}
+        etiqueta="Teléfono (opcional)"
+        ayuda="De 10 a 15 dígitos. Con él, el aviso abre su chat de WhatsApp."
         claseCampo="w-full max-w-[520px]"
       />
       <Casilla

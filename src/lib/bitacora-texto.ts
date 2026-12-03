@@ -18,6 +18,7 @@ export const ACCIONES: Record<string, string> = {
   asigno_archivo: "Asignó un archivo sin cliente", // T4
   descarto_archivo: "Descartó un archivo sin cliente", // T4
   confirmo_automaticamente: "Confirmación automática", // T5
+  edito_cliente: "Cambió los datos de un cliente", // T8
 };
 
 const FORMATOS: Record<string, string> = { csv: "CSV", xlsx: "Excel", pdf: "PDF" };
@@ -72,6 +73,9 @@ export function describirDetalle(
   }
   if (accion === "configuro" && detalle.tipo === "confianza") {
     return `Confirmación automática ${detalle.auto === true ? "encendida" : "apagada"} · confianza mínima ${String(detalle.umbral)} %`;
+  }
+  if (accion === "edito_cliente") {
+    return `${cliente ?? "Cliente"}: ${Array.isArray(detalle.cambios) ? `cambió ${detalle.cambios.join(", ")}` : "datos actualizados"}`;
   }
   // I3 y F3: cambios en /configuracion.
   if (accion === "configuro" && detalle.tipo === "limite_efectivo") {

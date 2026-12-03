@@ -23,6 +23,8 @@ export interface Cliente {
   razonSocial: string;
   rfc: string;
   activo?: boolean;
+  correo?: string | null; // T8
+  telefono?: string | null;
   sinLeer: number;
   porRevisar: number;
   conError: number;

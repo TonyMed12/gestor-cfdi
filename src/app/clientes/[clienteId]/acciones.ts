@@ -16,6 +16,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor } from "@/lib/supabase-servidor";
 import { registrarAccion, registrarEnvioPorEnlace } from "@/lib/bitacora";
 import { rfcsEn } from "@/lib/texto-fiscal";
+import { leerContacto } from "@/lib/contacto";
 import { configCorreo, secretoCoincide } from "@/lib/correo";
 import { guardarDatosDeXml } from "@/lib/datos-pagos";
 import { registrarRechazo, revisarAntesDeGuardar, type OrigenRechazo } from "@/lib/revision-archivos";
@@ -753,10 +754,28 @@ export async function actualizarCliente(clienteId: string, datos: FormData): Pro
   if ("error" in r) return { error: r.error };
   const nombre = String(datos.get("razon_social") ?? "").trim();
   if (!nombre || nombre.length > 160) return { error: "La razón social es obligatoria (máximo 160 caracteres)." };
-  const { data, error } = await r.supabase
-    .from("clientes").update({ razon_social: nombre, activo: datos.get("activo") === "on" })
-    .eq("id", clienteId).select("id");
+  const contacto = leerContacto(String(datos.get("correo") ?? ""), String(datos.get("telefono") ?? ""));
+  if ("error" in contacto) return { error: contacto.error };
+  const activo = datos.get("activo") === "on";
+  // T8: se compara con lo anterior para anotar en la bitácora qué cambió.
+  const { data: antes } = await r.supabase.from("clientes").select("*").eq("id", clienteId).maybeSingle();
+  if (!antes) return { error: "No se encontró el cliente." };
+  const nuevo: Record<string, unknown> = { razon_social: nombre, activo };
+  // Base sin el script 47: las columnas no existen; solo se mandan si ya están o si se escribió algo.
+  for (const campo of ["correo", "telefono"] as const) {
+    if (campo in antes || contacto[campo]) nuevo[campo] = contacto[campo];
+  }
+  const { data, error } = await r.supabase.from("clientes").update(nuevo).eq("id", clienteId).select("id");
   if (error || !data?.length) return { error: "No se pudo guardar el cliente." };
+  const NOMBRES: Record<string, string> = { razon_social: "razón social", activo: "activo", correo: "correo", telefono: "teléfono" };
+  const cambios = Object.keys(nuevo).filter((k) => (antes[k] ?? null) !== nuevo[k]).map((k) => NOMBRES[k]);
+  if (cambios.length > 0) {
+    try {
+      await registrarAccion(r.supabase, "edito_cliente", { cliente_id: clienteId, cambios });
+    } catch (e) {
+      console.error("Cliente editado sin registro en bitácora:", e instanceof Error ? e.message : e);
+    }
+  }
   revalidatePath(`/clientes/${clienteId}`);
   revalidatePath("/clientes");
   revalidatePath("/dashboard");
