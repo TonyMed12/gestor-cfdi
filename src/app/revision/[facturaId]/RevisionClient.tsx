@@ -364,7 +364,10 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
               <Dato etiqueta="Relación con tu cliente">
                 {recibida ? "Recibida: es un gasto del cliente" : "Emitida: es un ingreso del cliente"}
               </Dato>
-              <Dato etiqueta="Tipo de comprobante">{describir(TIPO_COMPROBANTE, factura.tipoComprobante)}</Dato>
+              <Dato etiqueta="Tipo de comprobante">
+                {describir(TIPO_COMPROBANTE, factura.tipoComprobante)}
+                {factura.relacion === "recibida" && " (del emisor)"}
+              </Dato>
               <Dato etiqueta="Emisión">{fechaHoraMx(factura.fechaEmision)}</Dato>
               <Dato etiqueta="Timbrado">{fechaHoraMx(factura.fechaTimbrado)}</Dato>
               <Dato etiqueta="Folio fiscal (UUID)" ayuda={<AyudaTermino termino="uuid" />}>

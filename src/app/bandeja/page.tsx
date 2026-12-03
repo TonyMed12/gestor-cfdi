@@ -203,7 +203,8 @@ export default async function BandejaPage({
         avisos={avisos}
       />
 
-      <nav aria-label="Filtrar por tipo de comprobante" className="flex flex-wrap gap-2">
+      <nav aria-label="Filtrar por tipo de comprobante" className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-text-muted">Tipo de comprobante (lo asigna el emisor):</span>
         {TIPOS.map((t) => (
           <Link
             key={t.codigo || "todos"}

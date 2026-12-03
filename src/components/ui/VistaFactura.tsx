@@ -15,6 +15,8 @@ type Importe = string | number | null | undefined;
 
 export type DatosVistaFactura = {
   tipo?: string | null; // I, E, P, T, N
+  // Para el cliente del despacho. Con este dato se rotula primero qué es para él y el tipo del CFDI queda aparte.
+  relacion?: "recibida" | "emitida" | null;
   serie?: string | null;
   folio?: string | null;
   uuid: string | null;
@@ -46,6 +48,14 @@ export type DatosVistaFactura = {
 };
 
 const TIPOS: Record<string, string> = { I: "Ingreso", E: "Egreso", T: "Traslado", P: "Pago", N: "Nómina" };
+
+// Qué es la factura para el cliente. El tipo del CFDI lo pone quien factura: un «Ingreso» del proveedor es un gasto aquí.
+function paraElCliente(tipo: string | null | undefined, relacion: "recibida" | "emitida") {
+  const recibida = relacion === "recibida";
+  if (tipo === "I") return recibida ? "Gasto del cliente" : "Ingreso del cliente";
+  if (tipo === "E") return recibida ? "Nota de crédito recibida" : "Nota de crédito emitida";
+  return recibida ? "Recibida por el cliente" : "Emitida por el cliente";
+}
 
 const SELLOS: Record<string, { texto: string; clases: string }> = {
   vigente: { texto: "Vigente", clases: "border-success text-success-text" },
@@ -120,6 +130,7 @@ export function VistaFactura({
   const f = factura;
   const tipo = f.tipo ? (TIPOS[f.tipo] ?? f.tipo) : "Factura";
   const folio = [f.serie, f.folio].filter(Boolean).join("-");
+  const rotulo = f.relacion ? paraElCliente(f.tipo, f.relacion) : null;
 
   if (tamano === "miniatura") {
     return (
@@ -127,7 +138,7 @@ export function VistaFactura({
         aria-label={`Factura de ${f.emisor.nombre ?? "emisor sin nombre"} por ${importe(f.total, f.moneda)}`}
         className="relative m-0 flex h-[188px] w-[148px] shrink-0 flex-col gap-1.5 overflow-hidden rounded-paper border border-border bg-paper p-2.5 shadow-paper"
       >
-        <span className="text-[9px] font-semibold tracking-wider text-text-muted uppercase">{tipo}</span>
+        <span className="text-[9px] font-semibold tracking-wider text-text-muted uppercase">{rotulo ?? `CFDI · ${tipo}`}</span>
         <span className="line-clamp-2 text-[11px] leading-tight font-semibold">{f.emisor.nombre || "Sin nombre"}</span>
         <span className="truncate font-mono text-[9px] text-text-muted">{f.emisor.rfc ?? ""}</span>
         {/* Renglones que sugieren los conceptos, sin texto ilegible. */}
@@ -169,9 +180,15 @@ export function VistaFactura({
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-text pb-4">
         <div className="flex flex-col gap-0.5">
           <span className="text-micro font-semibold tracking-wider text-text-muted uppercase">
-            CFDI · {tipo}
+            {rotulo ?? `CFDI · ${tipo}`}
             {f.fuente === "pdf" && " · leído de PDF"}
           </span>
+          {rotulo && (
+            <span className="text-small text-text-muted">
+              Tipo de comprobante: {tipo}
+              {f.relacion === "recibida" && " (del emisor)"}
+            </span>
+          )}
           <span className="text-title font-bold">{folio ? `Factura ${folio}` : "Factura"}</span>
           <span className="text-sm text-text-muted">{fechaLarga(f.fecha)}</span>
         </div>
@@ -348,6 +365,7 @@ export function datosDeFactura(f: Factura): DatosVistaFactura {
   }
   return {
     tipo: f.tipoComprobante,
+    relacion: f.relacion,
     uuid: f.uuidFiscal,
     fecha: f.fechaEmision,
     emisor: { nombre: f.emisorNombre, rfc: f.emisorRfc },
@@ -378,10 +396,11 @@ export function datosDeFactura(f: Factura): DatosVistaFactura {
 // Desde detalleCfdi(xml) o detallePdfArchivo(...) (pantalla de detalle del archivo).
 export function datosDeDetalle(
   d: DetalleCfdi,
-  opciones: { estadoSat?: string | null; fuente?: "xml" | "pdf" } = {},
+  opciones: { estadoSat?: string | null; fuente?: "xml" | "pdf"; relacion?: "recibida" | "emitida" | null } = {},
 ): DatosVistaFactura {
   return {
     tipo: d.tipo,
+    relacion: opciones.relacion,
     serie: d.serie,
     folio: d.folio,
     uuid: d.uuid,
