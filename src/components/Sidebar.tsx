@@ -78,7 +78,7 @@ export function Sidebar({ active }: { active: string }) {
         id="menu-principal"
         className={`${abierto ? "flex" : "hidden"} min-h-0 flex-1 flex-col md:flex`}
       >
-        <nav aria-label="Menú principal" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pt-1 pb-4">
+        <nav aria-label="Menú principal" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3 pt-1 pb-4">
           {!datos && (
             <div role="status" className="flex flex-col gap-2 px-2 pt-2">
               <span className="sr-only">Cargando el menú…</span>
@@ -87,9 +87,10 @@ export function Sidebar({ active }: { active: string }) {
               ))}
             </div>
           )}
-          {grupos.map((g) => (
-            <div key={g.titulo} className="flex flex-col gap-0.5">
-              <span className="px-2.5 pb-1 text-micro font-semibold tracking-wider text-text-muted uppercase">
+          {grupos.map((g, i) => (
+            <div key={g.titulo} className={`flex flex-col gap-0.5 ${i > 0 ? "border-t border-border pt-3.5" : ""}`}>
+              <span className="flex items-center gap-2 px-2.5 pb-1.5 text-micro font-semibold tracking-wider text-accent-soft-text uppercase">
+                <span aria-hidden="true" className="h-3.5 w-1 rounded-full bg-accent/60" />
                 {g.titulo}
               </span>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -123,16 +124,16 @@ export function Sidebar({ active }: { active: string }) {
 
         <div className="flex flex-col gap-1 border-t border-border px-3 py-3">
           {datos && (datos.nombre || datos.rol) && (
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5">
+            <div className="mb-1 flex items-center gap-2.5 rounded-card border border-accent/30 bg-accent-soft px-3 py-2.5">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-small font-semibold text-accent-soft-text"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-small font-semibold text-white"
               >
                 {iniciales(datos.nombre)}
               </span>
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-sm font-semibold">{datos.nombre || "Sin nombre"}</span>
-                <span className="truncate text-small text-text-muted">
+                <span className="truncate text-sm font-semibold text-accent-soft-text">{datos.nombre || "Sin nombre"}</span>
+                <span className="truncate text-small text-text-soft">
                   <span className="sr-only">Rol: </span>
                   {NOMBRE_ROL[datos.rol] ?? "Sin rol asignado"}
                   {datos.despacho && ` · ${datos.despacho}`}
