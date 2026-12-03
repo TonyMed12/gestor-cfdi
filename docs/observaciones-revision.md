@@ -264,7 +264,7 @@ Aclaraciones que el dueño no contestó (se aplican por omisión, corregir si no
 
 ---
 
-**Comprobadas en pantalla el 3 de diciembre (cuenta de contador):** O-03, O-04, O-05, O-07, O-08, O-15 y O-16; C-08, C-09 (a 1366 × 900) y C-10; de C-13, las teclas `C` y `R`. Falta lo que requiere cuenta de administrador (O-06, O-17, C-16) y lo que guarda datos (aprobar, rechazar, cerrar un periodo y subir archivos).
+**Comprobadas en pantalla el 3 de diciembre (cuenta de contador):** O-03, O-04, O-05, O-07, O-08, O-15 y O-16; C-08, C-09 (a 1366 × 900) y C-10; de C-13, las teclas `C` y `R`. Con el cliente ficticio "Consultoria Prueba Norte SC" se comprobó además: subida de un ZIP con 11 XML (C-06), aprobar con la tecla `A`, corregir y aprobar, rechazar (C-12), aprobar en lote, tecla `N`, categorías según la factura (C-10), cierre de octubre (O-14, con consulta reciente) y "Cambiar con motivo" en una aprobada de un periodo cerrado (C-14). Falta lo que requiere cuenta de administrador (O-06, O-17, C-16), el cierre con el SAT caído y la tecla `?`.
 
 ## 3.2 Cobertura estimada (2 de diciembre, noche)
 
