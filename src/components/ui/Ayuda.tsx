@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconoAyuda } from "@/components/Iconos";
+import { MOVIMIENTO_BOTON } from "./Boton";
 import { GLOSARIO, type Termino } from "./glosario";
 
 // Ayuda breve «¿Qué es esto?»: un botón redondo con signo de interrogación que abre una explicación corta
@@ -52,7 +53,7 @@ export function Ayuda({
         aria-label={etiqueta ? undefined : `¿Qué es ${titulo}?`}
         onClick={() => setAbierta((a) => !a)}
         // El ícono mide 18 px, pero la zona de clic es de 40 px (márgenes negativos para no mover el texto).
-        className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-control text-small font-semibold text-accent-soft-text hover:text-accent-hover ${
+        className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-control text-small font-semibold text-accent-soft-text hover:bg-accent-soft hover:text-accent-hover active:bg-success-border aria-expanded:bg-accent-soft ${MOVIMIENTO_BOTON} ${
           etiqueta ? "px-1.5" : "-my-2.5 min-w-10"
         }`}
       >

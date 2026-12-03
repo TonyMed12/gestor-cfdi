@@ -9,6 +9,7 @@ import { IconoCerrar, IconoEscudo, IconoMenu } from "./Iconos";
 import { Logo } from "./Logo";
 import { enlaceActivo, inicioDe, menuPara, PIE_MENU } from "./menu";
 import { NOMBRE_APP } from "@/lib/config";
+import { clasesBoton, MOVIMIENTO_BOTON } from "./ui/Boton";
 
 const NOMBRE_ROL: Record<string, string> = {
   administrador: "Administrador",
@@ -31,8 +32,8 @@ export function Sidebar({ active }: { active: string }) {
   const ruta = usePathname();
   const marcado = enlaceActivo(grupos, ruta, active);
   const claseEnlace = (activo: boolean) =>
-    `flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-body no-underline ${
-      activo ? "bg-accent-soft font-semibold text-accent-soft-text" : "text-text-soft hover:bg-surface-hover hover:text-text"
+    `flex min-h-11 items-center gap-2.5 rounded-control px-2.5 text-body no-underline ${MOVIMIENTO_BOTON} ${
+      activo ? "bg-accent-soft font-semibold text-accent-soft-text" : "text-text-soft hover:bg-surface-hover hover:text-text active:bg-neutral-border"
     }`;
 
   return (
@@ -50,7 +51,7 @@ export function Sidebar({ active }: { active: string }) {
           onClick={() => setAbierto((a) => !a)}
           aria-expanded={abierto}
           aria-controls="menu-principal"
-          className="flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-3 text-sm font-semibold md:hidden"
+          className={clasesBoton({ variante: "secundario", className: "md:hidden" })}
         >
           {abierto ? <IconoCerrar size={18} /> : <IconoMenu size={18} />}
           {abierto ? "Cerrar" : "Menú"}

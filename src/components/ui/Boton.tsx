@@ -7,13 +7,28 @@ import { IconoGirando } from "@/components/Iconos";
 export type VarianteBoton = "primario" | "secundario" | "sutil" | "peligro" | "peligro-sutil";
 export type TamanoBoton = "sm" | "md" | "lg"; // 40, 44 y 48 px de alto: siempre ≥ 40 px
 
+// Cada variante distingue cinco estados: reposo, cursor encima, pulsado, foco con teclado (anillo del acento, en
+// globals.css) y deshabilitado. Los cambios de cursor encima y pulsado no aplican a un botón deshabilitado.
 const VARIANTES: Record<VarianteBoton, string> = {
-  primario: "bg-accent text-white hover:bg-accent-hover hover:text-white",
-  secundario: "border border-border-strong bg-surface text-text hover:bg-surface-hover hover:text-text",
-  sutil: "text-accent-soft-text hover:bg-accent-soft hover:text-accent-hover",
-  peligro: "bg-danger text-white hover:bg-danger-hover hover:text-white",
-  "peligro-sutil": "text-danger-text hover:bg-danger-soft hover:text-danger-hover",
+  primario:
+    "bg-accent text-white hover:text-white not-disabled:hover:bg-accent-hover not-disabled:hover:shadow-pop not-disabled:active:brightness-85 not-disabled:active:shadow-none",
+  secundario:
+    "border border-border-strong bg-surface text-text hover:text-text not-disabled:hover:border-text-muted not-disabled:hover:bg-surface-hover not-disabled:active:bg-neutral-border",
+  sutil:
+    "text-accent-soft-text not-disabled:hover:bg-accent-soft not-disabled:hover:text-accent-hover not-disabled:active:bg-success-border",
+  peligro:
+    "bg-danger text-white hover:text-white not-disabled:hover:bg-danger-hover not-disabled:hover:shadow-pop not-disabled:active:brightness-85 not-disabled:active:shadow-none",
+  "peligro-sutil":
+    "text-danger-text not-disabled:hover:bg-danger-soft not-disabled:hover:text-danger-hover not-disabled:active:bg-danger-border",
 };
+
+// Transición y respuesta al pulsar, comunes a todos los botones del sistema (también los que no usan <Boton>).
+export const MOVIMIENTO_BOTON =
+  "transition-[color,background-color,border-color,box-shadow,scale,filter,opacity] duration-150 ease-out not-disabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
+
+// En un botón que abre algo (aria-expanded), el ícono final gira al abrir.
+const GIRO_AL_ABRIR =
+  "[&>[aria-hidden=true]]:transition-transform [&>[aria-hidden=true]]:duration-200 aria-expanded:[&>[aria-hidden=true]:last-child]:rotate-180";
 
 const TAMANOS: Record<TamanoBoton, string> = {
   sm: "min-h-10 px-3.5 text-sm",
@@ -29,8 +44,10 @@ export function clasesBoton({
   className = "",
 }: { variante?: VarianteBoton; tamano?: TamanoBoton; completo?: boolean; className?: string } = {}) {
   return [
-    "inline-flex items-center justify-center gap-2 rounded-control font-semibold no-underline whitespace-nowrap",
-    "transition-colors disabled:opacity-55 aria-disabled:opacity-55 aria-disabled:pointer-events-none",
+    "relative inline-flex items-center justify-center gap-2 rounded-control font-semibold no-underline whitespace-nowrap",
+    MOVIMIENTO_BOTON,
+    GIRO_AL_ABRIR,
+    "disabled:opacity-55 aria-disabled:opacity-55 aria-disabled:pointer-events-none",
     VARIANTES[variante],
     TAMANOS[tamano],
     completo ? "w-full" : "w-fit",
@@ -71,10 +88,48 @@ export function Boton({
       className={clasesBoton({ variante, tamano, completo, className })}
       {...resto}
     >
-      {cargando ? <IconoGirando size={16} /> : icono}
-      {cargando && textoCargando ? textoCargando : children}
-      {!cargando && iconoFinal}
+      <Contenido icono={icono} iconoFinal={iconoFinal} cargando={cargando} textoCargando={textoCargando}>
+        {children}
+      </Contenido>
     </button>
+  );
+}
+
+// El botón no cambia de ancho al cargar. Con `textoCargando`, los dos textos ocupan la misma celda (el más largo
+// fija el ancho); sin él, el giro se dibuja encima del contenido, que sigue dando nombre al botón.
+function Contenido({
+  icono,
+  iconoFinal,
+  cargando,
+  textoCargando,
+  children,
+}: Pick<Comunes, "icono" | "iconoFinal"> & { cargando: boolean; textoCargando?: string; children: ReactNode }) {
+  const reposo = (
+    <>
+      {icono}
+      {children}
+      {iconoFinal}
+    </>
+  );
+  if (textoCargando) {
+    return (
+      <span className="grid">
+        <span className={`col-start-1 row-start-1 flex items-center justify-center gap-2 ${cargando ? "invisible" : ""}`}>{reposo}</span>
+        <span className={`col-start-1 row-start-1 flex items-center justify-center gap-2 ${cargando ? "" : "invisible"}`}>
+          <IconoGirando size={16} />
+          {textoCargando}
+        </span>
+      </span>
+    );
+  }
+  if (!cargando) return reposo;
+  return (
+    <>
+      <span className="inline-flex items-center gap-2 opacity-0">{reposo}</span>
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+        <IconoGirando size={16} />
+      </span>
+    </>
   );
 }
 

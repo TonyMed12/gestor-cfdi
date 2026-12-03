@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { MOVIMIENTO_BOTON } from "./Boton";
 
 const clasePestana = (activa: boolean) =>
-  `inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold whitespace-nowrap no-underline ${
+  `inline-flex min-h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-semibold whitespace-nowrap no-underline ${MOVIMIENTO_BOTON} ${
     activa
       ? "border-accent text-accent-soft-text"
-      : "border-transparent text-text-muted hover:border-border-strong hover:text-text"
+      : "border-transparent text-text-muted hover:border-border-strong hover:bg-surface-hover hover:text-text active:bg-neutral-border"
   }`;
 
 function Cuenta({ n }: { n: number }) {
