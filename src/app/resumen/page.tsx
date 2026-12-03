@@ -22,6 +22,12 @@ import { CerrarPeriodo } from "./CerrarPeriodo";
 import { SelectorResumen } from "./SelectorResumen";
 import { AvisosResumen } from "./AvisosResumen";
 
+// El título de la tarjeta ya dice «Excluidas del resumen»: cada grupo muestra solo su motivo, sin punto final.
+function tituloMotivo(motivo: string) {
+  const texto = motivo.replace(/^Excluida del resumen: /, "").replace(/[.\s]+$/, "");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export const metadata = { title: `Resumen del periodo · ${NOMBRE_APP}` };
 
 const pesos = (n: number) => dinero(String(n), "MXN");
@@ -475,23 +481,10 @@ export default async function ResumenPage({
           />
         ) : (
           <>
-            <ul aria-label="Facturas excluidas del resumen por motivo" className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {grupos.map((g, i) => (
-                <li key={g.motivo}>
-                  <a
-                    href={`#motivo-${i}`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full bg-warn-soft px-3.5 text-sm text-warn-text no-underline hover:text-warn-text hover:underline"
-                  >
-                    <span className="font-mono font-semibold tabular-nums">{g.facturas.length}</span> {g.motivo}
-                  </a>
-                </li>
-              ))}
-            </ul>
-
-            {grupos.map((g, i) => (
-              <div key={g.motivo} id={`motivo-${i}`} className="flex scroll-mt-6 flex-col gap-2">
+            {grupos.map((g) => (
+              <div key={g.motivo} className="flex flex-col gap-2">
                 <h3 className="m-0 text-body font-semibold">
-                  {g.motivo} · {cuantas(g.facturas.length)}
+                  {tituloMotivo(g.motivo)} · {cuantas(g.facturas.length)}
                 </h3>
                 <ul className="m-0 flex list-none flex-col divide-y divide-border-row rounded-card border border-border p-0">
                   {g.facturas.map((e) => (

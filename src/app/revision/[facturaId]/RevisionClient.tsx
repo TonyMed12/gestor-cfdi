@@ -53,6 +53,9 @@ type CambioCategoria = {
   concepto: string;
 };
 
+// El motivo lo escribe una persona: se quita su punto final para no duplicarlo al citarlo en una frase.
+const sinPuntoFinal = (texto: string) => texto.trim().replace(/[.\s]+$/, "");
+
 export function RevisionClient({ factura, categorias, historial, puedeDecidir, avisos, original, pendientes }: {
   avisos?: React.ReactNode; // F3 e I3: avisos de la lista 69-B y anomalías (AvisosFactura, componente de servidor)
   factura: Factura;
@@ -614,7 +617,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
 
             {rechazada && (
               <Aviso tono="neutro" resultado titulo="Excluida del resumen">
-                <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {factura.motivoExclusion || "sin motivo registrado"}.</p>
+                <p className="m-0">No entra a la clasificación ni al resumen. Motivo: {sinPuntoFinal(factura.motivoExclusion ?? "") || "sin motivo registrado"}.</p>
               </Aviso>
             )}
 
@@ -868,7 +871,7 @@ export function RevisionClient({ factura, categorias, historial, puedeDecidir, a
       >
         <ul className="m-0 flex flex-col gap-1 pl-5">
           <li>Sale de la clasificación y no entra al resumen del periodo.</li>
-          <li>Se conserva con su motivo: «{motivo.trim()}».</li>
+          <li>Se conserva con su motivo: «{sinPuntoFinal(motivo)}».</li>
           <li>Queda en la bitácora con tu nombre.</li>
         </ul>
       </DialogoConfirmacion>
